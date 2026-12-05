@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./apps/web" },
+    { "path": "./apps/api" },
+    { "path": "./packages/shared" },
+    { "path": "./packages/query-engine" },
+    { "path": "./packages/database-adapters" },
+    { "path": "./packages/security" },
+    { "path": "./packages/ui" }
+  ]
+}

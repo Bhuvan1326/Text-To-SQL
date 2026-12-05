@@ -1,0 +1,95 @@
+name: querypilot
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: querypilot
+      POSTGRES_PASSWORD: querypilot
+      POSTGRES_DB: querypilot
+    ports:
+      - "5432:5432" # exposed to host in dev only; remove in production compose
+    volumes:
+      - querypilot-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  sql-engine:
+    build:
+      context: ..
+      dockerfile: infra/docker/sql-engine.Dockerfile
+    restart: unless-stopped
+    environment:
+      SQL_ENGINE_HOST: 0.0.0.0
+      SQL_ENGINE_PORT: 4100
+      LOG_LEVEL: info
+    # No published port: internal-only, reached solely by the api service
+    # over the compose network (see docs/ARCHITECTURE.md §2).
+    expose:
+      - "4100"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sql-engine:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql://querypilot:querypilot@postgres:5432/querypilot
+      SQL_ENGINE_URL: http://sql-engine:4100
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8080
+    ports:
+      - "4000:4000"
+    volumes:
+      - querypilot-workspaces:/tmp/querypilot-workspaces
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  querypilot-postgres-data:
+  # Uploaded/imported temp databases live here, isolated per session and
+  # subject to WORKSPACE_TTL_HOURS cleanup — never treated as permanent
+  # storage. This volume can be safely wiped at any time.
+  querypilot-workspaces:

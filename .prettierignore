@@ -1,0 +1,13 @@
+dist
+build
+coverage
+node_modules
+.turbo
+apps/sql-engine/.venv
+apps/sql-engine/__pycache__
+apps/sql-engine/.pytest_cache
+apps/sql-engine/.ruff_cache
+apps/sql-engine/.mypy_cache
+pnpm-lock.yaml
+*.sqlite
+*.db

@@ -1,0 +1,430 @@
+# QueryPilot — API Contract (v1)
+
+Base URL: `/api`
+Format: JSON over HTTPS. All timestamps ISO-8601 UTC. All endpoints return a
+`requestId` (UUIDv4) for correlation with logs.
+
+This is the design contract for Phase 1. The actual implementation will
+generate the canonical machine-readable spec at `docs/openapi.yaml` from
+Fastify + Zod schemas (single source of truth) during Phase 3; this document
+is the human-authored contract that generation must match.
+
+---
+
+## 0. Conventions
+
+### Standard error envelope
+
+```json
+{
+  "status": "error",
+  "requestId": "b3f1...",
+  "error": {
+    "code": "SCHEMA_NOT_FOUND",
+    "message": "No schema has been provided for this session.",
+    "details": null
+  }
+}
+```
+
+- Never includes stack traces, internal paths, credentials, or provider
+  error payloads verbatim.
+- `code` is a stable machine-readable enum (see §9 Error Codes).
+
+### Standard success envelope
+
+```json
+{
+  "status": "success",
+  "requestId": "b3f1...",
+  "data": { ... }
+}
+```
+
+### Auth
+
+- Guest sessions: `Authorization` not required; a `qp_session` httpOnly
+  signed cookie is issued by `POST /api/sessions` and required (as cookie)
+  on all subsequent calls.
+- Registered accounts (optional, feature-flagged): same cookie mechanism
+  post-login; `POST /api/auth/register`, `POST /api/auth/login`,
+  `POST /api/auth/logout` documented in §8.
+
+### Rate limiting
+
+All endpoints are subject to per-IP and per-session limits (see
+`packages/security/rate-limiter`); limited responses return HTTP 429 with
+`code: RATE_LIMITED` and a `Retry-After` header.
+
+---
+
+## 1. Sessions
+
+### `POST /api/sessions`
+
+Create a new guest or authenticated session.
+
+Request:
+
+```json
+{ "locale": "en" }
+```
+
+Response `201`:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "sessionId": "sess_01H...",
+    "mode": null,
+    "dialect": null,
+    "createdAt": "2026-08-24T10:00:00Z",
+    "expiresAt": "2026-08-24T22:00:00Z",
+    "privacy": { "cloudAiEnabled": true, "saveHistory": false, "saveUploadedDb": false }
+  }
+}
+```
+
+### `GET /api/sessions/:id`
+
+Returns session state: mode, dialect, schema snapshot summary (not full
+schema payload), privacy settings, expiry.
+
+### `DELETE /api/sessions/:id`
+
+Deletes session, purges temp workspace (uploaded files, imported SQLite),
+and (if `saveHistory` was off) purges any history rows. Returns `204`.
+This is the "delete all session data" control from the Privacy panel.
+
+---
+
+## 2. Schema
+
+### `POST /api/schema/parse`
+
+Parse pasted DDL / manually entered schema (Query Generator or Schema-Only
+mode). No file involved.
+
+Request:
+
+```json
+{
+  "sessionId": "sess_01H...",
+  "dialect": "postgresql",
+  "input": {
+    "type": "ddl_text",
+    "content": "CREATE TABLE employees (...);"
+  }
+}
+```
+
+`input.type`: `"ddl_text" | "manual"`. `manual` accepts a structured array of
+tables/columns/relationships instead of raw DDL.
+
+Response `200`:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "schemaId": "schema_01H...",
+    "tables": [
+      {
+        "name": "employees",
+        "columns": [
+          { "name": "id", "type": "integer", "nullable": false, "primaryKey": true },
+          { "name": "salary", "type": "numeric", "nullable": true, "sensitive": true }
+        ],
+        "foreignKeys": [{ "column": "department_id", "references": "departments.id" }],
+        "approxRowCount": null
+      }
+    ],
+    "warnings": []
+  }
+}
+```
+
+### `POST /api/schema/upload`
+
+Multipart upload: SQLite `.db/.sqlite/.sqlite3`, CSV, or SQL schema file.
+Enforces max size / MIME verification / filename sanitization server-side.
+
+Response `200` (CSV example — returns inferred schema for **approval**,
+does not yet commit it):
+
+```json
+{
+  "status": "success",
+  "data": {
+    "schemaId": "schema_01H...",
+    "sourceType": "csv_import",
+    "requiresApproval": true,
+    "tables": [
+      {
+        "name": "orders_import",
+        "columns": [{ "name": "amount", "type": "numeric", "nullable": true }]
+      }
+    ],
+    "warnings": ["Column 'Customer Name' normalized to 'customer_name'."]
+  }
+}
+```
+
+### `POST /api/schema/:schemaId/approve`
+
+Commits an approved inferred schema (CSV/JSON import) to the session.
+
+### `GET /api/schema/:sessionId`
+
+Returns the currently approved schema snapshot summary for a session.
+
+---
+
+## 3. Query
+
+### `POST /api/query/generate`
+
+Request:
+
+```json
+{
+  "sessionId": "sess_01H...",
+  "schemaId": "schema_01H...",
+  "dialect": "postgresql",
+  "inputLanguage": "mr",
+  "outputLanguage": "mr",
+  "question": "सर्वाधिक पगार असलेले १० कर्मचारी दाखवा",
+  "priorQueryId": null
+}
+```
+
+Response `200` — structured generation result (matches spec §7 contract):
+
+```json
+{
+  "status": "success",
+  "data": {
+    "queryId": "qgen_01H...",
+    "status": "success",
+    "dialect": "postgresql",
+    "queryType": "SELECT",
+    "query": "SELECT name, salary FROM employees ORDER BY salary DESC LIMIT 10",
+    "formattedQuery": "SELECT\n  name,\n  salary\nFROM employees\nORDER BY salary DESC\nLIMIT 10",
+    "queryLanguage": "sql",
+    "explanation": "सर्वाधिक पगारानुसार पहिले १० कर्मचारी दाखवले आहेत.",
+    "tablesUsed": ["employees"],
+    "columnsUsed": ["name", "salary"],
+    "assumptions": ["'सर्वाधिक पगार' interpreted as descending salary order."],
+    "needsClarification": false,
+    "clarificationQuestion": null,
+    "confidence": 0.92,
+    "warnings": [],
+    "safety": {
+      "validated": true,
+      "readOnly": true,
+      "issues": []
+    }
+  }
+}
+```
+
+For MongoDB dialect, `queryLanguage: "mongodb_pipeline"` and `query` holds a
+JSON-stringified pipeline; UI must label it "MongoDB Aggregation Pipeline,"
+never "SQL."
+
+When clarification is required:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "queryId": "qgen_01H...",
+    "status": "needs_clarification",
+    "needsClarification": true,
+    "clarificationQuestion": "Do you mean total salary per department, or each employee's individual salary?",
+    "query": null
+  }
+}
+```
+
+### `POST /api/query/validate`
+
+Re-validate a query (used after manual edit in the SQL editor).
+Request: `{ "sessionId", "schemaId", "dialect", "query" }`
+Response: safety report (`validated`, `readOnly`, `issues[]`,
+`unauthorizedIdentifiers[]`) — same validator used internally before
+execution, exposed here so the UI can show live validation as the user edits.
+
+### `POST /api/query/execute`
+
+**Only valid in Private Execution Mode**, and only after
+`POST /api/query/validate` (or the original `generate` call) reports
+`validated: true`. Requires explicit `confirm: true` echoing the UI
+confirmation dialog.
+
+Request:
+
+```json
+{
+  "sessionId": "sess_01H...",
+  "queryId": "qgen_01H...",
+  "query": "SELECT name, salary FROM employees ORDER BY salary DESC LIMIT 10",
+  "confirm": true
+}
+```
+
+Response `200`:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "executionId": "exec_01H...",
+    "columns": [
+      { "name": "name", "type": "text" },
+      { "name": "salary", "type": "numeric" }
+    ],
+    "rows": [["Asha Patil", 185000], ["..."]],
+    "rowCount": 10,
+    "truncated": false,
+    "executionTimeMs": 42,
+    "chartSuggestion": { "type": "bar", "x": "name", "y": "salary" }
+  }
+}
+```
+
+Server re-validates the query independent of client claims before running
+it (see Threat Model T3).
+
+### `POST /api/query/explain`
+
+Returns (or regenerates, in the selected output language) a natural-language
+explanation for an already-generated or user-edited query, without
+re-executing anything.
+
+### `POST /api/query/follow-up`
+
+Request:
+
+```json
+{
+  "sessionId": "sess_01H...",
+  "priorQueryId": "qgen_01H...",
+  "question": "Only from the Pune department.",
+  "outputLanguage": "en"
+}
+```
+
+Behaves like `generate`, but seeds the semantic IR from the prior query's IR
+and regenerates the full query from scratch (never text-appends). If the
+follow-up implies a different schema/dialect, returns
+`status: "needs_confirmation"` with a `confirmationPrompt` field instead of
+a query.
+
+---
+
+## 4. History
+
+### `GET /api/history?sessionId=...&page=&pageSize=`
+
+Returns saved queries (only if `saveHistory` privacy setting is enabled).
+
+### `POST /api/history`
+
+Saves a specific `queryId` (and its result metadata, never raw rows beyond
+what's already been shown) to history. No-op / `403 HISTORY_DISABLED` if the
+privacy setting is off.
+
+### `DELETE /api/history/:id`
+
+Deletes one history entry.
+
+---
+
+## 5. Settings (Privacy + App)
+
+### `GET /api/settings?sessionId=...`
+
+```json
+{
+  "status": "success",
+  "data": {
+    "privacy": {
+      "cloudAiEnabled": true,
+      "localModelEnabled": false,
+      "saveQueryHistory": false,
+      "saveUploadedDatabase": false,
+      "allowTelemetry": false
+    },
+    "app": { "theme": "light", "defaultDialect": "sqlite" }
+  }
+}
+```
+
+### `PATCH /api/settings`
+
+Partial update of the above; changing `cloudAiEnabled: false` immediately
+restricts `/query/generate` to the local (Ollama) or mock provider only,
+returning `code: CLOUD_AI_DISABLED` if none is configured.
+
+---
+
+## 6. Export
+
+### `GET /api/query/:executionId/export.csv`
+
+Streams CSV of the last execution's result set (server-side regeneration
+from the stored result rows for that execution, bounded by the same
+result-size cap as execution).
+
+---
+
+## 7. Health / Readiness
+
+### `GET /api/health` — liveness, no dependencies checked, always fast.
+
+### `GET /api/ready` — checks Postgres connectivity and sql-engine reachability.
+
+---
+
+## 8. Auth (optional, feature-flagged)
+
+### `POST /api/auth/register` — `{ email, password }`; Argon2id hash stored.
+
+### `POST /api/auth/login` — issues session cookie; rate-limited + lockout after N failures.
+
+### `POST /api/auth/logout` — invalidates session token.
+
+---
+
+## 9. Error Codes (non-exhaustive, extended during implementation)
+
+| Code                    | Meaning                                                                              | HTTP    |
+| ----------------------- | ------------------------------------------------------------------------------------ | ------- |
+| `SCHEMA_NOT_FOUND`      | No schema associated with session/request                                            | 404     |
+| `EMPTY_QUESTION`        | NL question is empty/whitespace                                                      | 400     |
+| `UNSUPPORTED_DIALECT`   | Dialect not in supported/scaffolded list                                             | 400     |
+| `INVALID_FILE`          | Upload failed MIME/size/format checks                                                | 400     |
+| `CORRUPT_DATABASE`      | Uploaded SQLite file failed to open/parse                                            | 422     |
+| `UNKNOWN_IDENTIFIER`    | Generated/edited query references unauthorized table/column                          | 422     |
+| `LLM_INVALID_RESPONSE`  | Model output failed JSON parse + repair                                              | 502     |
+| `UNSAFE_QUERY`          | Query failed validator safety rules                                                  | 422     |
+| `EXECUTION_NOT_ALLOWED` | Execute called outside Private Execution Mode / without confirm                      | 403     |
+| `DB_CONNECTION_FAILED`  | Could not reach connected database                                                   | 502     |
+| `QUERY_TIMEOUT`         | Execution exceeded timeout                                                           | 504     |
+| `RESULT_TOO_LARGE`      | Result exceeded row/size cap (returned truncated, not an error, unless hard cap hit) | 200/413 |
+| `RATE_LIMITED`          | Rate limit exceeded                                                                  | 429     |
+| `PROVIDER_UNAVAILABLE`  | Configured LLM provider unreachable/misconfigured                                    | 502     |
+| `CLOUD_AI_DISABLED`     | Cloud AI disabled in privacy settings and no local provider configured               | 409     |
+| `HISTORY_DISABLED`      | History save/read attempted while setting is off                                     | 403     |
+| `SESSION_EXPIRED`       | Session token expired                                                                | 401     |
+
+---
+
+## 10. OpenAPI
+
+Canonical spec generated at `docs/openapi.yaml` in Phase 3 from the Fastify
+route + Zod schema definitions (kept in `packages/shared/schemas`), served
+at `/api/docs` (Swagger UI) in non-production and available as static JSON
+in all environments for client generation.

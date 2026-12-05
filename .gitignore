@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Env files (never commit real secrets)
+.env
+.env.*
+!.env.example
+!infra/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Python (sql-engine)
+apps/sql-engine/.venv/
+apps/sql-engine/__pycache__/
+apps/sql-engine/**/__pycache__/
+apps/sql-engine/*.egg-info/
+.pytest_cache/
+
+# Uploaded / user data — never commit real or session data
+*.sqlite
+*.sqlite3
+*.db
+!sample-data/sample.sqlite
+tmp/
+/workspaces/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/

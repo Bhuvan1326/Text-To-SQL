@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-paper text-ink antialiased;
+    @apply dark:bg-ink dark:text-paper;
+  }
+
+  ::selection {
+    @apply bg-seal/25;
+  }
+
+  /* Visible keyboard focus everywhere — never suppressed for aesthetics. */
+  :focus-visible {
+    outline: 2px solid theme("colors.seal.DEFAULT");
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .grain {
+    background-image: theme("backgroundImage.grain");
+    background-size: 14px 14px;
+  }
+}
+
+/* Basic SQL/query token highlighting for the read-only code display. */
+.qp-code .tok-keyword {
+  @apply text-slate dark:text-slate;
+  font-weight: 600;
+}
+.qp-code .tok-string {
+  @apply text-seal-dark dark:text-seal;
+}
+.qp-code .tok-number {
+  @apply text-ochre-dark dark:text-ochre;
+}
+.qp-code .tok-comment {
+  @apply text-ink-line dark:text-paper-line italic;
+}
