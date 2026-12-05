@@ -1,0 +1,271 @@
+# QueryPilot
+
+**Privacy-first, multilingual natural-language-to-database-query assistant.**
+
+Ask questions about your data in plain English, Hindi, or Marathi — get a validated,
+dialect-correct SQL query back. Generating a query never requires connecting to a
+database, and executing one is strictly opt-in, read-only, and sandboxed.
+
+---
+
+## Features
+
+- **Three working modes**
+  - **Query Generator** — pick a dialect, describe your schema, get SQL. No data needed.
+  - **Schema-Only** — structured schema (DDL paste, manual entry, or upload) → query only.
+    The system never sees a single row.
+  - **Private Execution** — optionally upload a SQLite file / CSV / JSON, generate,
+    validate, and execute read-only queries against an isolated per-session copy.
+
+- **Multilingual** — UI and natural-language input in **English, Hindi, and Marathi**;
+  input language and explanation language are independent of the target dialect.
+
+- **Dialect support**
+  | Dialect | Query generation | Validation | Execution |
+  |---|---|---|---|
+  | SQLite | ✅ | ✅ | ✅ (read-only) |
+  | PostgreSQL | ✅ | ✅ | ⏳ adapter planned |
+  | MySQL | ✅ | ✅ | ⏳ adapter planned |
+  | Oracle | ✅ | ✅ | ⏳ adapter planned |
+  | SQL Server | ✅ | ✅ | ⏳ adapter planned |
+  | MongoDB | ✅ | ✅ (custom validator) | ⏳ deferred |
+
+- **Privacy by design**
+  - Row data is **never sent to the LLM** — only a trimmed schema slice.
+  - Sensitive columns (passwords, tokens, salaries, IDs, …) are detected and
+    excluded from model context by default.
+  - Uploaded files live in ephemeral per-session workspaces, auto-deleted after a
+    TTL (`WORKSPACE_TTL_HOURS`) or on session deletion.
+  - Query history and telemetry are **opt-in**, off by default.
+  - Works fully offline with a local model (Ollama) or the built-in mock provider.
+
+- **Safety pipeline** — every generated query passes an AST-level allow-list
+  (SELECT-only, single statement, known identifiers, injected row limit) in an
+  isolated Python service before it's shown, and is re-validated server-side at
+  execution time. The LLM never has execution capability.
+
+- **Swappable LLM providers** — `mock` (default, deterministic, no API key),
+  `anthropic`, `openai_compatible` (OpenAI / Azure / any compatible endpoint),
+  `ollama` (fully local).
+
+---
+
+## Architecture
+
+```
+ Browser (React SPA) ──HTTPS/JSON──▶ apps/api (Fastify, Node/TS)
+                                        │            │
+                          internal RPC │            │ read-only adapters
+                                        ▼            ▼
+                              apps/sql-engine   packages/database-adapters
+                              (Python/FastAPI,  (SQLite executor,
+                               SQLGlot)          Mongo validator)
+                                        │
+                                        ▼
+                              LLM provider adapters
+                              (Anthropic / OpenAI-compat / Ollama / Mock)
+
+ Postgres — application metadata only (sessions, schema snapshots,
+            opt-in history, settings). Never stores user data or rows.
+```
+
+pnpm monorepo:
+
+```
+apps/
+  web/           React 18 + Vite + Tailwind SPA (port 5173)
+  api/           Fastify REST API — sessions, schema, query orchestration (port 4000)
+  sql-engine/    Python FastAPI + SQLGlot — internal parse/validate/format (port 4100)
+packages/
+  shared/              Domain types + Zod API contracts shared by web & api
+  query-engine/        LLM provider adapters, prompt builder, semantic IR, schema retriever
+  security/            Filename/mime sanitizers, sensitive-column detector, rate limiter
+  database-adapters/   SQLite executor + MongoDB read-only validator
+  ui/                  Shared UI primitives
+tests/           Vitest unit + integration suites, Playwright e2e (scaffolded), eval harness
+infra/           Dockerfiles, docker-compose (dev + prod overlay), nginx example, .env.example
+docs/            ARCHITECTURE · THREAT_MODEL · API_CONTRACT · TEST_PLAN · TODO · audits
+sample-data/     demo.sqlite (departments/employees/orders) + generator script
+```
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
+[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) for the security model.
+
+---
+
+## Quick start — Docker (recommended)
+
+Requires Docker Desktop. Everything (web, api, sql-engine, Postgres) runs in containers.
+
+```bash
+# 1. Create the env file (required by docker compose)
+cp infra/.env.example .env        # Windows: copy infra\.env.example .env
+
+# 2. Build and start all services
+docker compose up --build
+```
+
+| Service   | URL                        |
+|-----------|----------------------------|
+| Web app   | http://localhost:8080      |
+| API       | http://localhost:4000      |
+| Postgres  | localhost:5432 (dev only)  |
+| sql-engine| internal only (no host port) |
+
+Verify: `curl http://localhost:4000/health` → `{"status":"alive",...}`.
+
+Stop with `Ctrl+C` or `docker compose down` (`-v` also wipes the DB volume).
+
+---
+
+## Local development
+
+### Prerequisites
+
+- **Node.js ≥ 22.5** (developed on 24)
+- **pnpm ≥ 9** — `corepack enable && corepack prepare pnpm@latest --activate`
+- **Python ≥ 3.11** — for `apps/sql-engine` only
+- Postgres is **optional** — the API currently uses an in-memory metadata store;
+  `/ready` will report `database: error` without it but everything else works.
+  To run it: `docker compose up postgres`.
+
+### Setup
+
+```bash
+pnpm install
+pnpm build        # required — packages/* compile to dist/ before apps can run
+pnpm dev          # starts web (:5173) and api (:4000) in parallel
+```
+
+In a **second terminal**, start the SQL engine:
+
+```bash
+cd apps/sql-engine
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 4100
+```
+
+Open **http://localhost:5173**. The web app calls the API at
+`http://localhost:4000/api` by default (override with `VITE_API_BASE_URL`).
+
+> `WORKSPACE_ROOT` defaults to `/tmp/querypilot-workspaces`. On Windows this
+> becomes `C:\tmp\querypilot-workspaces` — set `WORKSPACE_ROOT` in `.env` to
+> change it.
+
+### Configuration
+
+All API config is validated at startup via Zod (`apps/api/src/env.ts`) — a bad
+or missing value fails fast. See [`infra/.env.example`](infra/.env.example) for
+the full annotated list. Key variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LLM_PROVIDER` | `mock` | `mock` · `anthropic` · `openai_compatible` · `ollama` |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | — / `claude-sonnet-4-6` | Anthropic provider |
+| `OPENAI_COMPATIBLE_API_KEY` / `_BASE_URL` / `_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini` | OpenAI-compatible provider |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | `http://localhost:11434` / `llama3.1` | Local model, zero data egress |
+| `DATABASE_URL` | `postgresql://querypilot:querypilot@localhost:5432/querypilot` | App metadata DB |
+| `SQL_ENGINE_URL` | `http://localhost:4100` | Internal sql-engine URL |
+| `SESSION_SIGNING_SECRET` | dev placeholder | **Must** be set for `NODE_ENV=production` |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed origins |
+| `QUERY_MAX_ROW_LIMIT` / `QUERY_TIMEOUT_MS` | `1000` / `10000` | Execution guardrails |
+| `RATE_LIMIT_*_PER_MINUTE` | `20`/`20`/`30` | generate / execute / upload limits |
+
+With `LLM_PROVIDER=mock` (the default) the app works end-to-end with **no API
+keys** — the mock deterministically answers a defined set of question patterns
+in English/Hindi/Marathi. For real generation, set a provider key or run Ollama.
+
+---
+
+## Using the app
+
+1. Open the app → **Start a session** (guest sessions work out of the box;
+   account registration is behind `AUTH_ACCOUNTS_ENABLED`).
+2. Pick a **mode** and a **dialect**, and optionally upload data or paste DDL.
+3. Ask a question — e.g. *"Show the top 10 employees by salary"* or the Hindi
+   equivalent.
+4. Review the generated query + explanation + safety report. **Nothing executes
+   until you explicitly confirm** in Private Execution mode.
+5. Results render as a paginated table with an automatic chart suggestion
+   (bar / line / pie) when the shape fits.
+
+Try it with the bundled demo data: `sample-data/demo.sqlite`
+(regenerate anytime with `node sample-data/generate-demo-db.mjs`).
+
+---
+
+## API overview
+
+Base URL `http://localhost:4000`. Full contract in
+[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health`, `/ready` | Liveness / readiness (dependency checks) |
+| `POST` | `/api/sessions` · `GET`/`DELETE /api/sessions/:id` | Session lifecycle + workspace cleanup |
+| `POST` | `/api/schema/parse` | Schema from DDL text or manual table entry |
+| `POST` | `/api/schema/upload` | Upload SQLite / CSV / JSON (magic-byte detected) |
+| `POST` | `/api/schema/:schemaId/approve` | Commit a pending CSV/JSON import |
+| `GET` | `/api/schema/:sessionId` | Fetch active schema snapshot |
+| `POST` | `/api/query/generate` | NL question → validated query + explanation |
+| `POST` | `/api/query/validate` | Validate an edited query string |
+| `POST` | `/api/query/execute` | Execute (requires `confirm: true`, read-only) |
+| `POST` | `/api/query/follow-up` | Context-aware follow-up question |
+| `GET`/`POST` | `/api/history` · `DELETE /api/history/:id` | Opt-in query history |
+| `GET`/`PATCH` | `/api/settings` | Per-session privacy + app settings |
+
+The `sql-engine` exposes only internal endpoints (`/internal/sql/validate`,
+`/internal/sql/format`, `/internal/sql/parse-ddl`, `/health`) and is never
+published to the host in the Docker setup.
+
+---
+
+## Development scripts
+
+```bash
+pnpm dev            # web + api dev servers (watch mode)
+pnpm build          # build all apps & packages
+pnpm typecheck      # tsc --noEmit across workspace
+pnpm lint           # ESLint
+pnpm format         # Prettier write (format:check to verify)
+pnpm test:unit      # Vitest unit tests
+pnpm test:integration  # Vitest integration tests (needs built packages)
+pnpm test:e2e       # Playwright (suite scaffolded)
+pnpm test:all       # format + lint + typecheck + all tests
+pnpm eval:run       # NL→SQL evaluation harness (tests/eval)
+```
+
+Python service tests (from `apps/sql-engine`):
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+---
+
+## Project status
+
+Query generation + validation ships for all six dialects; live read-only
+execution currently supports **SQLite uploads** (PostgreSQL/MySQL/Oracle/MSSQL
+adapters are stubbed, MongoDB execution is deferred). See
+[`docs/TODO.md`](docs/TODO.md) for the phased roadmap and
+[`docs/REMAINING_IMPLEMENTATION_AUDIT.md`](docs/REMAINING_IMPLEMENTATION_AUDIT.md)
+for a detailed gap analysis.
+
+---
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — system design, data flows, tech decisions
+- [API contract](docs/API_CONTRACT.md) — request/response schemas
+- [Threat model](docs/THREAT_MODEL.md) — security controls T1–T19
+- [Test plan](docs/TEST_PLAN.md) · [TODO](docs/TODO.md)
+- [Full project audit](docs/FULL_PROJECT_AUDIT.md) · [Bug tracker](docs/BUG_TRACKER.md)
+
+## License
+
+Private project — all rights reserved.
