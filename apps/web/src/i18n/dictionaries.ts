@@ -1,9 +1,3 @@
-/**
- * UI chrome translations only — navigation, buttons, labels, states.
- * Table/column names and generated queries are never translated (product
- * spec §3: "Never translate table or column names unless the schema
- * explicitly defines aliases").
- */
 export type UiLanguage = "en" | "hi" | "mr";
 
 export interface Dictionary {
@@ -49,8 +43,11 @@ export interface Dictionary {
     explorerEmpty: string;
     explorerTitle: string;
     sensitiveColumn: string;
+    sensitiveApproved: string;
     deleteUpload: string;
     tablesFound: string;
+    connectionOptional: string;
+    useForGeneration: string;
   };
   query: {
     title: string;
@@ -63,6 +60,7 @@ export interface Dictionary {
     resetLabel: string;
     shortcutHint: string;
     noSchemaYet: string;
+    noSchemaHint: string;
   };
   result: {
     generatedQuery: string;
@@ -74,6 +72,11 @@ export interface Dictionary {
     warnings: string;
     safetyValidated: string;
     safetyFailed: string;
+    syntaxOnlyValidated: string;
+    noSchemaInfo: string;
+    inferredIdentifiers: string;
+    noSchemaBadge: string;
+    targetDialect: string;
     copy: string;
     copied: string;
     download: string;
@@ -88,6 +91,17 @@ export interface Dictionary {
     title: string;
     body: string;
     respond: string;
+  };
+  sensitiveApproval: {
+    title: string;
+    intro: string;
+    table: string;
+    column: string;
+    type: string;
+    reason: string;
+    approve: string;
+    cancel: string;
+    grantedNote: string;
   };
   confirm: {
     title: string;
@@ -181,8 +195,12 @@ const en: Dictionary = {
     explorerEmpty: "No schema yet. Paste DDL or upload a database to begin.",
     explorerTitle: "Schema explorer",
     sensitiveColumn: "excluded from AI context by default",
+    sensitiveApproved: "approved for this query",
     deleteUpload: "Remove",
-    tablesFound: "tables found"
+    tablesFound: "tables found",
+    connectionOptional:
+      "Database connection is optional. You can generate queries without connecting to a database. Connect only when you want to inspect a live database or execute queries against actual records.",
+    useForGeneration: "Use this schema when generating queries"
   },
   query: {
     title: "Ask a question",
@@ -194,7 +212,9 @@ const en: Dictionary = {
     dialect: "Dialect",
     resetLabel: "Clear",
     shortcutHint: "⌘/Ctrl + Enter to generate",
-    noSchemaYet: "Add a schema first — paste DDL or upload a database."
+    noSchemaYet: "Add a schema first — paste DDL or upload a database.",
+    noSchemaHint:
+      "No schema loaded — table and column names will be inferred. You can generate queries for any dialect without connecting a database."
   },
   result: {
     generatedQuery: "Generated query",
@@ -206,6 +226,12 @@ const en: Dictionary = {
     warnings: "Warnings",
     safetyValidated: "Validated · read-only",
     safetyFailed: "Failed validation",
+    syntaxOnlyValidated: "Syntax validated · read-only",
+    noSchemaInfo:
+      "No schema provided. The query is generated using inferred table and column names. Replace inferred identifiers with your actual database identifiers before execution.",
+    inferredIdentifiers: "Inferred identifiers",
+    noSchemaBadge: "No schema",
+    targetDialect: "Target dialect",
     copy: "Copy",
     copied: "Copied",
     download: "Download",
@@ -220,6 +246,18 @@ const en: Dictionary = {
     title: "One more detail",
     body: "QueryPilot needs clarification before it can generate a safe query.",
     respond: "Send clarification"
+  },
+  sensitiveApproval: {
+    title: "Sensitive column approval",
+    intro:
+      "The following column(s) are classified as sensitive and excluded from AI context by default. Approving makes them available to the AI for this query only.",
+    table: "Table",
+    column: "Column",
+    type: "Type",
+    reason: "Reason",
+    approve: "Approve for this query",
+    cancel: "Cancel",
+    grantedNote: "Sensitive-column approval granted for this query."
   },
   confirm: {
     title: "Private Execution",
@@ -315,8 +353,12 @@ const hi: Dictionary = {
     explorerEmpty: "अभी कोई स्कीमा नहीं है। DDL पेस्ट करें या डेटाबेस अपलोड करें।",
     explorerTitle: "स्कीमा एक्सप्लोरर",
     sensitiveColumn: "डिफ़ॉल्ट रूप से AI संदर्भ से बाहर रखा गया",
+    sensitiveApproved: "इस क्वेरी के लिए स्वीकृत",
     deleteUpload: "हटाएं",
-    tablesFound: "टेबल मिलीं"
+    tablesFound: "टेबल मिलीं",
+    connectionOptional:
+      "डेटाबेस कनेक्शन वैकल्पिक है। आप डेटाबेस जोड़े बिना क्वेरी जनरेट कर सकते हैं। केवल लाइव डेटाबेस देखने या वास्तविक रिकॉर्ड पर क्वेरी चलाने के लिए कनेक्ट करें।",
+    useForGeneration: "क्वेरी जनरेट करते समय इस स्कीमा का उपयोग करें"
   },
   query: {
     title: "एक प्रश्न पूछें",
@@ -328,7 +370,9 @@ const hi: Dictionary = {
     dialect: "डायलेक्ट",
     resetLabel: "साफ़ करें",
     shortcutHint: "जनरेट करने के लिए ⌘/Ctrl + Enter",
-    noSchemaYet: "पहले एक स्कीमा जोड़ें — DDL पेस्ट करें या डेटाबेस अपलोड करें।"
+    noSchemaYet: "पहले एक स्कीमा जोड़ें — DDL पेस्ट करें या डेटाबेस अपलोड करें।",
+    noSchemaHint:
+      "कोई स्कीमा नहीं — टेबल और कॉलम के नाम अनुमानित होंगे। आप बिना डेटाबेस जोड़े किसी भी डायलेक्ट के लिए क्वेरी जनरेट कर सकते हैं।"
   },
   result: {
     generatedQuery: "जनरेट की गई क्वेरी",
@@ -340,6 +384,12 @@ const hi: Dictionary = {
     warnings: "चेतावनियाँ",
     safetyValidated: "सत्यापित · केवल-पठन",
     safetyFailed: "सत्यापन विफल",
+    syntaxOnlyValidated: "सिंटैक्स सत्यापित · केवल-पठन",
+    noSchemaInfo:
+      "कोई स्कीमा नहीं दी गई। क्वेरी अनुमानित टेबल और कॉलम नामों से जनरेट की गई है। निष्पादन से पहले अनुमानित पहचानकर्ताओं को अपने वास्तविक डेटाबेस पहचानकर्ताओं से बदलें।",
+    inferredIdentifiers: "अनुमानित पहचानकर्ता",
+    noSchemaBadge: "कोई स्कीमा नहीं",
+    targetDialect: "लक्ष्य डायलेक्ट",
     copy: "कॉपी करें",
     copied: "कॉपी किया गया",
     download: "डाउनलोड करें",
@@ -354,6 +404,18 @@ const hi: Dictionary = {
     title: "एक और जानकारी चाहिए",
     body: "सुरक्षित क्वेरी बनाने से पहले QueryPilot को स्पष्टीकरण चाहिए।",
     respond: "स्पष्टीकरण भेजें"
+  },
+  sensitiveApproval: {
+    title: "संवेदनशील कॉलम स्वीकृति",
+    intro:
+      "निम्न कॉलम संवेदनशील वर्गीकृत हैं और डिफ़ॉल्ट रूप से AI संदर्भ से बाहर रखे गए हैं। स्वीकृति उन्हें केवल इस क्वेरी के लिए AI को उपलब्ध कराती है।",
+    table: "तालिका",
+    column: "कॉलम",
+    type: "प्रकार",
+    reason: "कारण",
+    approve: "इस क्वेरी के लिए स्वीकृत करें",
+    cancel: "रद्द करें",
+    grantedNote: "इस क्वेरी के लिए संवेदनशील-कॉलम स्वीकृति दी गई।"
   },
   confirm: {
     title: "निजी निष्पादन",
@@ -449,8 +511,12 @@ const mr: Dictionary = {
     explorerEmpty: "अजून स्कीमा नाही. DDL पेस्ट करा किंवा डेटाबेस अपलोड करा.",
     explorerTitle: "स्कीमा एक्सप्लोरर",
     sensitiveColumn: "डीफॉल्टनुसार AI संदर्भातून वगळले",
+    sensitiveApproved: "या क्वेरीसाठी मंजूर",
     deleteUpload: "काढा",
-    tablesFound: "टेबल्स सापडली"
+    tablesFound: "टेबल्स सापडली",
+    connectionOptional:
+      "डेटाबेस कनेक्शन ऐच्छिक आहे. तुम्ही डेटाबेस न जोडता क्वेरी तयार करू शकता. फक्त लाइव्ह डेटाबेस पाहण्यासाठी किंवा प्रत्यक्ष नोंदींवर क्वेरी चालवण्यासाठी कनेक्ट करा.",
+    useForGeneration: "क्वेरी तयार करताना हा स्कीमा वापरा"
   },
   query: {
     title: "प्रश्न विचारा",
@@ -462,7 +528,9 @@ const mr: Dictionary = {
     dialect: "डायलेक्ट",
     resetLabel: "साफ करा",
     shortcutHint: "तयार करण्यासाठी ⌘/Ctrl + Enter",
-    noSchemaYet: "आधी स्कीमा जोडा — DDL पेस्ट करा किंवा डेटाबेस अपलोड करा."
+    noSchemaYet: "आधी स्कीमा जोडा — DDL पेस्ट करा किंवा डेटाबेस अपलोड करा.",
+    noSchemaHint:
+      "स्कीमा नाही — टेबल आणि कॉलमची नावे अंदाजे असतील. तुम्ही डेटाबेस न जोडता कोणत्याही डायलेक्टसाठी क्वेरी तयार करू शकता."
   },
   result: {
     generatedQuery: "तयार केलेली क्वेरी",
@@ -474,6 +542,12 @@ const mr: Dictionary = {
     warnings: "इशारे",
     safetyValidated: "पडताळलेले · फक्त-वाचनीय",
     safetyFailed: "पडताळणी अयशस्वी",
+    syntaxOnlyValidated: "सिंटॅक्स पडताळले · फक्त-वाचनीय",
+    noSchemaInfo:
+      "स्कीमा दिलेला नाही. क्वेरी अंदाजे टेबल आणि कॉलम नावांनी तयार केली आहे. अंमलबजावणीपूर्वी अंदाजे ओळखी तुमच्या प्रत्यक्ष डेटाबेस ओळींनी बदला.",
+    inferredIdentifiers: "अंदाजे ओळखी",
+    noSchemaBadge: "स्कीमा नाही",
+    targetDialect: "लक्ष्य डायलेक्ट",
     copy: "कॉपी करा",
     copied: "कॉपी झाले",
     download: "डाउनलोड करा",
@@ -488,6 +562,18 @@ const mr: Dictionary = {
     title: "आणखी एक तपशील हवा",
     body: "सुरक्षित क्वेरी तयार करण्यापूर्वी QueryPilot ला स्पष्टीकरण हवे आहे.",
     respond: "स्पष्टीकरण पाठवा"
+  },
+  sensitiveApproval: {
+    title: "संवेदनशील स्तंभ मंजुरी",
+    intro:
+      "खालील स्तंभ संवेदनशील म्हणून वर्गीकृत आहेत आणि डीफॉल्टनुसार AI संदर्भातून वगळले आहेत. मंजुरी त्यांना फक्त या क्वेरीसाठी AI ला उपलब्ध करून देते.",
+    table: "तक्ता",
+    column: "स्तंभ",
+    type: "प्रकार",
+    reason: "कारण",
+    approve: "या क्वेरीसाठी मंजूर करा",
+    cancel: "रद्द करा",
+    grantedNote: "या क्वेरीसाठी संवेदनशील-स्तंभ मंजुरी दिली गेली."
   },
   confirm: {
     title: "खाजगी अंमलबजावणी",

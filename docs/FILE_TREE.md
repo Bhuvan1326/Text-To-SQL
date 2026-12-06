@@ -103,14 +103,19 @@ querypilot/
 │   ├── database-adapters/
 │   │   └── src/
 │   │       ├── sqlite-adapter.ts
-│   │       ├── postgresql-adapter.ts
-│   │       ├── mysql-adapter.ts        # generation-only stub
-│   │       ├── oracle-adapter.ts       # generation-only stub
-│   │       ├── mssql-adapter.ts        # generation-only stub
+│   │       ├── postgresql/adapter.ts     # live remote adapter (pg driver)
+│   │       ├── mysql/adapter.ts          # live remote adapter (mysql2)
+│   │       ├── oracle/adapter.ts         # live remote adapter (oracledb thin)
+│   │       ├── sqlserver/adapter.ts      # live remote adapter (mssql)
 │   │       ├── mongodb/
-│   │       │   ├── query-generator.ts
-│   │       │   └── readonly-validator.ts
-│   │       └── adapter-interface.ts
+│   │       │   ├── adapter.ts            # find/aggregate executor
+│   │       │   ├── readonly-validator.ts # strict allow-list validator
+│   │       ├── shared/
+│   │       │   ├── errors.ts             # AdapterError + driver code mapping
+│   │       │   ├── host-guard.ts         # SSRF / metadata-endpoint guard
+│   │       │   └── result-normalizer.ts  # unified rows/columns + byte caps
+│   │       ├── registry.ts               # dialect → adapter lookup
+│   │       └── adapter-interface.ts      # incl. RemoteDatabaseAdapter
 │   │
 │   ├── security/
 │   │   └── src/

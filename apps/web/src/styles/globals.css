@@ -19,7 +19,6 @@
     @apply bg-seal/25;
   }
 
-  /* Visible keyboard focus everywhere — never suppressed for aesthetics. */
   :focus-visible {
     outline: 2px solid theme("colors.seal.DEFAULT");
     outline-offset: 2px;
@@ -48,7 +47,6 @@
   }
 }
 
-/* Basic SQL/query token highlighting for the read-only code display. */
 .qp-code .tok-keyword {
   @apply text-slate dark:text-slate;
   font-weight: 600;

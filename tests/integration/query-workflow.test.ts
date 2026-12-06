@@ -7,20 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { buildServer } from "../../apps/api/src/server.js";
 
-/**
- * End-to-end integration tests using Fastify's `.inject()` — the Node/
- * Fastify equivalent of Python's FastAPI TestClient: no real HTTP server
- * or socket is opened, but the full route/plugin/validation/error-handler
- * pipeline runs exactly as it would in production.
- *
- * These tests require the real sql-engine service to be reachable at
- * SQL_ENGINE_URL (see docs/TEST_PLAN.md) — they are NOT run against a
- * mock of sql-engine, because the whole point is to prove the real
- * validate/execute pipeline rejects unsafe queries and accepts safe ones.
- * LLM_PROVIDER is forced to "mock" so generation is deterministic and
- * makes no network calls (per the mock provider's contract).
- */
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const demoDbPath = path.join(__dirname, "../../sample-data/demo.sqlite");
 
@@ -41,6 +27,44 @@ async function createSession(): Promise<string> {
   const res = await app.inject({ method: "POST", url: "/api/sessions", payload: { locale: "en" } });
   expect(res.statusCode).toBe(201);
   return res.json().data.sessionId as string;
+}
+
+async function generateWithApproval(
+  payload: Record<string, unknown>,
+  approvedSensitiveColumns: string[]
+) {
+  const first = await app.inject({
+    method: "POST",
+    url: "/api/query/generate",
+    payload
+  });
+  expect(first.statusCode).toBe(200);
+  const approvalId = first.json().data.approvalRequest?.approvalId as string | undefined;
+  expect(approvalId).toBeTruthy();
+  return app.inject({
+    method: "POST",
+    url: "/api/query/generate",
+    payload: { ...payload, approvedSensitiveColumns, approvalId }
+  });
+}
+
+async function followUpWithApproval(
+  payload: Record<string, unknown>,
+  approvedSensitiveColumns: string[]
+) {
+  const first = await app.inject({
+    method: "POST",
+    url: "/api/query/follow-up",
+    payload
+  });
+  expect(first.statusCode).toBe(200);
+  const approvalId = first.json().data.approvalRequest?.approvalId as string | undefined;
+  expect(approvalId).toBeTruthy();
+  return app.inject({
+    method: "POST",
+    url: "/api/query/follow-up",
+    payload: { ...payload, approvedSensitiveColumns, approvalId }
+  });
 }
 
 describe("Query Generator Mode (no database)", () => {
@@ -64,19 +88,17 @@ describe("Query Generator Mode (no database)", () => {
     const schemaId = schemaRes.json().data.schemaId as string;
     expect(schemaRes.json().data.tables[0].name).toBe("employees");
 
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "sqlite",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 employees by salary.",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "Show the top 10 employees by salary."
+      },
+      ["employees.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     const body = genRes.json().data;
     expect(body.status).toBe("success");
@@ -85,8 +107,6 @@ describe("Query Generator Mode (no database)", () => {
     expect(body.safety.validated).toBe(true);
     expect(body.dialect).toBe("sqlite");
 
-    // Verify no execution occurred: the session was never marked
-    // executionAllowed (no database was ever uploaded/attached).
     const sessionRes = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
     expect(sessionRes.json().data.executionAllowed).toBe(false);
     expect(sessionRes.json().data.mode).toBe("schema_only");
@@ -129,7 +149,6 @@ describe("Private Execution Mode (uploaded SQLite database)", () => {
   it("uploads demo.sqlite, generates, validates, confirms, and executes a real read-only query with correct row ordering", async () => {
     const sessionId = await createSession();
 
-    // 1. Upload
     const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
     const uploadRes = await app.inject({
       method: "POST",
@@ -145,33 +164,28 @@ describe("Private Execution Mode (uploaded SQLite database)", () => {
       "orders"
     ]);
 
-    // 2. Confirm session reflects Private Execution Mode
     const sessionRes = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
     expect(sessionRes.json().data.mode).toBe("private_execution");
     expect(sessionRes.json().data.executionAllowed).toBe(true);
 
-    // 3. Generate
     const schemaId = uploadBody.schemaId as string;
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "sqlite",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 employees with the highest salary.",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "Show the top 10 employees with the highest salary."
+      },
+      ["employees.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     const generated = genRes.json().data;
     expect(generated.status).toBe("success");
     expect(generated.safety.validated).toBe(true);
     const queryId = generated.queryId as string;
 
-    // 4. Validate explicitly (as the UI would before showing the confirm dialog)
     const validateRes = await app.inject({
       method: "POST",
       url: "/api/query/validate",
@@ -180,7 +194,6 @@ describe("Private Execution Mode (uploaded SQLite database)", () => {
     expect(validateRes.statusCode).toBe(200);
     expect(validateRes.json().data.validated).toBe(true);
 
-    // 5. Execute with explicit confirmation
     const execRes = await app.inject({
       method: "POST",
       url: "/api/query/execute",
@@ -189,8 +202,6 @@ describe("Private Execution Mode (uploaded SQLite database)", () => {
     expect(execRes.statusCode).toBe(200);
     const execBody = execRes.json().data;
 
-    // 6. Verify rows are correctly ordered (Meera Joshi has the highest
-    // salary in the fixture — 210000).
     expect(execBody.rows.length).toBeGreaterThan(0);
     expect(execBody.rows[0][0]).toBe("Meera Joshi");
     expect(execBody.truncated).toBe(false);
@@ -223,7 +234,6 @@ describe("Private Execution Mode (uploaded SQLite database)", () => {
     });
     const generated = genRes.json().data;
 
-    // confirm: false should fail Zod validation (schema requires literal true)
     const execRes = await app.inject({
       method: "POST",
       url: "/api/query/execute",
@@ -371,19 +381,17 @@ describe("Multilingual requests", () => {
     });
     const schemaId = uploadRes.json().data.schemaId as string;
 
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "sqlite",
         inputLanguage: "hi",
         outputLanguage: "hi",
-        question: "सबसे अधिक वेतन वाले 10 कर्मचारियों को दिखाइए।",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "सबसे अधिक वेतन वाले 10 कर्मचारियों को दिखाइए।"
+      },
+      ["employees.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     expect(genRes.json().data.status).toBe("success");
   });
@@ -399,19 +407,17 @@ describe("Multilingual requests", () => {
     });
     const schemaId = uploadRes.json().data.schemaId as string;
 
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "sqlite",
         inputLanguage: "mr",
         outputLanguage: "mr",
-        question: "सर्वाधिक पगार असलेले १० कर्मचारी दाखवा",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "सर्वाधिक पगार असलेले १० कर्मचारी दाखवा"
+      },
+      ["employees.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     expect(genRes.json().data.status).toBe("success");
   });
@@ -435,19 +441,17 @@ describe("PostgreSQL dialect generation without a live PostgreSQL server", () =>
     });
     const schemaId = schemaRes.json().data.schemaId as string;
 
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "postgresql",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 employees by salary.",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "Show the top 10 employees by salary."
+      },
+      ["employees.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     const body = genRes.json().data;
     expect(body.status).toBe("success");
@@ -468,39 +472,34 @@ describe("Follow-up requests", () => {
     });
     const schemaId = uploadRes.json().data.schemaId as string;
 
-    const firstRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const firstRes = await generateWithApproval(
+      {
         sessionId,
         schemaId,
         dialect: "sqlite",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 employees by salary.",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        question: "Show the top 10 employees by salary."
+      },
+      ["employees.salary"]
+    );
     const first = firstRes.json().data;
     expect(first.status).toBe("success");
 
-    const followUpRes = await app.inject({
-      method: "POST",
-      url: "/api/query/follow-up",
-      payload: {
+    const followUpRes = await followUpWithApproval(
+      {
         sessionId,
         priorQueryId: first.queryId,
         question: "Show the top 3 instead.",
-        outputLanguage: "en",
-        approvedSensitiveColumns: ["employees.salary"]
-      }
-    });
+        outputLanguage: "en"
+      },
+      ["employees.salary"]
+    );
     expect(followUpRes.statusCode).toBe(200);
     const followUp = followUpRes.json().data;
     expect(followUp.status).toBe("success");
     expect(followUp.query).toContain("LIMIT 3");
     expect(followUp.safety.validated).toBe(true);
-    // Proves it's a complete standalone query, not string concatenation.
     expect(followUp.query).toContain("SELECT");
     expect(followUp.query).toContain("FROM employees");
   });
@@ -508,13 +507,6 @@ describe("Follow-up requests", () => {
 
 describe("Sensitive-column default exclusion and explicit approval", () => {
   it("flags sensitive columns in the schema view for DDL-parsed schemas, not just SQLite uploads", async () => {
-    // Regression test: /api/schema/parse used to hard-code sensitive:false
-    // for every column, so a pasted-DDL schema never surfaced which
-    // columns needed approval — a user asking about salary via DDL hit an
-    // unrecoverable clarification loop with no way to fix it through the
-    // UI, even though the SQLite-upload path (SqliteAdapter) always
-    // detected it correctly. Found via a live smoke test against the real
-    // running API + frontend, fixed in apps/api/src/routes/schema.ts.
     const sessionId = await createSession();
     const schemaRes = await app.inject({
       method: "POST",
@@ -592,8 +584,6 @@ describe("Sensitive-column default exclusion and explicit approval", () => {
         inputLanguage: "en",
         outputLanguage: "en",
         question: "Show the top 10 employees by salary."
-        // No approvedSensitiveColumns — salary is excluded from the LLM's
-        // schema context by default (docs/THREAT_MODEL.md T8).
       }
     });
     expect(genRes.statusCode).toBe(200);
@@ -602,7 +592,7 @@ describe("Sensitive-column default exclusion and explicit approval", () => {
     expect(body.query).toBeNull();
   });
 
-  it("succeeds once the sensitive column is explicitly approved for this request", async () => {
+  it("returns an approval challenge (not a missing-column error) for an unapproved sensitive column", async () => {
     const sessionId = await createSession();
     const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
     const uploadRes = await app.inject({
@@ -622,14 +612,232 @@ describe("Sensitive-column default exclusion and explicit approval", () => {
         dialect: "sqlite",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 employees by salary.",
-        approvedSensitiveColumns: ["employees.salary"]
+        question: "Show the top 10 employees by salary."
+      }
+    });
+    expect(genRes.statusCode).toBe(200);
+    const body = genRes.json().data;
+    expect(body.status).toBe("needs_clarification");
+    expect(body.query).toBeNull();
+    expect(body.approvalRequest).toBeTruthy();
+    expect(body.approvalRequest.approvalId).toBeTruthy();
+    expect(body.approvalRequest.columns).toEqual([
+      expect.objectContaining({ table: "employees", column: "salary" })
+    ]);
+    expect(body.clarificationQuestion).toMatch(/sensitive/i);
+    expect(body.clarificationQuestion).not.toMatch(/could not find/i);
+  });
+
+  it("succeeds once the sensitive column is approved via the server-issued grant", async () => {
+    const sessionId = await createSession();
+    const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
+    const uploadRes = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${form.boundary}` },
+      payload: form.body
+    });
+    const schemaId = uploadRes.json().data.schemaId as string;
+
+    const question = "Show the top 10 employees by salary.";
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question
+      }
+    });
+    expect(first.statusCode).toBe(200);
+    const approvalId = first.json().data.approvalRequest.approvalId as string;
+    expect(approvalId).toBeTruthy();
+
+    const genRes = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question,
+        approvedSensitiveColumns: ["employees.salary"],
+        approvalId
       }
     });
     expect(genRes.statusCode).toBe(200);
     const body = genRes.json().data;
     expect(body.status).toBe("success");
     expect(body.query).toContain("salary");
+    expect(body.approvalRequest).toBeNull();
+  });
+
+  it("rejects a forged approval with no server-issued grant", async () => {
+    const sessionId = await createSession();
+    const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
+    const uploadRes = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${form.boundary}` },
+      payload: form.body
+    });
+    const schemaId = uploadRes.json().data.schemaId as string;
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question: "Show the top 10 employees by salary.",
+        approvedSensitiveColumns: ["employees.salary"]
+      }
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("cannot reuse an approval grant across sessions", async () => {
+    const sessionA = await createSession();
+    const sessionB = await createSession();
+    const formA = buildMultipartUpload(sessionA, demoDbPath, "demo.sqlite");
+    const uploadA = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${formA.boundary}` },
+      payload: formA.body
+    });
+    const schemaA = uploadA.json().data.schemaId as string;
+    const formB = buildMultipartUpload(sessionB, demoDbPath, "demo.sqlite");
+    const uploadB = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${formB.boundary}` },
+      payload: formB.body
+    });
+    const schemaB = uploadB.json().data.schemaId as string;
+
+    const question = "Show the top 10 employees by salary.";
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId: sessionA,
+        schemaId: schemaA,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question
+      }
+    });
+    const approvalId = first.json().data.approvalRequest.approvalId as string;
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId: sessionB,
+        schemaId: schemaB,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question,
+        approvedSensitiveColumns: ["employees.salary"],
+        approvalId
+      }
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("cannot reuse an approval grant for a different question", async () => {
+    const sessionId = await createSession();
+    const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
+    const uploadRes = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${form.boundary}` },
+      payload: form.body
+    });
+    const schemaId = uploadRes.json().data.schemaId as string;
+
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question: "Show the top 10 employees by salary."
+      }
+    });
+    const approvalId = first.json().data.approvalRequest.approvalId as string;
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question: "Show the top 10 employees by email.",
+        approvedSensitiveColumns: ["employees.salary"],
+        approvalId
+      }
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("rejects approvals for columns that are not sensitive or do not exist", async () => {
+    const sessionId = await createSession();
+    const form = buildMultipartUpload(sessionId, demoDbPath, "demo.sqlite");
+    const uploadRes = await app.inject({
+      method: "POST",
+      url: "/api/schema/upload",
+      headers: { "content-type": `multipart/form-data; boundary=${form.boundary}` },
+      payload: form.body
+    });
+    const schemaId = uploadRes.json().data.schemaId as string;
+
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question: "Show the top 10 employees by salary."
+      }
+    });
+    const approvalId = first.json().data.approvalRequest.approvalId as string;
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/query/generate",
+      payload: {
+        sessionId,
+        schemaId,
+        dialect: "sqlite",
+        inputLanguage: "en",
+        outputLanguage: "en",
+        question: "Show the top 10 employees by salary.",
+        approvedSensitiveColumns: ["employees.name"],
+        approvalId
+      }
+    });
+    expect(res.statusCode).toBe(400);
   });
 });
 
@@ -654,8 +862,6 @@ describe("CSV import", () => {
       ["city", "name", "salary"].sort()
     );
 
-    // Not yet the session's active schema — GET /api/schema/:sessionId
-    // must not see it until approved.
     const beforeApproval = await app.inject({ method: "GET", url: `/api/schema/${sessionId}` });
     expect(beforeApproval.statusCode).toBe(404);
 
@@ -670,19 +876,17 @@ describe("CSV import", () => {
     expect(sessionRes.json().data.executionAllowed).toBe(true);
     expect(sessionRes.json().data.mode).toBe("private_execution");
 
-    const genRes = await app.inject({
-      method: "POST",
-      url: "/api/query/generate",
-      payload: {
+    const genRes = await generateWithApproval(
+      {
         sessionId,
         schemaId: uploadBody.schemaId,
         dialect: "sqlite",
         inputLanguage: "en",
         outputLanguage: "en",
-        question: "Show the top 10 team_csv by salary.",
-        approvedSensitiveColumns: ["team_csv.salary"]
-      }
-    });
+        question: "Show the top 10 team_csv by salary."
+      },
+      ["team_csv.salary"]
+    );
     expect(genRes.statusCode).toBe(200);
     const generated = genRes.json().data;
     expect(generated.status).toBe("success");
@@ -694,7 +898,7 @@ describe("CSV import", () => {
     });
     expect(execRes.statusCode).toBe(200);
     const execBody = execRes.json().data;
-    expect(execBody.rows[0][0]).toBe("Meera"); // highest salary in the fixture
+    expect(execBody.rows[0][0]).toBe("Meera");
   });
 
   it("rejects a CSV with no data rows", async () => {
@@ -723,10 +927,6 @@ describe("CSV import", () => {
       payload: form.body
     });
     expect(res.statusCode).toBe(200);
-    // UPLOAD_MAX_ROWS defaults to 200,000 in this test environment, so a
-    // 50-row file won't actually truncate — this asserts the plumbing
-    // (warnings array present, no crash) rather than forcing truncation,
-    // since overriding env mid-suite would affect other tests.
     expect(Array.isArray(res.json().data.warnings)).toBe(true);
   });
 });
@@ -948,8 +1148,6 @@ describe("Query history", () => {
     await app.inject({ method: "DELETE", url: `/api/sessions/${sessionId}` });
 
     const listRes = await app.inject({ method: "GET", url: `/api/history?sessionId=${sessionId}` });
-    // Session itself is gone, so this must fail with the same
-    // SESSION_EXPIRED guard as every other post-deletion access.
     expect(listRes.statusCode).toBe(401);
   });
 });
@@ -997,9 +1195,6 @@ describe("Settings and cloud-AI enforcement", () => {
         question: "Show all employees."
       }
     });
-    // The test suite always runs with LLM_PROVIDER=mock, so disabling
-    // cloud AI must NOT block generation here — this proves the check is
-    // provider-aware rather than a blanket block.
     expect(genRes.statusCode).toBe(200);
     expect(genRes.json().data.status).toBe("success");
   });
@@ -1037,10 +1232,6 @@ describe("Session deletion", () => {
     expect(res.statusCode).toBe(401);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Minimal multipart/form-data builders (no extra dependency needed for tests)
-// ---------------------------------------------------------------------------
 
 function buildMultipartUpload(sessionId: string, filePath: string, filename: string) {
   return buildMultipartUploadFromBuffer(sessionId, readFileSync(filePath), filename);

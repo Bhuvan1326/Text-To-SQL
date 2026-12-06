@@ -1,37 +1,14 @@
 import { createRequire } from "node:module";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 
-// node:sqlite loaded via createRequire rather than a static import — see
-// packages/database-adapters/src/sqlite-adapter.ts for why (Vite/bundler
-// dependency-externalization gap for this newer Node built-in).
 const nodeRequire = createRequire(import.meta.url);
 const { DatabaseSync } = nodeRequire("node:sqlite") as { DatabaseSync: typeof DatabaseSyncType };
 
-/**
- * CSV import → temp SQLite pipeline (product spec §13):
- *   upload -> validate -> infer columns/types -> schema preview -> user
- *   approves -> committed as the session's active schema.
- *
- * This module only handles parsing/inference/SQLite construction. File
- * size, row count, MIME/magic-byte validation, and filename sanitization
- * are enforced by the caller (apps/api/src/routes/schema.ts) using the
- * existing @querypilot/security primitives — this module does not
- * duplicate that.
- */
-
 export interface ParsedTabularData {
   headers: string[];
-  /** Raw string/JSON-primitive cell values, one array per row, aligned to `headers`. */
   rows: unknown[][];
 }
 
-/**
- * A small dependency-free RFC4180-style CSV parser: handles quoted
- * fields, embedded commas/newlines within quotes, and escaped ("")
- * quotes. Does not attempt to support every CSV dialect variant (e.g.
- * alternate delimiters) — sufficient for the "upload a CSV export" use
- * case this feature targets.
- */
 export function parseCsv(text: string): ParsedTabularData {
   const allRows: string[][] = [];
   let row: string[] = [];
@@ -63,7 +40,6 @@ export function parseCsv(text: string): ParsedTabularData {
       field = "";
       sawAnyContent = true;
     } else if (ch === "\r") {
-      // skip; \n (below) closes the row for both \n and \r\n line endings
     } else if (ch === "\n") {
       row.push(field);
       allRows.push(row);
@@ -89,13 +65,6 @@ export function parseCsv(text: string): ParsedTabularData {
 
 export class TabularImportError extends Error {}
 
-/**
- * Accepts a JSON array of flat objects (product spec §14 example:
- * `[{"name": "Alice", "salary": 50000}]`). Rejects anything else
- * (non-array, nested objects/arrays as values, empty array) rather than
- * guessing a structure — an unsafe/unexpected JSON shape is refused, not
- * silently reinterpreted.
- */
 export function parseJsonRecords(text: string): ParsedTabularData {
   let parsed: unknown;
   try {
@@ -162,7 +131,6 @@ function inferSqliteType(values: unknown[]): "INTEGER" | "REAL" | "TEXT" {
   return "TEXT";
 }
 
-/** Normalizes a raw name into a safe SQL identifier: alphanumeric/underscore, not starting with a digit, deduplicated. */
 export function normalizeIdentifier(
   raw: string,
   usedNames: Set<string>,
@@ -195,12 +163,6 @@ export interface ImportedTableInfo {
   truncated: boolean;
 }
 
-/**
- * Builds a brand-new SQLite database at `filePath` (which must not
- * already exist — this always creates a fresh, isolated temp database,
- * never appends to an existing one) containing a single table populated
- * from the parsed tabular data, enforcing `maxRows`.
- */
 export function buildSqliteFromTabularData(
   filePath: string,
   rawTableName: string,
@@ -232,11 +194,6 @@ export function buildSqliteFromTabularData(
   const db = new DatabaseSync(filePath);
   try {
     const columnDefs = columnNames.map((name, i) => `"${name}" ${columnTypes[i]}`).join(", ");
-    // Identifiers here (tableName, columnNames) were produced exclusively
-    // by normalizeIdentifier() above, which restricts output to
-    // [a-z0-9_] — never raw user/file input — mirroring the same
-    // justified pattern already used in
-    // packages/database-adapters/src/sqlite-adapter.ts.
     db.exec(`CREATE TABLE "${tableName}" (${columnDefs})`);
 
     const placeholders = columnNames.map(() => "?").join(", ");

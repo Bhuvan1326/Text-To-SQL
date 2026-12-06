@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: querypilot
       POSTGRES_DB: querypilot
     ports:
-      - "5432:5432" # exposed to host in dev only; remove in production compose
+      - "5432:5432"
     volumes:
       - querypilot-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -27,8 +27,6 @@ services:
       SQL_ENGINE_HOST: 0.0.0.0
       SQL_ENGINE_PORT: 4100
       LOG_LEVEL: info
-    # No published port: internal-only, reached solely by the api service
-    # over the compose network (see docs/ARCHITECTURE.md §2).
     expose:
       - "4100"
     healthcheck:
@@ -87,9 +85,66 @@ services:
       timeout: 3s
       retries: 10
 
+  test-mysql:
+    image: mysql:8
+    profiles: ["testdb"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: appdb
+    expose:
+      - "3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  test-mongo:
+    image: mongo:7
+    profiles: ["testdb"]
+    expose:
+      - "27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1})"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  test-mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: ["testdb"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Str0ng!Passw0rd"
+    expose:
+      - "1433"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q ''SELECT 1'' || exit 1'
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  test-oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    profiles: ["testdb"]
+    environment:
+      ORACLE_PASSWORD: oracle
+      APP_USER: querypilot
+      APP_USER_PASSWORD: querypilot
+    expose:
+      - "1521"
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 120s
+
 volumes:
   querypilot-postgres-data:
-  # Uploaded/imported temp databases live here, isolated per session and
-  # subject to WORKSPACE_TTL_HOURS cleanup — never treated as permanent
-  # storage. This volume can be safely wiped at any time.
   querypilot-workspaces:

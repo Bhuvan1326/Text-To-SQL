@@ -58,7 +58,7 @@ this commit; nothing below Phase 1 has been implemented yet.
 - [ ] MSSQL dialect config (generation-only)
 - [ ] MongoDB query/pipeline generator + custom read-only validator
 - [ ] Query validation pipeline (AST allow-list, identifier authorization, statement-count check)
-- [ ] Safe execution service (SQLite adapter, PostgreSQL read-only adapter)
+- [x] Safe execution service — SQLite adapter + live remote adapters (PostgreSQL, MySQL, Oracle, SQL Server read-only transactions; MongoDB find/aggregate) behind a session-scoped connection manager (`apps/api/src/connections`)
 - [ ] Row limit / timeout / result-size enforcement
 - [ ] Rate limiting middleware
 - [ ] Cancellation support for in-flight executions
@@ -143,6 +143,7 @@ this commit; nothing below Phase 1 has been implemented yet.
 
 ## Explicitly deferred / stubbed for v1 (tracked, not hidden)
 
-- [ ] Live execution against MySQL / Oracle / SQL Server / MongoDB (generation-only in v1; adapter interfaces exist)
+- [x] ~~Live execution against MySQL / Oracle / SQL Server / MongoDB~~ — implemented via session-scoped remote adapters; live integration verified against Dockerized test services where available (Oracle covered by mocked/contract tests + optional real-instance suite)
+- [x] ~~Schema-optional, database-independent query generation~~ — implemented: `schemaId` optional on generate/validate; schema-free IR inference with marked identifiers + unverified warnings; dialect selector ungated; schema persists across dialect switches and disconnects; syntax-only vs schema-verified validation distinguished via `schemaContext`/`identifierScope`; MongoDB find/aggregate generation without a collection schema
 - [ ] Full SSO/OAuth (guest sessions + optional basic account auth only)
 - [ ] Vector-embedding-based schema retrieval (keyword/FTS-based retrieval first; interface allows later swap)

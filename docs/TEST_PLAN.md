@@ -44,6 +44,25 @@ Tooling: **Vitest** (TS unit/integration), **Pytest** (sql-engine),
 | Session deletion               | After delete, temp workspace files are gone from disk, schema snapshot and (if not saved) history rows are gone from Postgres, session token is invalidated.                             |
 | Settings toggling cloud AI off | With `cloudAiEnabled: false` and no local provider configured, `/query/generate` returns `CLOUD_AI_DISABLED` rather than silently falling through to a cloud call.                       |
 
+### 2a. Live remote-database workflows (manual / smoke)
+
+Requires `docker compose --profile testdb up -d` (see README). Verified
+end-to-end through the real API (`/api/connections/*` → `/api/query/*`):
+
+| Database   | Connect | Objects | Introspect  | Generate       | Execute | Write reject              |
+| ---------- | ------- | ------- | ----------- | -------------- | ------- | ------------------------- |
+| PostgreSQL | ✅ live | ✅      | ✅          | ✅             | ✅ rows | ✅ `UNSAFE_QUERY`         |
+| MySQL 8    | ✅ live | ✅      | ✅          | ✅             | ✅ rows | unit-tested               |
+| MongoDB 7  | ✅ live | ✅      | ✅ (sample) | ✅ find        | ✅ docs | ✅ spec + `$out` rejected |
+| SQL Server | ✅ live | ✅      | ✅          | ✅ TOP         | ✅ rows | unit-tested               |
+| Oracle     | ✅ live | ✅      | ✅          | ✅ FETCH FIRST | ✅ rows | unit-tested               |
+
+Seed data for the test services: `employees`/`departments` tables
+(MySQL/Postgres) and same-named collections (Mongo). Example connection
+configs are in `docs/API_CONTRACT.md` §3b; the api container reaches the
+test services by compose service name (`test-mysql`, `test-mongo`,
+`test-mssql`, `test-oracle`).
+
 ## 3. End-to-End Tests (Playwright)
 
 1. User opens workspace → sees mode selector, no upload required.

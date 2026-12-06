@@ -6,12 +6,10 @@ export const dialectSchema = z.enum(SUPPORTED_DIALECTS);
 export const languageSchema = z.enum(SUPPORTED_LANGUAGES);
 export const appModeSchema = z.enum(APP_MODES);
 
-// ---------- Sessions ----------
 export const createSessionRequestSchema = z.object({
   locale: languageSchema.optional().default("en")
 });
 
-// ---------- Schema ----------
 export const schemaColumnInputSchema = z.object({
   name: z.string().min(1).max(128),
   type: z.string().min(1).max(64),
@@ -42,25 +40,23 @@ export const parseSchemaRequestSchema = z.object({
   ])
 });
 
-// ---------- Query ----------
-
-/** "table.column" identifiers, e.g. "employees.salary" — the user has explicitly reviewed and approved sending these normally-excluded sensitive columns to the LLM for this request (product spec §10: excluded by default, not blocked outright). */
 const approvedSensitiveColumnsSchema = z.array(z.string().min(1).max(256)).max(100).default([]);
 
 export const generateQueryRequestSchema = z.object({
   sessionId: z.string().uuid(),
-  schemaId: z.string().uuid(),
+  schemaId: z.string().uuid().optional(),
   dialect: dialectSchema,
   inputLanguage: languageSchema.default("en"),
   outputLanguage: languageSchema.default("en"),
   question: z.string().min(1).max(2000),
   priorQueryId: z.string().uuid().nullable().optional(),
-  approvedSensitiveColumns: approvedSensitiveColumnsSchema
+  approvedSensitiveColumns: approvedSensitiveColumnsSchema,
+  approvalId: z.string().uuid().optional()
 });
 
 export const validateQueryRequestSchema = z.object({
   sessionId: z.string().uuid(),
-  schemaId: z.string().uuid(),
+  schemaId: z.string().uuid().optional(),
   dialect: dialectSchema,
   query: z.string().min(1).max(20_000)
 });
@@ -77,7 +73,8 @@ export const followUpQueryRequestSchema = z.object({
   priorQueryId: z.string().uuid(),
   question: z.string().min(1).max(2000),
   outputLanguage: languageSchema.default("en"),
-  approvedSensitiveColumns: approvedSensitiveColumnsSchema
+  approvedSensitiveColumns: approvedSensitiveColumnsSchema,
+  approvalId: z.string().uuid().optional()
 });
 
 export type CreateSessionRequest = z.infer<typeof createSessionRequestSchema>;

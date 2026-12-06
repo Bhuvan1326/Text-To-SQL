@@ -13,17 +13,6 @@ import type { GenerationRequest } from "../types.js";
 
 import { AnthropicProvider } from "./anthropic-provider.js";
 
-/**
- * These tests run against a real local HTTP server (not a mocked fetch)
- * so the adapter's actual request construction, header handling, JSON
- * parsing, and error mapping are exercised over a genuine HTTP round
- * trip — the same code path that would run against the real Anthropic
- * API. What is NOT verified here (and cannot be, in this environment
- * without a real API key) is that api.anthropic.com itself accepts the
- * request and returns a sensible completion; see
- * docs/REMAINING_IMPLEMENTATION_AUDIT.md for that explicit limitation.
- */
-
 let server: Server;
 let baseUrl: string;
 let lastRequest: { headers: Record<string, string | string[] | undefined>; body: string } | null =

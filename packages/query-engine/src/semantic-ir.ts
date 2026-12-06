@@ -2,7 +2,6 @@ import type { SemanticIR } from "@querypilot/shared";
 
 export type { SemanticIR } from "@querypilot/shared";
 
-/** A blank IR — the starting point for the builder and a safe default for tests. */
 export function emptyIr(): SemanticIR {
   return {
     intent: "unknown",
@@ -16,7 +15,6 @@ export function emptyIr(): SemanticIR {
   };
 }
 
-/** Human-readable label for an intent, used in generated explanations. */
 export function intentLabel(intent: SemanticIR["intent"]): string {
   const labels: Record<SemanticIR["intent"], string> = {
     filter: "filtering",

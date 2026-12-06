@@ -8,17 +8,6 @@ import { ok } from "../lib/response.js";
 import { requireActiveSession } from "../lib/session-guard.js";
 import type { QueryHistoryRecord } from "../store/metadata-store.js";
 
-/**
- * Query history is opt-in and off by default (product spec §21:
- * "Respect: Save query history = OFF. When disabled, do not persist
- * history."). POST refuses to save anything for a session that hasn't
- * enabled it — this is enforced here, not just documented, and covered
- * by a dedicated test (docs/REMAINING_IMPLEMENTATION_AUDIT.md).
- *
- * A history entry never stores raw result rows or anything about an
- * uploaded database file — only the question, the generated query text,
- * and its explanation (see QueryHistoryRecord's doc comment).
- */
 const historyRoutes: FastifyPluginAsync = async (app) => {
   const listQuerySchema = z.object({
     sessionId: z.string().uuid(),

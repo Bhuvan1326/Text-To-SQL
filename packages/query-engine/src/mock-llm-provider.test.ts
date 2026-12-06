@@ -7,12 +7,6 @@ import type { GenerationRequest } from "./types.js";
 
 const provider = new MockLLMProvider();
 
-// Most tests below are about generation quality (dialects, languages,
-// follow-ups) rather than the sensitive-column gating itself, so the
-// default test schema approves 'salary'/'email' the way a user who has
-// already reviewed and accepted the privacy panel would. The dedicated
-// "sensitive-column exclusion" tests further down explicitly build an
-// unapproved schema slice to prove the default-excluded behavior.
 const DEFAULT_APPROVED = new Set(["employees.salary", "employees.email"]);
 
 function request(overrides: Partial<GenerationRequest> = {}): GenerationRequest {
@@ -45,8 +39,6 @@ describe("MockLLMProvider — successful generation", () => {
   });
 
   it("never calls any external API (purely synchronous logic, no network module involved)", async () => {
-    // The mock provider's module has no fetch/http import at all; this
-    // test documents that guarantee by asserting a fast, offline result.
     const start = Date.now();
     const result = await provider.generate(request());
     const elapsed = Date.now() - start;
@@ -74,7 +66,7 @@ describe("MockLLMProvider — dialect-specific syntax", () => {
     const result = await provider.generate(req);
     expect(result.dialect).toBe("sqlite");
     expect(result.query).toBeTruthy();
-    expect(result.query).not.toContain('"salary"'); // sqlite path doesn't force-quote identifiers
+    expect(result.query).not.toContain('"salary"');
   });
 
   it("generates PostgreSQL-style output with quoted identifiers", async () => {
@@ -125,7 +117,7 @@ describe("MockLLMProvider — clarification behavior", () => {
     });
     const result = await provider.generate(req);
     expect(result.needsClarification).toBe(true);
-    expect(result.clarificationQuestion).toMatch(/[\u0900-\u097F]/); // contains Devanagari script
+    expect(result.clarificationQuestion).toMatch(/[\u0900-\u097F]/);
   });
 });
 
@@ -179,8 +171,6 @@ describe("MockLLMProvider — multilingual requests", () => {
 
 describe("MockLLMProvider — sensitive-column exclusion", () => {
   it("does not reference an excluded sensitive column and warns about it", async () => {
-    // 'salary' and 'email' are marked sensitive in the fixture and are
-    // excluded from the schema slice by retrieveRelevantSchema by default.
     const question = "Show all employees.";
     const schema = retrieveRelevantSchema(question, sampleSchema, "sqlite");
     expect(
@@ -224,10 +214,6 @@ describe("MockLLMProvider — follow-up regeneration", () => {
       priorIr: first.ir
     });
     const result = await provider.generate(req);
-    // The follow-up question mentions no entity/metric keyword of its own,
-    // so this proves the query was NOT simply grounded from scratch — it
-    // carried forward the prior turn's 'employees' context and still
-    // produced a complete, standalone, re-validatable query.
     expect(result.status).toBe("success");
     expect(result.tablesUsed).toEqual(["employees"]);
     expect(result.query).toContain("FROM employees");
@@ -258,9 +244,6 @@ describe("MockLLMProvider — invalid/edge-case handling", () => {
       schema: retrieveRelevantSchema(question, sampleSchema, "sqlite")
     });
     const result = await provider.generate(req);
-    // 'bonus' has no synonym mapping and no matching column, so entity
-    // grounding for 'employees' still succeeds (direct mention) but the
-    // metric cannot be grounded — must not invent a 'bonus' column.
     expect(result.query === null || !result.query.includes("bonus")).toBe(true);
   });
 });

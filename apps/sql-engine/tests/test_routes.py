@@ -45,7 +45,7 @@ def test_validate_route_rejects_oversized_sql_payload() -> None:
             "max_row_limit": 999999999,
         },
     )
-    assert resp.status_code == 422  # exceeds max_row_limit's le=100_000 constraint
+    assert resp.status_code == 422
 
 
 def test_format_route() -> None:

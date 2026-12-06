@@ -52,15 +52,14 @@ const sessionRoutes: FastifyPluginAsync = async (app) => {
   app.delete<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
     const session = requireActiveSession(app, request.params.id);
 
-    // Order matters: remove metadata first, then the on-disk workspace,
-    // so a failure partway through never leaves the metadata store
-    // pointing at a workspace that no longer exists.
     app.store.deleteGeneratedQueriesForSession(session.sessionId);
     app.store.deleteSchemaForSession(session.sessionId);
     app.store.deletePendingSchemasForSession(session.sessionId);
+    app.store.deleteSensitiveApprovalsForSession(session.sessionId);
     app.store.deleteHistoryForSession(session.sessionId);
     app.store.deleteSession(session.sessionId);
     await app.workspace.deleteSessionWorkspace(session.sessionId);
+    await app.connections.disconnect(session.sessionId);
 
     reply.status(204).send();
   });

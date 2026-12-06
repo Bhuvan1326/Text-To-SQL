@@ -25,7 +25,6 @@ import type { SchemaSnapshotRecord } from "../store/metadata-store.js";
 const sqliteAdapter = new SqliteAdapter();
 
 const schemaRoutes: FastifyPluginAsync = async (app) => {
-  // ---------- POST /api/schema/parse (DDL text or manual entry) ----------
   app.post("/api/schema/parse", async (request, reply) => {
     const parsed = parseSchemaRequestSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -108,7 +107,6 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
     reply.send(ok(request.requestId, toSchemaView(snapshot, warnings)));
   });
 
-  // ---------- POST /api/schema/upload (SQLite file) ----------
   app.post(
     "/api/schema/upload",
     {
@@ -204,12 +202,6 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
         return;
       }
 
-      // ---------- CSV / JSON import: parse -> infer -> build temp SQLite -> PENDING until approved ----------
-      // Product spec §13/§14 workflow: the inferred schema is shown to the
-      // user for approval before it becomes the session's active schema —
-      // unlike a real SQLite upload, column names/types here are guesses,
-      // so they are never committed silently. See POST
-      // /api/schema/:schemaId/approve below.
       const text = buffer.toString("utf-8");
       let parsedData;
       try {
@@ -278,7 +270,6 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
     }
   );
 
-  // ---------- POST /api/schema/:schemaId/approve (commit a pending CSV/JSON import) ----------
   const approveBodySchema = z.object({ sessionId: z.string().uuid() });
 
   app.post<{ Params: { schemaId: string } }>(
@@ -321,7 +312,6 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
     }
   );
 
-  // ---------- GET /api/schema/:sessionId ----------
   app.get<{ Params: { sessionId: string } }>("/api/schema/:sessionId", async (request, reply) => {
     requireActiveSession(app, request.params.sessionId);
 

@@ -10,19 +10,6 @@ import { __resetEnvCacheForTests, loadEnv } from "../env.js";
 
 import { resolveLlmProvider } from "./llm-provider-factory.js";
 
-/**
- * Regression test for a real bug found and fixed during the "productionize"
- * pass (docs/REMAINING_IMPLEMENTATION_AUDIT.md §2): resolveLlmProvider used
- * to silently return MockLLMProvider for "anthropic"/"openai_compatible"/
- * "ollama", so selecting a real provider had no visible effect. This test
- * proves each selection now constructs the correct, distinct adapter class.
- *
- * A second, smaller bug was caught while writing this file: loadEnv()
- * caches unconditionally on first call regardless of the `source` argument,
- * so a naive per-test-case override helper would silently keep returning
- * the first parsed env forever. __resetEnvCacheForTests() (env.ts) fixes
- * that for tests without changing production caching behavior.
- */
 describe("resolveLlmProvider — no silent fallback to Mock", () => {
   beforeEach(() => {
     __resetEnvCacheForTests();

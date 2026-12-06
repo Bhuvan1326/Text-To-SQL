@@ -1,15 +1,11 @@
-/**
- * Types mirroring exactly what apps/api actually returns (verified against
- * apps/api/src/routes/{sessions,schema,query}.ts). Kept local to the
- * frontend rather than re-exported from @querypilot/shared because these
- * are *view* shapes (camelCase response bodies, envelope-unwrapped) rather
- * than the request-side Zod schemas that package already owns.
- */
 import type {
+  ConnectionStatusView,
   DialectId,
   ExecutionResult,
   GeneratedQueryResult,
   LanguageCode,
+  RemoteConnectionConfig,
+  SchemaObjectInfo,
   SchemaTable
 } from "@querypilot/shared";
 
@@ -37,7 +33,8 @@ export interface SessionView {
 
 export interface SchemaView {
   schemaId: string;
-  sourceType: "ddl_text" | "manual" | "sqlite_upload" | "csv_import" | "json_import";
+  sourceType:
+    "ddl_text" | "manual" | "sqlite_upload" | "csv_import" | "json_import" | "remote_connection";
   dialect: DialectId;
   tables: SchemaTable[];
   warnings: string[];
@@ -86,4 +83,12 @@ export interface QueryHistoryEntry {
   createdAt: string;
 }
 
-export type { GeneratedQueryResult, ExecutionResult, DialectId, LanguageCode };
+export type {
+  ConnectionStatusView,
+  GeneratedQueryResult,
+  ExecutionResult,
+  DialectId,
+  LanguageCode,
+  RemoteConnectionConfig,
+  SchemaObjectInfo
+};

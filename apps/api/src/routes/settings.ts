@@ -5,12 +5,6 @@ import { AppError, ErrorCode } from "../lib/errors.js";
 import { ok } from "../lib/response.js";
 import { requireActiveSession } from "../lib/session-guard.js";
 
-/**
- * These settings are not decorative — see isCloudProvider()/the
- * cloudAiEnabled check in routes/query.ts, which was added alongside
- * this route specifically because the toggle previously had no effect on
- * generation at all (docs/REMAINING_IMPLEMENTATION_AUDIT.md).
- */
 const settingsRoutes: FastifyPluginAsync = async (app) => {
   const getQuerySchema = z.object({ sessionId: z.string().uuid() });
 

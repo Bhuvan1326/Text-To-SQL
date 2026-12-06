@@ -4,13 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __resetEnvCacheForTests } from "../../apps/api/src/env.js";
 import { buildServer } from "../../apps/api/src/server.js";
 
-/**
- * BUG-001: @fastify/rate-limit was registered but no route opted in, so
- * 15 rapid generate calls with a configured limit of 5 all returned 200.
- * BUG-002: once enforced, blocked calls returned 500 instead of 429.
- * BUG-003: IP-only keying conflated unrelated sessions.
- * Uses its own server with a low limit so the test is fast.
- */
 describe("Rate limiting is actually enforced", () => {
   let app: FastifyInstance;
 

@@ -1,8 +1,15 @@
-import type { DialectId, SchemaTable } from "@querypilot/shared";
+import type {
+  DialectId,
+  RemoteConnectionConfig,
+  RemoteDialectId,
+  SchemaObjectInfo,
+  SchemaTable
+} from "@querypilot/shared";
 
 export interface ExecuteReadOnlyOptions {
   timeoutMs: number;
   maxRows: number;
+  maxResultBytes?: number;
 }
 
 export interface ExecuteReadOnlyResult {
@@ -12,29 +19,44 @@ export interface ExecuteReadOnlyResult {
   executionTimeMs: number;
 }
 
-/**
- * Every dialect adapter implements this contract. Only adapters that
- * implement `executeReadOnly` are "executable" in the current build (see
- * EXECUTABLE_DIALECTS in @querypilot/shared) — the rest support
- * `extractSchema`/generation only and throw NotImplemented from execute.
- */
 export interface DatabaseAdapter {
   readonly dialect: DialectId;
 
-  /** Reads structure only — tables, columns, types, keys, indexes. Never returns row data. */
   extractSchema(source: unknown): Promise<SchemaTable[]>;
 
-  /**
-   * Executes an already-validated, read-only query and returns results.
-   * Callers MUST have run the query through the sql-engine validator first
-   * — this method does not re-validate and assumes it is being handed a
-   * safe, authorized query (docs/THREAT_MODEL.md T3).
-   */
   executeReadOnly(
     source: unknown,
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult>;
+}
+
+export interface RemoteConnection {
+  readonly client: unknown;
+  readonly dialect: RemoteDialectId;
+  readonly label: string;
+  readonly connectedAt: string;
+  lastUsedAt: string;
+  scope?: { schema?: string; database?: string };
+}
+
+export interface RemoteDatabaseAdapter<
+  C extends RemoteConnectionConfig = RemoteConnectionConfig,
+  H extends RemoteConnection = RemoteConnection
+> extends DatabaseAdapter {
+  testConnection(config: C): Promise<void>;
+
+  connect(config: C): Promise<H>;
+
+  disconnect(connection: H): Promise<void>;
+
+  touch(connection: H): void;
+
+  listObjects(
+    connection: H,
+    kind: "databases" | "schemas" | "tables" | "collections",
+    parent?: string
+  ): Promise<SchemaObjectInfo[]>;
 }
 
 export class AdapterNotImplementedError extends Error {

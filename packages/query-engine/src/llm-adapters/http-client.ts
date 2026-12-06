@@ -8,24 +8,10 @@ export interface HttpCallOptions {
   headers: Record<string, string>;
   body: string;
   timeoutMs: number;
-  /** Number of retries after the first attempt, only for 429 and 5xx responses. */
   maxRetries?: number;
   fetchImpl?: FetchLike;
 }
 
-/**
- * Shared request logic for all real LLM provider adapters: enforces a
- * timeout (a hung provider must never hang query generation forever),
- * retries a bounded number of times on 429 (rate limit) and 5xx
- * (transient server error) responses with a short backoff, and never
- * retries on 4xx client errors (bad request, auth failure) since retrying
- * those can't succeed and would just waste time/quota.
- *
- * `fetchImpl` is injectable so adapter tests can point at a local HTTP
- * double instead of a real provider endpoint — this is what makes the
- * retry/timeout/error-mapping logic itself verifiable without live
- * credentials or network access to the real provider.
- */
 export async function callProviderHttp(
   options: HttpCallOptions
 ): Promise<{ status: number; body: string }> {
@@ -76,8 +62,6 @@ export async function callProviderHttp(
     }
   }
 
-  // Unreachable in practice (the loop always returns or throws), but keeps
-  // the function's return type honest for the type checker.
   throw lastError instanceof Error
     ? lastError
     : new ProviderRequestError("Provider request failed.");

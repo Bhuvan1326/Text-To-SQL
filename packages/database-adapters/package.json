@@ -12,10 +12,18 @@
   },
   "dependencies": {
     "@querypilot/security": "workspace:*",
-    "@querypilot/shared": "workspace:*"
+    "@querypilot/shared": "workspace:*",
+    "mongodb": "^6.10.0",
+    "mssql": "^11.0.1",
+    "mysql2": "^3.11.0",
+    "oracledb": "^6.7.0",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
+    "@types/mssql": "^9.1.0",
     "@types/node": "^22.5.0",
+    "@types/oracledb": "^26.0.1",
+    "@types/pg": "^8.11.0",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"
   }

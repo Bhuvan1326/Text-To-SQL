@@ -10,10 +10,11 @@ import { Seal } from "../seal/Seal.js";
 
 import { ClarificationDialog } from "./ClarificationDialog.js";
 import { ExecutionConfirmDialog } from "./ExecutionConfirmDialog.js";
+import { SensitiveApprovalDialog } from "./SensitiveApprovalDialog.js";
 
 export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
   const { t } = useUiLanguage();
-  const { session, generation, followUp } = useWorkspace();
+  const { session, generation, followUp, sensitiveApprovalsGranted } = useWorkspace();
   const [followUpText, setFollowUpText] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -21,6 +22,9 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
   const result = generation.data;
 
   if (result.needsClarification) {
+    if (result.approvalRequest) {
+      return <SensitiveApprovalDialog />;
+    }
     return <ClarificationDialog question={result.clarificationQuestion ?? ""} />;
   }
 
@@ -40,7 +44,11 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
     );
   }
 
-  const canExecute = Boolean(session.data?.executionAllowed) && result.safety?.validated;
+  const canExecute =
+    Boolean(session.data?.executionAllowed) &&
+    result.safety?.validated &&
+    result.schemaContext !== "none";
+  const syntaxOnly = result.safety?.identifierScope === "syntax_only";
 
   const handleFollowUp = () => {
     if (!followUpText.trim()) return;
@@ -50,16 +58,55 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
 
   return (
     <div className="animate-fade-up space-y-4">
+      {sensitiveApprovalsGranted.length > 0 && (
+        <p className="rounded-lg border border-seal/30 bg-seal-soft px-3 py-2 text-xs text-seal-dark dark:border-seal/30 dark:bg-seal-dark/20 dark:text-seal">
+          {t.sensitiveApproval.grantedNote}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-base font-medium text-ink dark:text-paper">
-          {t.result.generatedQuery}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-display text-base font-medium text-ink dark:text-paper">
+            {t.result.generatedQuery}
+          </h3>
+          <span className="rounded-md bg-slate-soft px-2 py-0.5 font-mono text-xs text-slate-dark dark:bg-slate-dark/30 dark:text-slate">
+            {t.result.targetDialect}: {result.dialect}
+          </span>
+          {result.schemaContext === "none" && (
+            <span className="rounded-md bg-ochre-soft px-2 py-0.5 text-xs font-medium text-ochre-dark dark:bg-ochre-dark/20 dark:text-ochre">
+              {t.result.noSchemaBadge}
+            </span>
+          )}
+        </div>
         <Seal
           state={result.safety?.validated ? "validated" : "rejected"}
-          label={result.safety?.validated ? t.result.safetyValidated : t.result.safetyFailed}
+          label={
+            result.safety?.validated
+              ? syntaxOnly
+                ? t.result.syntaxOnlyValidated
+                : t.result.safetyValidated
+              : t.result.safetyFailed
+          }
           animate
         />
       </div>
+
+      {result.schemaContext === "none" && (
+        <div className="rounded-lg border border-ochre/40 bg-ochre-soft p-3 dark:border-ochre/30 dark:bg-ochre-dark/15">
+          <p className="text-sm text-ochre-dark dark:text-ochre">{t.result.noSchemaInfo}</p>
+          {(result.inferredIdentifiers?.length ?? 0) > 0 && (
+            <div className="mt-2">
+              <SectionLabel className="text-ochre-dark dark:text-ochre">
+                {t.result.inferredIdentifiers}
+              </SectionLabel>
+              <div className="flex flex-wrap gap-1">
+                {result.inferredIdentifiers!.map((id) => (
+                  <Chip key={id}>{id}</Chip>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <CodeDisplay
         code={result.formattedQuery ?? result.query}

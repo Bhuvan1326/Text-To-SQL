@@ -1,26 +1,17 @@
-import type { DialectId, SemanticIR } from "@querypilot/shared";
+import type { DialectId, MongoQuerySpec, SemanticIR } from "@querypilot/shared";
 
 import type { LLMProvider } from "./llm-provider.js";
-import { buildSemanticIr } from "./semantic-ir-builder.js";
+import { buildSchemaFreeIr, buildSemanticIr } from "./semantic-ir-builder.js";
 import type { GenerationRequest, ProviderResponse } from "./types.js";
 
-/**
- * Deterministic mock provider. Never makes a network call. Used as the
- * default provider in tests and local development (LLM_PROVIDER=mock),
- * and automatically substituted in CI regardless of configured provider.
- *
- * This is NOT a general NL-to-SQL engine — it is a deterministic test
- * double that produces valid, schema-grounded structured responses for a
- * defined set of question patterns (top/bottom-N, aggregation, grouping,
- * counting, filtering, distinct) across English, Hindi, and Marathi, over
- * the SQL dialects. It exists so the rest of the system (validation,
- * execution, the API layer, the UI) can be built and tested without an
- * API key, and so tests are fully reproducible.
- */
 export class MockLLMProvider implements LLMProvider {
   readonly name = "mock";
 
   async generate(request: GenerationRequest): Promise<ProviderResponse> {
+    if (request.schema.tables.length === 0) {
+      return generateSchemaFreeResponse(request);
+    }
+
     const tables = request.schema.tables.map((t) => ({
       name: t.name,
       columns: t.columns.map((c) => ({ ...c, sensitive: false })),
@@ -55,8 +46,32 @@ export class MockLLMProvider implements LLMProvider {
       };
     }
 
-    const table = request.schema.tables.find((t) => t.name === ir.entity)!;
+    const entityKey = ir.entity?.toLowerCase() ?? "";
+    const table = request.schema.tables.find((t) => t.name.toLowerCase() === entityKey)!;
     const columns = selectedColumns.length > 0 ? selectedColumns : defaultColumnsFor(table, ir);
+
+    if (request.dialect === "mongodb") {
+      const spec = buildMongoSpec(ir, table.name, columns);
+      const explanation = buildExplanation(request, ir, table.name, columns);
+      const assumptions = buildAssumptions(request, ir);
+      const warnings =
+        request.schema.excludedSensitiveColumns.length > 0 ? [sensitiveColumnWarning(request)] : [];
+      return {
+        status: "success",
+        dialect: request.dialect,
+        queryType: spec.operation === "aggregate" ? "AGGREGATE" : "FIND",
+        query: JSON.stringify(spec),
+        explanation,
+        tablesUsed: [table.name],
+        columnsUsed: columns,
+        assumptions,
+        needsClarification: false,
+        clarificationQuestion: null,
+        confidence: 0.9,
+        warnings,
+        ir
+      };
+    }
 
     const query = buildQueryForDialect(request.dialect, table.name, columns, ir);
     const explanation = buildExplanation(request, ir, table.name, columns);
@@ -80,6 +95,91 @@ export class MockLLMProvider implements LLMProvider {
       ir
     };
   }
+}
+
+function generateSchemaFreeResponse(request: GenerationRequest): ProviderResponse {
+  const { ir, clarificationQuestion } = buildSchemaFreeIr(request.question, {
+    priorEntity: request.priorIr?.entity ?? null,
+    priorMetric: request.priorIr?.metric ?? null
+  });
+
+  if (clarificationQuestion || !ir.entity) {
+    return {
+      status: "needs_clarification",
+      dialect: request.dialect,
+      queryType: null,
+      query: null,
+      explanation: null,
+      tablesUsed: [],
+      columnsUsed: [],
+      assumptions: [],
+      needsClarification: true,
+      clarificationQuestion:
+        clarificationQuestion ?? "Could you clarify which table or collection this refers to?",
+      confidence: null,
+      warnings: [],
+      ir
+    };
+  }
+
+  const entityName = ir.entity;
+  const columns = schemaFreeColumns(ir);
+
+  if (request.dialect === "mongodb") {
+    const mongoIr = unquoteStringFilters(ir);
+    const spec = buildMongoSpec(mongoIr, entityName, columns);
+    return {
+      status: "success",
+      dialect: request.dialect,
+      queryType: spec.operation === "aggregate" ? "AGGREGATE" : "FIND",
+      query: JSON.stringify(spec),
+      explanation: buildExplanation(request, ir, entityName, columns),
+      tablesUsed: [entityName],
+      columnsUsed: columns,
+      assumptions: buildAssumptions(request, ir),
+      needsClarification: false,
+      clarificationQuestion: null,
+      confidence: 0.55,
+      warnings: [],
+      ir
+    };
+  }
+
+  const query = buildQueryForDialect(request.dialect, entityName, columns, ir);
+  return {
+    status: "success",
+    dialect: request.dialect,
+    queryType: "SELECT",
+    query,
+    explanation: buildExplanation(request, ir, entityName, columns),
+    tablesUsed: [entityName],
+    columnsUsed: columns,
+    assumptions: buildAssumptions(request, ir),
+    needsClarification: false,
+    clarificationQuestion: null,
+    confidence: 0.55,
+    warnings: [],
+    ir
+  };
+}
+
+function schemaFreeColumns(ir: SemanticIR): string[] {
+  if (ir.intent === "count") return [];
+  if (ir.groupBy.length > 0 && ir.metric) {
+    return [...new Set([...ir.groupBy, ir.metric])];
+  }
+  if (ir.groupBy.length > 0) return [...new Set(ir.groupBy)];
+  return [];
+}
+
+function unquoteStringFilters(ir: SemanticIR): SemanticIR {
+  return {
+    ...ir,
+    filters: ir.filters.map((f) => ({
+      ...f,
+      value: /^'.*'$/.test(f.value) ? f.value.slice(1, -1).replace(/''/g, "'") : f.value
+    }))
+  };
 }
 
 function defaultColumnsFor(table: { columns: Array<{ name: string }> }, ir: SemanticIR): string[] {
@@ -109,14 +209,6 @@ function buildQueryForDialect(
   columns: string[],
   ir: SemanticIR
 ): string {
-  // This function's entire purpose is assembling a *candidate* SQL string
-  // from schema-grounded identifiers (never raw user text — see
-  // buildSemanticIr, which only ever sets `entity`/`metric`/`groupBy` to
-  // values that exist in the provided schema). The result is never
-  // executed here or anywhere in this package; callers (apps/api) always
-  // pass it through the sql-engine's AST-level validator before it can be
-  // used for anything, so this is an intentional exception to the
-  // no-template-literal-SQL guardrail rather than a bypass of it.
   /* eslint-disable no-restricted-syntax */
   if (ir.intent === "count") {
     return `SELECT COUNT(*) AS count FROM ${tableName}`;
@@ -160,6 +252,76 @@ function buildQueryForDialect(
 
   return sql;
   /* eslint-enable no-restricted-syntax */
+}
+
+const MONGO_OP_MAP: Record<string, string> = {
+  "=": "$eq",
+  "!=": "$ne",
+  ">": "$gt",
+  ">=": "$gte",
+  "<": "$lt",
+  "<=": "$lte"
+};
+
+function coerceMongoValue(value: string): unknown {
+  const n = Number(value);
+  return value.trim() !== "" && Number.isFinite(n) ? n : value;
+}
+
+function buildMongoSpec(ir: SemanticIR, collection: string, columns: string[]): MongoQuerySpec {
+  const filter =
+    ir.filters.length > 0
+      ? Object.fromEntries(
+          ir.filters.map((f) => [
+            f.column,
+            { [MONGO_OP_MAP[f.op] ?? "$eq"]: coerceMongoValue(f.value) }
+          ])
+        )
+      : undefined;
+
+  const isGrouped =
+    ir.groupBy.length > 0 &&
+    (ir.intent === "avg_min_max" || ir.intent === "group_comparison" || ir.intent === "group");
+
+  if (ir.intent === "count" || isGrouped) {
+    const pipeline: Array<Record<string, unknown>> = [];
+    if (filter) pipeline.push({ $match: filter });
+    if (ir.intent === "count") {
+      pipeline.push({ $count: "count" });
+    } else {
+      const groupExpr =
+        ir.groupBy.length === 1
+          ? `$${ir.groupBy[0]}`
+          : Object.fromEntries(ir.groupBy.map((c) => [c, `$${c}`]));
+      const accumulator =
+        ir.intent === "avg_min_max"
+          ? { value: { $avg: `$${ir.metric ?? ir.groupBy[0]}` } }
+          : { value: { $sum: `$${ir.metric ?? ir.groupBy[0]}` } };
+      pipeline.push({
+        $group: { _id: groupExpr, ...accumulator }
+      });
+      pipeline.push({ $sort: { value: -1 } });
+      pipeline.push({ $limit: ir.limit ?? 100 });
+    }
+    return { operation: "aggregate", collection, pipeline };
+  }
+
+  const projection =
+    columns.length > 0 ? Object.fromEntries(columns.map((c) => [c, 1])) : undefined;
+  const sort =
+    ir.metric && (ir.intent === "top_n" || ir.intent === "bottom_n")
+      ? { [ir.metric]: ir.sortDirection === "descending" ? -1 : 1 }
+      : undefined;
+  const limit = ir.limit ?? (ir.intent === "top_n" || ir.intent === "bottom_n" ? 10 : 100);
+
+  return {
+    operation: "find",
+    collection,
+    ...(filter ? { filter } : {}),
+    ...(projection ? { projection } : {}),
+    ...(sort ? { sort } : {}),
+    limit
+  };
 }
 
 function buildExplanation(

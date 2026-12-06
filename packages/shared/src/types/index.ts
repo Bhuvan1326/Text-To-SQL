@@ -1,10 +1,3 @@
-/**
- * Core domain types. Kept dependency-free (no Zod here) so both the
- * backend and, later, the frontend can import pure types without pulling
- * in a validation library. Zod schemas that mirror these types live in
- * ./schemas and are the actual runtime-validated request/response contracts.
- */
-
 export const SUPPORTED_DIALECTS = [
   "sqlite",
   "postgresql",
@@ -15,16 +8,24 @@ export const SUPPORTED_DIALECTS = [
 ] as const;
 export type DialectId = (typeof SUPPORTED_DIALECTS)[number];
 
-/** Dialects with a working, tested execution adapter in the current build. */
-export const EXECUTABLE_DIALECTS: readonly DialectId[] = ["sqlite"];
-
-/** Dialects with generation + validation support (SQLGlot-backed) but no execution adapter yet. */
-export const SQL_GENERATION_ONLY_DIALECTS: readonly DialectId[] = [
+export const EXECUTABLE_DIALECTS: readonly DialectId[] = [
+  "sqlite",
   "postgresql",
   "mysql",
   "oracle",
-  "mssql"
+  "mssql",
+  "mongodb"
 ];
+
+export const REMOTE_DIALECTS: readonly DialectId[] = [
+  "postgresql",
+  "mysql",
+  "oracle",
+  "mssql",
+  "mongodb"
+];
+
+export const SQL_GENERATION_ONLY_DIALECTS: readonly DialectId[] = [];
 
 export type QueryLanguage = "sql" | "mongodb_pipeline";
 
@@ -61,12 +62,25 @@ export interface SchemaSnapshot {
   schemaId: string;
   sessionId: string;
   dialect: DialectId;
-  sourceType: "ddl_text" | "manual" | "sqlite_upload" | "csv_import" | "json_import";
+  sourceType:
+    "ddl_text" | "manual" | "sqlite_upload" | "csv_import" | "json_import" | "remote_connection";
   tables: SchemaTable[];
   createdAt: string;
 }
 
-/** Structured generation response — mirrors the original product spec §7 contract. */
+export interface SensitiveColumnDependency {
+  table: string;
+  column: string;
+  type: string;
+  reason: string;
+}
+
+export interface SensitiveColumnApprovalRequest {
+  approvalId: string;
+  expiresAt: string;
+  columns: SensitiveColumnDependency[];
+}
+
 export interface GeneratedQueryResult {
   queryId: string;
   status: "success" | "needs_clarification" | "error";
@@ -84,6 +98,9 @@ export interface GeneratedQueryResult {
   confidence: number | null;
   warnings: string[];
   safety: SafetyReport | null;
+  approvalRequest?: SensitiveColumnApprovalRequest | null;
+  schemaContext?: "none" | "provided";
+  inferredIdentifiers?: string[];
 }
 
 export interface SafetyReport {
@@ -91,9 +108,9 @@ export interface SafetyReport {
   readOnly: boolean;
   issues: string[];
   unauthorizedIdentifiers: string[];
+  identifierScope?: "schema" | "syntax_only";
 }
 
-/** Semantic intermediate representation — original product spec §8. */
 export interface SemanticIR {
   intent:
     | "filter"

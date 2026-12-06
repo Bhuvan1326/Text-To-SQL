@@ -6,11 +6,6 @@ import { useWorkspace } from "../../context/WorkspaceContext.js";
 import { Button } from "../common/Button.js";
 import { Spinner } from "../common/States.js";
 
-/**
- * Rendered instead of GenerationResult whenever needsClarification is
- * true. Never shows a fake/guessed query — the product spec is explicit
- * that this must not happen (§17: "do NOT display a fake query").
- */
 export function ClarificationDialog({ question }: { question: string }) {
   const { t } = useUiLanguage();
   const { generation, generate } = useWorkspace();

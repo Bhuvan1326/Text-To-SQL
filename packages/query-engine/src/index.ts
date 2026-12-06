@@ -1,13 +1,3 @@
-/**
- * @querypilot/query-engine
- *
- * LLM provider adapters — Mock (deterministic, offline, used by tests and
- * local dev), plus real Anthropic / OpenAI-compatible / Ollama adapters —
- * all implementing the same LLMProvider interface. The semantic IR
- * builder, schema retrieval/redaction, prompt construction, and the
- * query-generation orchestrator are provider-agnostic and unaffected by
- * which adapter is selected.
- */
 export * from "./types.js";
 export * from "./semantic-ir.js";
 export * from "./semantic-ir-builder.js";

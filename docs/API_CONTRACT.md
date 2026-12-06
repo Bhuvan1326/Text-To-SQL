@@ -185,6 +185,12 @@ Returns the currently approved schema snapshot summary for a session.
 
 ### `POST /api/query/generate`
 
+`schemaId` is **optional**. Omit it (or send `null`) to generate a query with
+no schema context — identifiers are inferred from the question and the result
+is marked `schemaContext: "none"` with `safety.identifierScope: "syntax_only"`.
+Never claim schema verification for such results; execution still requires a
+schema-backed session.
+
 Request:
 
 ```json
@@ -223,11 +229,18 @@ Response `200` — structured generation result (matches spec §7 contract):
     "safety": {
       "validated": true,
       "readOnly": true,
-      "issues": []
-    }
+      "issues": [],
+      "identifierScope": "schema"
+    },
+    "schemaContext": "provided",
+    "inferredIdentifiers": []
   }
 }
 ```
+
+Schema-free results additionally carry `schemaContext: "none"`, a populated
+`inferredIdentifiers` array, `safety.identifierScope: "syntax_only"`, and
+warnings explaining that identifiers are inferred and unverified.
 
 For MongoDB dialect, `queryLanguage: "mongodb_pipeline"` and `query` holds a
 JSON-stringified pipeline; UI must label it "MongoDB Aggregation Pipeline,"
@@ -251,17 +264,24 @@ When clarification is required:
 ### `POST /api/query/validate`
 
 Re-validate a query (used after manual edit in the SQL editor).
-Request: `{ "sessionId", "schemaId", "dialect", "query" }`
+Request: `{ "sessionId", "schemaId"?, "dialect", "query" }` — `schemaId` is
+optional; when omitted, validation is syntax/read-only only and no
+identifier-authorization check is performed.
 Response: safety report (`validated`, `readOnly`, `issues[]`,
-`unauthorizedIdentifiers[]`) — same validator used internally before
-execution, exposed here so the UI can show live validation as the user edits.
+`unauthorizedIdentifiers[]`, `identifierScope`) — same validator used
+internally before execution, exposed here so the UI can show live validation
+as the user edits.
 
 ### `POST /api/query/execute`
 
 **Only valid in Private Execution Mode**, and only after
 `POST /api/query/validate` (or the original `generate` call) reports
 `validated: true`. Requires explicit `confirm: true` echoing the UI
-confirmation dialog.
+confirmation dialog. Execution always requires `session.schemaId` plus an
+executable target (uploaded SQLite file or live remote connection); queries
+generated without a schema cannot be executed. The server also rejects
+execution when the generating query's dialect does not match the executable
+target's dialect.
 
 Request:
 
@@ -321,6 +341,99 @@ and regenerates the full query from scratch (never text-appends). If the
 follow-up implies a different schema/dialect, returns
 `status: "needs_confirmation"` with a `confirmationPrompt` field instead of
 a query.
+
+---
+
+## 3b. Remote Database Connections
+
+Session-scoped live connections to PostgreSQL, MySQL, Oracle, SQL Server, and
+MongoDB. Credentials are accepted in request bodies, held only in the API's
+in-memory connection manager, and never persisted, logged, or echoed back —
+status views carry a credential-free `label` only. Connections are reaped
+after `DB_CONNECTION_IDLE_TIMEOUT_MINUTES` of inactivity and closed on
+session deletion; `MAX_CONCURRENT_DB_CONNECTIONS` caps total live connections.
+
+Dialect config is a discriminated union on `dialect`
+(`remoteConnectionConfigSchema` in `@querypilot/shared`):
+
+- `postgresql` / `mysql`: `{ host, port, database, username, password?, sslMode? }`
+  — `sslMode`: `"disable" | "prefer" | "no-verify" | "require"`.
+- `oracle`: `{ host, port, username, password?, serviceName? | sid? | connectString?, sslMode? }`
+  — exactly one of `serviceName` / `sid` / `connectString`.
+- `sqlserver`: `{ server, port?, database?, username?, password?, encrypt?, trustServerCertificate? }`.
+- `mongodb`: `{ uri, database?, tls?, authSource?, directConnection? }` — full
+  MongoDB connection URI (credentials embedded in the URI are supported and
+  equally protected).
+
+### `POST /api/connections/test`
+
+Validates credentials and network reachability **without** attaching the
+connection to a session. Does not require a session.
+
+Request: `{ "config": <remoteConnectionConfig> }`
+Response `200`: `{ "status": "success", "data": { "ok": true } }`
+Errors: `VALIDATION_ERROR`, `CONNECTION_FAILED` (sanitized — driver internals
+are never exposed), rate-limited like uploads.
+
+### `POST /api/connections`
+
+Opens a session-scoped connection (replaces any existing one for the session).
+
+Request: `{ "sessionId": "sess_...", "config": <remoteConnectionConfig> }`
+Response `201` — `ConnectionStatusView`:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "dialect": "postgresql",
+    "label": "app-db @ db.internal:5432",
+    "status": "connected",
+    "connectedAt": "...",
+    "lastUsedAt": "..."
+  }
+}
+```
+
+### `GET /api/connections/:sessionId`
+
+Returns the `ConnectionStatusView` for the session's active connection, or
+`404 NOT_FOUND` when none exists.
+
+### `DELETE /api/connections/:sessionId`
+
+Disconnects and releases the connection. If the session's active schema
+snapshot came from this connection (`sourceType: "remote_connection"`), the
+session's `executionAllowed` flag is cleared — the schema remains usable for
+generation in schema-only mode. `204` on success.
+
+### `GET /api/connections/:sessionId/objects?kind=&parent=`
+
+Browses live metadata for connection UIs: `kind` ∈ `schemas | tables |
+collections`, optional `parent` scopes the listing (schema name for SQL
+dialects, database name for MongoDB). Response:
+`{ "objects": [{ "name", "kind", "parent?" }] }`.
+
+### `POST /api/connections/:sessionId/schema`
+
+Introspects the connected database and commits the normalized schema as the
+session's snapshot (`sourceType: "remote_connection"`), enabling query
+generation and setting `executionAllowed: true`.
+
+Request:
+
+```json
+{
+  "schema": "public", // optional — SQL schema / Postgres search_path scope
+  "database": "analytics", // optional — MongoDB database override
+  "collection": "orders" // optional — restrict snapshot to one Mongo collection
+}
+```
+
+Response `200`: `{ "schemaId", "sourceType": "remote_connection", "dialect",
+"tables": [...], "warnings": [] }` — same shape as `POST /api/schema/parse`.
+Introspection pulls **metadata only** (names, types, keys, indexes) — never
+row data.
 
 ---
 

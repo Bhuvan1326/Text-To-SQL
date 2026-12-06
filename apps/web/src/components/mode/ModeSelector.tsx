@@ -31,14 +31,6 @@ const MODES: Array<{
   }
 ];
 
-/**
- * Mode here is a *display* concept: the backend derives the effective
- * mode automatically (computeMode in metadata-store.ts) from whether a
- * database has been uploaded. This selector explains the three modes and
- * reflects the current one — it does not send a "set mode" API call
- * because there isn't one; uploading a database is what moves a session
- * from query_generator/schema_only into private_execution.
- */
 export function ModeSelector() {
   const { t } = useUiLanguage();
   const { session } = useWorkspace();

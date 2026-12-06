@@ -1,4 +1,11 @@
-import type { DialectId, LanguageCode, SchemaTable } from "@querypilot/shared";
+import type {
+  ConnectionStatusView,
+  DialectId,
+  LanguageCode,
+  RemoteConnectionConfig,
+  SchemaObjectInfo,
+  SchemaTable
+} from "@querypilot/shared";
 
 import { api } from "./client.js";
 import type {
@@ -48,7 +55,6 @@ export function parseSchemaManual(
   });
 }
 
-/** Uploads any supported file type — SQLite database, CSV, or JSON. The backend detects the actual kind via magic bytes, not the filename. */
 export function uploadDataFile(sessionId: string, file: File) {
   const formData = new FormData();
   formData.append("sessionId", sessionId);
@@ -56,7 +62,6 @@ export function uploadDataFile(sessionId: string, file: File) {
   return api.upload<SchemaView>("/schema/upload", formData);
 }
 
-/** Commits a pending CSV/JSON import (returned from uploadDataFile with requiresApproval:true) as the session's active schema. */
 export function approveSchema(schemaId: string, sessionId: string) {
   return api.post<SchemaView>(`/schema/${schemaId}/approve`, { sessionId });
 }
@@ -65,15 +70,51 @@ export function getSchema(sessionId: string) {
   return api.get<SchemaView>(`/schema/${sessionId}`);
 }
 
+export function testConnection(config: RemoteConnectionConfig) {
+  return api.post<{ ok: boolean }>("/connections/test", { config });
+}
+
+export function connectDatabase(sessionId: string, config: RemoteConnectionConfig) {
+  return api.post<ConnectionStatusView>("/connections", { sessionId, config });
+}
+
+export function getConnection(sessionId: string) {
+  return api.get<ConnectionStatusView>(`/connections/${sessionId}`);
+}
+
+export function disconnectDatabase(sessionId: string) {
+  return api.delete<void>(`/connections/${sessionId}`);
+}
+
+export function listConnectionObjects(
+  sessionId: string,
+  kind: "databases" | "schemas" | "tables" | "collections",
+  parent?: string
+) {
+  const params = new URLSearchParams({ kind });
+  if (parent) params.set("parent", parent);
+  return api.get<{ objects: SchemaObjectInfo[] }>(
+    `/connections/${sessionId}/objects?${params.toString()}`
+  );
+}
+
+export function activateConnectionSchema(
+  sessionId: string,
+  opts?: { schema?: string; collection?: string; database?: string }
+) {
+  return api.post<SchemaView>(`/connections/${sessionId}/schema`, { sessionId, ...opts });
+}
+
 export interface GenerateQueryInput {
   sessionId: string;
-  schemaId: string;
+  schemaId?: string;
   dialect: DialectId;
   inputLanguage: LanguageCode;
   outputLanguage: LanguageCode;
   question: string;
   priorQueryId?: string | null;
   approvedSensitiveColumns?: string[];
+  approvalId?: string;
 }
 
 export function generateQuery(input: GenerateQueryInput) {
@@ -82,7 +123,7 @@ export function generateQuery(input: GenerateQueryInput) {
 
 export function validateQuery(input: {
   sessionId: string;
-  schemaId: string;
+  schemaId?: string;
   dialect: DialectId;
   query: string;
 }) {
@@ -99,11 +140,10 @@ export function followUpQuery(input: {
   question: string;
   outputLanguage: LanguageCode;
   approvedSensitiveColumns?: string[];
+  approvalId?: string;
 }) {
   return api.post<GeneratedQueryResult>("/query/follow-up", input);
 }
-
-// ---------- History ----------
 
 export function listHistory(sessionId: string, page = 0, pageSize = 20) {
   return api.get<{ entries: QueryHistoryEntry[]; total: number; page: number; pageSize: number }>(
@@ -118,8 +158,6 @@ export function saveToHistory(sessionId: string, queryId: string) {
 export function deleteHistoryEntry(historyId: string, sessionId: string) {
   return api.delete<void>(`/history/${historyId}?sessionId=${sessionId}`);
 }
-
-// ---------- Settings ----------
 
 export function getSettings(sessionId: string) {
   return api.get<{ privacy: SessionView["privacy"]; app: { defaultDialect: DialectId } }>(

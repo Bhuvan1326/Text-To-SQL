@@ -10,14 +10,6 @@ import type {
   ExecuteReadOnlyResult
 } from "./adapter-interface.js";
 
-// node:sqlite is loaded via createRequire rather than a static ESM import.
-// It's a newer Node built-in (stable usage requires Node >=22.5) that
-// some bundler/test-runner toolchains (Vite's dependency externalization
-// in particular) don't yet recognize as a Node built-in, causing them to
-// try to resolve "sqlite" as a bare npm package and fail. A plain runtime
-// require() call is invisible to static import analysis and side-steps
-// that entirely — this is not a difference in what actually gets loaded
-// at runtime, only in how it's requested.
 const nodeRequire = createRequire(import.meta.url);
 const { DatabaseSync } = nodeRequire("node:sqlite") as { DatabaseSync: typeof DatabaseSyncType };
 
@@ -40,16 +32,6 @@ interface IndexListRow {
   name: string;
 }
 
-/**
- * SQLite adapter. Used for:
- *  - Uploaded .db/.sqlite/.sqlite3 files (Private Execution Mode).
- *  - The isolated temp SQLite database that CSV/JSON imports land in.
- *
- * Every connection this adapter opens for schema inspection or execution
- * is opened with `readOnly: true`, which SQLite enforces at the engine
- * level — this is defense-in-depth on top of the AST-level validator in
- * apps/sql-engine (docs/THREAT_MODEL.md T19).
- */
 export class SqliteAdapter implements DatabaseAdapter {
   readonly dialect = "sqlite" as const;
 
@@ -93,7 +75,6 @@ export class SqliteAdapter implements DatabaseAdapter {
         let approxRowCount: number | null = null;
         if (master.type === "table") {
           try {
-            // Identifier comes from sqlite_master (trusted, enumerated above), never from user/query text.
             /* eslint-disable no-restricted-syntax */
             const row = db
               .prepare(`SELECT COUNT(*) AS c FROM ${quoteIdentifier(master.name)}`)
@@ -129,17 +110,10 @@ export class SqliteAdapter implements DatabaseAdapter {
     const db = new DatabaseSync(filePath, { readOnly: true });
     const start = performance.now();
     try {
-      // node:sqlite is synchronous and has no native per-statement timeout;
-      // we enforce a coarse wall-clock timeout around the call instead.
-      // Documented limitation: a truly malicious/pathological query could
-      // still run past this check before we notice — full statement-level
-      // cancellation is tracked as a follow-up (docs/TODO.md, Phase 6).
       const timeoutHandle = setTimeout(() => {
         try {
           db.close();
-        } catch {
-          // already closed
-        }
+        } catch {}
       }, options.timeoutMs);
 
       let rows: Record<string, unknown>[];
@@ -162,17 +136,12 @@ export class SqliteAdapter implements DatabaseAdapter {
     } finally {
       try {
         db.close();
-      } catch {
-        // may already be closed by the timeout handler above
-      }
+      } catch {}
     }
   }
 }
 
 function quoteIdentifier(identifier: string): string {
-  // SQLite identifier quoting: double the embedded double-quotes and wrap.
-  // Used only for PRAGMA/COUNT calls against names we ourselves just read
-  // out of sqlite_master — never user-supplied query text.
   return `"${identifier.replace(/"/g, '""')}"`;
 }
 

@@ -18,8 +18,6 @@ app = FastAPI(
     title="QueryPilot sql-engine",
     description="Internal SQLGlot-backed SQL parsing/validation service. Not for external use.",
     version="0.1.0",
-    # Docs are still useful for internal development even though this
-    # service is not internet-facing.
     docs_url="/internal/docs",
     openapi_url="/internal/openapi.json",
 )

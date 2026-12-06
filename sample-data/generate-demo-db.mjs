@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generates sample-data/demo.sqlite — a deterministic, fictional dataset
- * used for demos, manual testing, and integration tests. Contains no real
- * personal data. Re-run this script any time to rebuild the file from
- * scratch:
- *
- *   node sample-data/generate-demo-db.mjs
- */
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -60,7 +52,6 @@ const departments = [
 const insertDept = db.prepare("INSERT INTO departments (id, name) VALUES (?, ?)");
 for (const row of departments) insertDept.run(...row);
 
-// Fictional employees only — no real personal data.
 const employees = [
   [1, "Asha Patil", 1, 185000, "2020-01-15", "Pune"],
   [2, "Ravi Shah", 2, 120000, "2019-03-01", "Mumbai"],

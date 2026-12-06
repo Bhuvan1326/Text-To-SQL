@@ -2,14 +2,6 @@ import { useTheme } from "../../context/ThemeContext.js";
 import { useUiLanguage } from "../../context/UiLanguageContext.js";
 import { useWorkspace } from "../../context/WorkspaceContext.js";
 
-/**
- * apps/api has no /api/settings endpoint yet (see
- * docs/REMAINING_IMPLEMENTATION_AUDIT.md §7) — this panel is honest about
- * that rather than presenting fake, non-functional toggles. Theme and UI
- * language (client-only, already persisted) are real; the LLM provider is
- * shown as read-only because it's an operator/deployment decision made
- * via environment variables (LLM_PROVIDER), not a per-session user setting.
- */
 export function SettingsPanel() {
   const { language, setLanguage } = useUiLanguage();
   const { theme, toggleTheme } = useTheme();

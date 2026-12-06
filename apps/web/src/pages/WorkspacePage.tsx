@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { LoadingBlock, ErrorState } from "../components/common/States.js";
+import { ConnectionPanel } from "../components/connection/ConnectionPanel.js";
 import { DialectSelector } from "../components/dialect/DialectSelector.js";
 import { Sidebar, type SidebarSection } from "../components/layout/Sidebar.js";
 import { ModeSelector } from "../components/mode/ModeSelector.js";
@@ -51,7 +52,10 @@ export function WorkspacePage() {
             <ModeSelector />
 
             <div className="rounded-xl border border-ink-line/20 bg-paper-softer p-4 dark:border-paper-line/15 dark:bg-ink-softer">
-              <DialectSelector disabled={Boolean(session.data.databaseConnected)} />
+              <DialectSelector />
+              <p className="mt-2 text-xs text-ink/50 dark:text-paper/50">
+                {t.schema.connectionOptional}
+              </p>
             </div>
 
             <h2 className="font-display text-lg font-medium text-ink dark:text-paper">
@@ -86,6 +90,7 @@ export function WorkspacePage() {
             >
               {t.schema.title}
             </h1>
+            <ConnectionPanel />
             <SchemaInput />
             <SchemaExplorer />
           </section>

@@ -10,13 +10,6 @@ import { buildServer } from "../server.js";
 
 import { reapExpiredSessions } from "./session-reaper.js";
 
-/**
- * BUG-004: an expired session's uploaded database file stayed on disk
- * (only store metadata was purged, and only lazily when the session was
- * touched again). BUG-005: WORKSPACE_TTL_HOURS was validated but never
- * read. Hermetic: writes files via the workspace manager directly, no
- * sql-engine needed.
- */
 describe("session reaper / retention enforcement", () => {
   let app: FastifyInstance;
   let root: string;
@@ -77,7 +70,7 @@ describe("session reaper / retention enforcement", () => {
     const orphanId = "00000000-0000-4000-8000-000000000abc";
     const filePath = await app.workspace.writeFile(orphanId, Buffer.from("orphan"), "sqlite");
 
-    await reapExpiredSessions(app, Date.now()); // within grace: keep
+    await reapExpiredSessions(app, Date.now());
     expect(existsSync(filePath)).toBe(true);
 
     await reapExpiredSessions(app, Date.now() + 5 * 60_000);
@@ -86,7 +79,6 @@ describe("session reaper / retention enforcement", () => {
 
   it("honors WORKSPACE_TTL_HOURS: files past the cap are deleted and the session reverts to no-database", async () => {
     const { sessionId, filePath } = await sessionWithFile();
-    // Age the directory 7h into the past (cap is 6h) while the 12h session TTL is still valid.
     const past = (Date.now() - 7 * 3_600_000) / 1000;
     utimesSync(path.dirname(filePath), past, past);
 
@@ -102,13 +94,12 @@ describe("session reaper / retention enforcement", () => {
 
   it("lazy expiry (touching an expired session via the API) also removes the file from disk", async () => {
     const { sessionId, filePath } = await sessionWithFile();
-    // Force this one session to be expired without waiting.
     app.store.updateSession(sessionId, { expiresAt: new Date(Date.now() - 1000).toISOString() });
 
     const res = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
     expect(res.statusCode).toBe(401);
 
-    await new Promise((r) => setTimeout(r, 100)); // allow the async delete to finish
+    await new Promise((r) => setTimeout(r, 100));
     expect(existsSync(filePath)).toBe(false);
   });
 });

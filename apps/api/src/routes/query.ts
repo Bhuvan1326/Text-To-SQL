@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { SqliteAdapter } from "@querypilot/database-adapters";
+import { getRemoteAdapter, SqliteAdapter, validateMongoQuery } from "@querypilot/database-adapters";
 import {
   generateQuery,
   ProviderConfigurationError,
@@ -11,15 +11,21 @@ import {
   executeQueryRequestSchema,
   followUpQueryRequestSchema,
   generateQueryRequestSchema,
+  mongoQuerySpecSchema,
   validateQueryRequestSchema,
   type GeneratedQueryResult
 } from "@querypilot/shared";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 
+import { mapAdapterError } from "../connections/connection-manager.js";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { resolveLlmProvider } from "../lib/llm-provider-factory.js";
 import { sessionAwareRateLimitKey } from "../lib/rate-limit-key.js";
 import { ok } from "../lib/response.js";
+import {
+  issueSensitiveApprovalGrant,
+  resolveSensitiveColumnApprovals
+} from "../lib/sensitive-approvals.js";
 import { requireActiveSession, requireSchemaSnapshot } from "../lib/session-guard.js";
 import type {
   GeneratedQueryRecord,
@@ -30,7 +36,6 @@ import type {
 const sqliteAdapter = new SqliteAdapter();
 
 const queryRoutes: FastifyPluginAsync = async (app) => {
-  // ---------- POST /api/query/generate ----------
   app.post(
     "/api/query/generate",
     {
@@ -60,7 +65,8 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
         outputLanguage,
         question,
         priorQueryId,
-        approvedSensitiveColumns
+        approvedSensitiveColumns,
+        approvalId
       } = parsed.data;
 
       if (question.trim().length === 0) {
@@ -68,24 +74,49 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const session = requireActiveSession(app, sessionId);
-      const snapshot = requireSchemaSnapshot(app, schemaId, sessionId);
+      const snapshot = schemaId ? requireSchemaSnapshot(app, schemaId, sessionId) : null;
       assertCloudAiPermitted(app, session);
+
+      const approvedColumns = snapshot
+        ? resolveSensitiveColumnApprovals(app, {
+            sessionId,
+            schemaId: snapshot.schemaId,
+            question,
+            approvedSensitiveColumns,
+            approvalId,
+            snapshot
+          })
+        : new Set<string>();
 
       const priorRecord = priorQueryId ? app.store.getGeneratedQuery(priorQueryId) : null;
 
       const provider = resolveLlmProvider(app.config);
-      const { result, ir } = await callProviderOrMapError(() =>
+      const { result, ir, pendingSensitiveApprovals } = await callProviderOrMapError(() =>
         generateQuery({
           question,
           inputLanguage,
           outputLanguage,
           dialect,
-          schema: snapshot.tables,
+          schema: snapshot?.tables ?? [],
           provider,
           priorIr: priorRecord?.ir ?? null,
-          approvedSensitiveColumns: new Set(approvedSensitiveColumns)
+          approvedSensitiveColumns: approvedColumns
         })
       );
+
+      if (pendingSensitiveApprovals.length > 0 && snapshot) {
+        const grant = issueSensitiveApprovalGrant(app, {
+          sessionId,
+          schemaId: snapshot.schemaId,
+          question,
+          columns: pendingSensitiveApprovals
+        });
+        result.approvalRequest = {
+          approvalId: grant.approvalId,
+          expiresAt: grant.expiresAt,
+          columns: pendingSensitiveApprovals
+        };
+      }
 
       if (result.status === "success" && result.query) {
         await attachSafetyAndFormatting(app, result, dialect, snapshot);
@@ -94,7 +125,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
       const record: GeneratedQueryRecord = {
         queryId: result.queryId,
         sessionId,
-        schemaId,
+        schemaId: snapshot?.schemaId ?? null,
         question,
         result,
         ir,
@@ -106,7 +137,6 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
     }
   );
 
-  // ---------- POST /api/query/validate ----------
   app.post("/api/query/validate", async (request, reply) => {
     const parsed = validateQueryRequestSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -119,9 +149,25 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
     const { sessionId, schemaId, dialect, query } = parsed.data;
 
     requireActiveSession(app, sessionId);
-    const snapshot = requireSchemaSnapshot(app, schemaId, sessionId);
+    const snapshot = schemaId ? requireSchemaSnapshot(app, schemaId, sessionId) : null;
 
-    const authorizedTables = snapshot.tables.map((t) => t.name);
+    if (dialect === "mongodb") {
+      const mongoValidation = validateMongoQueryText(query, snapshot);
+      reply.send(
+        ok(request.requestId, {
+          validated: mongoValidation.validated,
+          readOnly: true,
+          issues: mongoValidation.issues,
+          unauthorizedIdentifiers: mongoValidation.unauthorizedIdentifiers,
+          tablesUsed: mongoValidation.tablesUsed,
+          columnsUsed: [],
+          normalizedQuery: mongoValidation.normalizedQuery
+        })
+      );
+      return;
+    }
+
+    const authorizedTables = snapshot?.tables.map((t) => t.name) ?? [];
     const validation = await app.sqlEngine.validate({
       sql: query,
       dialect,
@@ -142,7 +188,6 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
     );
   });
 
-  // ---------- POST /api/query/execute ----------
   app.post(
     "/api/query/execute",
     {
@@ -164,10 +209,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
           parsed.error.flatten()
         );
       }
-      const { sessionId, query } = parsed.data;
-      // `confirm: true` is enforced by the Zod literal(true) schema itself —
-      // any other value fails validation above, so reaching this point means
-      // the explicit execution confirmation was present (docs/API_CONTRACT.md).
+      const { sessionId, queryId, query } = parsed.data;
 
       const session = requireActiveSession(app, sessionId);
       if (!session.executionAllowed || !session.schemaId) {
@@ -177,52 +219,112 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
         );
       }
       const snapshot = requireSchemaSnapshot(app, session.schemaId, sessionId);
-      if (!snapshot.sqliteFilePath) {
+
+      const sourceRecord = app.store.getGeneratedQuery(queryId);
+      if (sourceRecord && sourceRecord.sessionId === sessionId) {
+        const targetDialect =
+          snapshot.sourceType === "remote_connection"
+            ? (app.connections.get(sessionId)?.connection.dialect ?? snapshot.dialect)
+            : snapshot.dialect;
+        if (sourceRecord.result.dialect !== targetDialect) {
+          throw new AppError(
+            ErrorCode.EXECUTION_NOT_ALLOWED,
+            `This query was generated for ${sourceRecord.result.dialect} but the connected database uses ${targetDialect}. Regenerate it for the target dialect before executing.`
+          );
+        }
+      }
+
+      const remote =
+        snapshot.sourceType === "remote_connection" ? app.connections.get(session.sessionId) : null;
+      if (snapshot.sourceType === "remote_connection" && !remote) {
+        throw new AppError(
+          ErrorCode.EXECUTION_NOT_ALLOWED,
+          "The remote database connection for this session is no longer active. Reconnect and try again."
+        );
+      }
+      if (remote && remote.connection.dialect !== snapshot.dialect) {
+        throw new AppError(
+          ErrorCode.EXECUTION_NOT_ALLOWED,
+          "The active connection does not match the schema's database dialect."
+        );
+      }
+      if (!snapshot.sqliteFilePath && !remote) {
         throw new AppError(
           ErrorCode.EXECUTION_NOT_ALLOWED,
           "No executable database is attached to this session."
         );
       }
 
-      // Server-side re-validation, independent of any client-supplied
-      // "already validated" claim (docs/THREAT_MODEL.md T3) — this is the
-      // sole safety gate that actually determines whether execution proceeds.
-      const authorizedTables = snapshot.tables.map((t) => t.name);
-      const validation = await app.sqlEngine.validate({
-        sql: query,
-        dialect: snapshot.dialect,
-        authorizedTables,
-        maxRowLimit: app.config.QUERY_MAX_ROW_LIMIT
-      });
-
-      if (!validation.validated || !validation.normalized_query) {
-        throw new AppError(
-          ErrorCode.UNSAFE_QUERY,
-          "The query failed safety validation and was not executed.",
-          {
-            issues: validation.issues
-          }
-        );
-      }
+      const execOptions = {
+        timeoutMs: app.config.QUERY_TIMEOUT_MS,
+        maxRows: app.config.QUERY_MAX_ROW_LIMIT,
+        maxResultBytes: app.config.QUERY_RESULT_MAX_BYTES
+      };
 
       let result;
       try {
-        result = await sqliteAdapter.executeReadOnly(
-          snapshot.sqliteFilePath,
-          validation.normalized_query,
-          {
-            timeoutMs: app.config.QUERY_TIMEOUT_MS,
-            maxRows: app.config.QUERY_MAX_ROW_LIMIT
+        if (snapshot.dialect === "mongodb" && remote) {
+          const specResult = validateMongoQueryText(query, snapshot);
+          if (!specResult.validated || !specResult.normalizedQuery) {
+            throw new AppError(
+              ErrorCode.UNSAFE_QUERY,
+              "The MongoDB query failed safety validation and was not executed.",
+              {
+                issues: specResult.issues
+              }
+            );
           }
-        );
+          const adapter = getRemoteAdapter("mongodb");
+          result = await adapter.executeReadOnly(
+            remote.connection,
+            specResult.normalizedQuery,
+            execOptions
+          );
+        } else {
+          const authorizedTables = snapshot.tables.map((t) => t.name);
+          const validation = await app.sqlEngine.validate({
+            sql: query,
+            dialect: snapshot.dialect,
+            authorizedTables,
+            maxRowLimit: app.config.QUERY_MAX_ROW_LIMIT
+          });
+
+          if (!validation.validated || !validation.normalized_query) {
+            throw new AppError(
+              ErrorCode.UNSAFE_QUERY,
+              "The query failed safety validation and was not executed.",
+              {
+                issues: validation.issues
+              }
+            );
+          }
+
+          if (remote) {
+            if (snapshot.dialect === "sqlite") {
+              throw new AppError(
+                ErrorCode.EXECUTION_NOT_ALLOWED,
+                "A remote connection cannot execute a SQLite schema."
+              );
+            }
+            const adapter = getRemoteAdapter(snapshot.dialect);
+            result = await adapter.executeReadOnly(
+              remote.connection,
+              validation.normalized_query,
+              execOptions
+            );
+          } else {
+            result = await sqliteAdapter.executeReadOnly(
+              snapshot.sqliteFilePath!,
+              validation.normalized_query,
+              execOptions
+            );
+          }
+        }
       } catch (err) {
-        throw new AppError(ErrorCode.DB_CONNECTION_FAILED, "The query could not be executed.", {
-          cause: err instanceof Error ? err.message : String(err)
-        });
+        if (err instanceof AppError) throw err;
+        throw mapAdapterError(err);
       }
 
-      // Execution results are returned to the caller only — never logged in
-      // full, never sent to any LLM provider (docs/THREAT_MODEL.md T7).
       request.log.info(
         {
           requestId: request.requestId,
@@ -247,7 +349,6 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
     }
   );
 
-  // ---------- POST /api/query/follow-up ----------
   app.post(
     "/api/query/follow-up",
     {
@@ -269,8 +370,14 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
           parsed.error.flatten()
         );
       }
-      const { sessionId, priorQueryId, question, outputLanguage, approvedSensitiveColumns } =
-        parsed.data;
+      const {
+        sessionId,
+        priorQueryId,
+        question,
+        outputLanguage,
+        approvedSensitiveColumns,
+        approvalId
+      } = parsed.data;
 
       if (question.trim().length === 0) {
         throw new AppError(ErrorCode.EMPTY_QUESTION, "The question cannot be empty.");
@@ -284,28 +391,50 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
           "The prior query for this follow-up could not be found."
         );
       }
-      if (!session.schemaId) {
-        throw new AppError(
-          ErrorCode.SCHEMA_NOT_FOUND,
-          "No schema is associated with this session."
-        );
-      }
-      const snapshot = requireSchemaSnapshot(app, session.schemaId, sessionId);
+      const effectiveSchemaId = priorRecord.schemaId ?? session.schemaId;
+      const snapshot = effectiveSchemaId
+        ? requireSchemaSnapshot(app, effectiveSchemaId, sessionId)
+        : null;
       assertCloudAiPermitted(app, session);
 
+      const approvedColumns = snapshot
+        ? resolveSensitiveColumnApprovals(app, {
+            sessionId,
+            schemaId: snapshot.schemaId,
+            question,
+            approvedSensitiveColumns,
+            approvalId,
+            snapshot
+          })
+        : new Set<string>();
+
       const provider = resolveLlmProvider(app.config);
-      const { result, ir } = await callProviderOrMapError(() =>
+      const { result, ir, pendingSensitiveApprovals } = await callProviderOrMapError(() =>
         generateQuery({
           question,
           inputLanguage: session.locale as "en" | "hi" | "mr",
           outputLanguage,
           dialect: priorRecord.result.dialect,
-          schema: snapshot.tables,
+          schema: snapshot?.tables ?? [],
           provider,
           priorIr: priorRecord.ir,
-          approvedSensitiveColumns: new Set(approvedSensitiveColumns)
+          approvedSensitiveColumns: approvedColumns
         })
       );
+
+      if (pendingSensitiveApprovals.length > 0 && snapshot) {
+        const grant = issueSensitiveApprovalGrant(app, {
+          sessionId,
+          schemaId: snapshot.schemaId,
+          question,
+          columns: pendingSensitiveApprovals
+        });
+        result.approvalRequest = {
+          approvalId: grant.approvalId,
+          expiresAt: grant.expiresAt,
+          columns: pendingSensitiveApprovals
+        };
+      }
 
       if (result.status === "success" && result.query) {
         await attachSafetyAndFormatting(app, result, priorRecord.result.dialect, snapshot);
@@ -314,7 +443,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
       const record: GeneratedQueryRecord = {
         queryId: result.queryId,
         sessionId,
-        schemaId: snapshot.schemaId,
+        schemaId: snapshot?.schemaId ?? null,
         question,
         result,
         ir,
@@ -327,14 +456,94 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
   );
 };
 
+function validateMongoQueryText(
+  query: string,
+  snapshot: SchemaSnapshotRecord | null
+): {
+  validated: boolean;
+  issues: string[];
+  unauthorizedIdentifiers: string[];
+  tablesUsed: string[];
+  normalizedQuery: string | null;
+} {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(query);
+  } catch {
+    return {
+      validated: false,
+      issues: ["The MongoDB query is not valid JSON."],
+      unauthorizedIdentifiers: [],
+      tablesUsed: [],
+      normalizedQuery: null
+    };
+  }
+
+  const shape = mongoQuerySpecSchema.safeParse(raw);
+  if (!shape.success) {
+    return {
+      validated: false,
+      issues: shape.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+      unauthorizedIdentifiers: [],
+      tablesUsed: [],
+      normalizedQuery: null
+    };
+  }
+
+  const spec = shape.data;
+  const knownCollections = snapshot ? new Set(snapshot.tables.map((t) => t.name)) : null;
+  const unauthorized =
+    knownCollections && !knownCollections.has(spec.collection) ? [spec.collection] : [];
+
+  const result = validateMongoQuery(spec);
+  const issues = [...result.issues];
+  for (const name of unauthorized) {
+    issues.push(`Collection '${name}' is not part of the authorized schema for this session.`);
+  }
+
+  return {
+    validated: result.validated && unauthorized.length === 0,
+    issues,
+    unauthorizedIdentifiers: unauthorized,
+    tablesUsed: unauthorized.length === 0 ? [spec.collection] : [],
+    normalizedQuery: result.validated ? JSON.stringify(spec) : null
+  };
+}
+
 async function attachSafetyAndFormatting(
   app: Parameters<FastifyPluginAsync>[0],
   result: GeneratedQueryResult,
   dialect: string,
-  snapshot: SchemaSnapshotRecord
+  snapshot: SchemaSnapshotRecord | null
 ): Promise<void> {
   if (!result.query) return;
-  const authorizedTables = snapshot.tables.map((t) => t.name);
+
+  if (dialect === "mongodb") {
+    const v = validateMongoQueryText(result.query, snapshot);
+    result.safety = {
+      validated: v.validated,
+      readOnly: true,
+      issues: v.issues,
+      unauthorizedIdentifiers: v.unauthorizedIdentifiers,
+      identifierScope: snapshot ? "schema" : "syntax_only"
+    };
+    if (!v.validated || !v.normalizedQuery) {
+      result.status = "error";
+      result.query = null;
+      result.formattedQuery = null;
+      result.warnings = [...result.warnings, ...v.issues];
+      return;
+    }
+    result.query = v.normalizedQuery;
+    try {
+      result.formattedQuery = JSON.stringify(JSON.parse(v.normalizedQuery), null, 2);
+    } catch {
+      result.formattedQuery = v.normalizedQuery;
+    }
+    return;
+  }
+
+  const authorizedTables = snapshot?.tables.map((t) => t.name) ?? [];
   const validation = await app.sqlEngine.validate({
     sql: result.query,
     dialect,
@@ -346,14 +555,11 @@ async function attachSafetyAndFormatting(
     validated: validation.validated,
     readOnly: validation.read_only,
     issues: validation.issues,
-    unauthorizedIdentifiers: validation.unauthorized_identifiers
+    unauthorizedIdentifiers: validation.unauthorized_identifiers,
+    identifierScope: snapshot ? "schema" : "syntax_only"
   };
 
   if (!validation.validated) {
-    // The generated candidate failed safety validation — never surface it
-    // as an executable/trustworthy query. Downgrade to an error status
-    // rather than silently returning an unsafe query with a "safety" flag
-    // the caller might not check.
     result.status = "error";
     result.query = null;
     result.formattedQuery = null;
@@ -388,29 +594,14 @@ function suggestChart(columns: Array<{ name: string; type: string }>): {
   return { type: "none", x: null, y: null };
 }
 
-/**
- * Cloud providers ("anthropic", "openai_compatible") send the schema
- * slice + question off this machine; "mock" never leaves the process and
- * "ollama" is a locally-hosted model — neither counts as "cloud" for the
- * purpose of this check.
- */
 export function isCloudProvider(providerName: string): boolean {
   return providerName === "anthropic" || providerName === "openai_compatible";
 }
 
-/** Pure decision logic, kept separate from the AppError-throwing wrapper below so it's directly unit-testable without a running server or any network call. */
 export function isCloudGenerationBlocked(cloudAiEnabled: boolean, providerName: string): boolean {
   return !cloudAiEnabled && isCloudProvider(providerName);
 }
 
-/**
- * Enforces the per-session `cloudAiEnabled` privacy toggle before any
- * generation call. Previously this flag was stored and returned by the
- * API (and shown in the frontend's Privacy panel) but never actually
- * checked anywhere — disabling it had no effect, which is exactly the
- * kind of privacy control that must not be decorative. Found and fixed
- * alongside adding GET/PATCH /api/settings (docs/REMAINING_IMPLEMENTATION_AUDIT.md).
- */
 function assertCloudAiPermitted(app: FastifyInstance, session: SessionRecord): void {
   if (!isCloudGenerationBlocked(session.privacy.cloudAiEnabled, app.config.LLM_PROVIDER)) return;
   throw new AppError(
@@ -419,12 +610,6 @@ function assertCloudAiPermitted(app: FastifyInstance, session: SessionRecord): v
   );
 }
 
-/**
- * Maps real-provider failures (misconfiguration, network/HTTP errors,
- * unparseable model output) to the safe, typed AppError envelope — never
- * lets a raw provider exception (which could include request/response
- * internals) reach the client. See docs/API_CONTRACT.md §9.
- */
 async function callProviderOrMapError<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();

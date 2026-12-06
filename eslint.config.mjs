@@ -52,10 +52,6 @@ export default [
       "no-restricted-syntax": [
         "error",
         {
-          // Security guardrail: catches accidental string-concatenated SQL in TS code
-          // (real query building must go through the sql-engine / adapter layer).
-          // esquery attribute regexes don't support inline flags, so both cases
-          // are spelled out explicitly rather than using (?i).
           selector:
             "TemplateLiteral[expressions.length>0] > TemplateElement[value.raw=/(select|SELECT|Select|insert|INSERT|Insert|update|UPDATE|Update|delete|DELETE|Delete|drop|DROP|Drop)\\s/]",
           message:

@@ -5,17 +5,9 @@ const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localh
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  /** Sends a FormData body instead of JSON (file uploads). */
   formData?: FormData;
 }
 
-/**
- * Every network call in the app goes through this single function, so
- * error handling (ApiError with a stable machine-readable code), the base
- * URL, and credentials behavior are consistent everywhere. There is no
- * separate "demo mode" or client-side faking anywhere in this app — every
- * screen that shows data got it from a real response through here.
- */
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, formData } = options;
 

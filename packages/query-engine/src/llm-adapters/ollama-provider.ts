@@ -16,14 +16,8 @@ export interface OllamaProviderConfig {
   fetchImpl?: FetchLike;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000; // local models on modest hardware can be slower than a hosted API
+const DEFAULT_TIMEOUT_MS = 30_000;
 
-/**
- * Real Ollama adapter for fully local/offline deployments. No API key is
- * required or accepted — that's the point of this provider (product spec
- * requirement: "Allow local-only deployments. No API key required for
- * Ollama."). Only `OLLAMA_BASE_URL`/`OLLAMA_MODEL` are needed.
- */
 export class OllamaProvider implements LLMProvider {
   readonly name = "ollama";
 

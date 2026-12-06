@@ -1,6 +1,5 @@
 import type { SchemaTable } from "@querypilot/shared";
 
-/** Mirrors sample-data's departments/employees/orders schema, used across query-engine tests. */
 export const sampleSchema: SchemaTable[] = [
   {
     name: "departments",

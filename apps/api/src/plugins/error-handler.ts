@@ -4,13 +4,6 @@ import fp from "fastify-plugin";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { fail } from "../lib/response.js";
 
-/**
- * Single place where errors become HTTP responses. This is a deliberate
- * security control (docs/THREAT_MODEL.md T10): no stack trace, internal
- * file path, DB connection string, or upstream provider payload is ever
- * forwarded to the client. Everything else is logged server-side with the
- * request ID for correlation.
- */
 const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
   app.setErrorHandler((error, request, reply) => {
     const requestId = request.requestId ?? "unknown";
@@ -23,7 +16,6 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
       return;
     }
 
-    // Fastify schema-validation errors
     if ((error as { validation?: unknown }).validation) {
       request.log.warn({ requestId }, "request validation failed");
       reply
@@ -38,9 +30,6 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
       return;
     }
 
-    // @fastify/rate-limit throws a plain Error with statusCode:429, not a
-    // typed class. Map it to the documented RATE_LIMITED contract instead of
-    // letting it fall through to the generic 500 branch below.
     if ((error as { statusCode?: number }).statusCode === 429) {
       request.log.warn({ requestId }, "rate limit exceeded");
       const retryAfter = reply.getHeader("retry-after") ?? null;
@@ -57,7 +46,6 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
       return;
     }
 
-    // Unknown/unexpected error — log full detail server-side only.
     request.log.error({ requestId, err: error }, "unhandled error");
     reply
       .status(500)

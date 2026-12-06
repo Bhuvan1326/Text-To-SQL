@@ -1,9 +1,3 @@
-/**
- * Simple in-memory sliding-window rate limiter, keyed by an arbitrary
- * string (session ID, IP address, etc.). Suitable for a single-instance
- * deployment; documented limitation: a multi-instance deployment needs a
- * shared store (e.g. Redis) — tracked as a follow-up in docs/TODO.md.
- */
 export class RateLimiter {
   private readonly hits = new Map<string, number[]>();
 
@@ -12,7 +6,6 @@ export class RateLimiter {
     private readonly windowMs: number
   ) {}
 
-  /** Records a hit for `key` and returns whether it is allowed under the limit. */
   check(key: string, now: number = Date.now()): { allowed: boolean; retryAfterMs: number } {
     const windowStart = now - this.windowMs;
     const existing = this.hits.get(key) ?? [];
@@ -29,7 +22,6 @@ export class RateLimiter {
     return { allowed: true, retryAfterMs: 0 };
   }
 
-  /** Clears all tracked state — used in tests and on graceful shutdown. */
   reset(): void {
     this.hits.clear();
   }

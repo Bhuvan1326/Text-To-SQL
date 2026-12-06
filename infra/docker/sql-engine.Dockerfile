@@ -3,8 +3,6 @@
 FROM python:3.12-slim AS base
 WORKDIR /app
 
-# System deps kept minimal; sql-engine has no database drivers or network
-# egress requirements beyond serving its own internal HTTP API.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*

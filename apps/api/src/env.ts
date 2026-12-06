@@ -1,13 +1,5 @@
 import { z } from "zod";
 
-/**
- * All API configuration is validated at startup so that a missing or
- * malformed environment variable fails fast with a clear message rather
- * than surfacing as a confusing runtime error later (e.g. mid-request).
- *
- * Nothing in this module ever logs the resolved values (several are
- * secrets); see docs/THREAT_MODEL.md T10.
- */
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: z.string().default("info"),
@@ -43,6 +35,9 @@ const envSchema = z.object({
   QUERY_TIMEOUT_MS: z.coerce.number().positive().default(10_000),
   QUERY_RESULT_MAX_BYTES: z.coerce.number().positive().default(5_000_000),
 
+  MAX_CONCURRENT_DB_CONNECTIONS: z.coerce.number().int().positive().default(20),
+  DB_CONNECTION_IDLE_TIMEOUT_MINUTES: z.coerce.number().positive().default(30),
+
   RATE_LIMIT_GENERATE_PER_MINUTE: z.coerce.number().positive().default(20),
   RATE_LIMIT_EXECUTE_PER_MINUTE: z.coerce.number().positive().default(20),
   RATE_LIMIT_UPLOAD_PER_MINUTE: z.coerce.number().positive().default(30),
@@ -66,7 +61,6 @@ export type Env = z.infer<typeof envSchema>;
 
 let cachedEnv: Env | undefined;
 
-/** Parses and validates process.env. Throws with a readable message on failure. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (cachedEnv) return cachedEnv;
   const result = envSchema.safeParse(source);
@@ -88,17 +82,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return cachedEnv;
 }
 
-/**
- * Clears the module-level env cache. Production code never calls this —
- * `loadEnv()` is deliberately cached because config is immutable for the
- * lifetime of a running process. Tests that need to parse env with
- * different overrides in the same process (e.g. proving provider
- * selection for several LLM_PROVIDER values) must call this between
- * calls, or `loadEnv()` will silently keep returning the first result
- * regardless of the `source` argument on later calls — that exact
- * mistake was caught in this file's own test suite; see
- * llm-provider-factory.test.ts.
- */
 export function __resetEnvCacheForTests(): void {
   cachedEnv = undefined;
 }

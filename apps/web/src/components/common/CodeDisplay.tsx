@@ -26,13 +26,6 @@ interface CodeDisplayProps {
   ariaLabel: string;
 }
 
-/**
- * Read-only mode gets token highlighting via a small regex tokenizer;
- * edit mode swaps to a plain monospace textarea (styling a live-typed
- * textarea with highlighting requires a much heavier setup — this is a
- * deliberate, documented scope trade-off against pulling in Monaco for a
- * single code-display use case).
- */
 export function CodeDisplay({
   code,
   language = "sql",

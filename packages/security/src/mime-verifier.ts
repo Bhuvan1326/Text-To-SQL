@@ -1,14 +1,7 @@
-/**
- * Verifies uploaded file content against known magic bytes rather than
- * trusting the client-supplied filename extension or Content-Type header
- * (docs/THREAT_MODEL.md T14 — files renamed to look like a supported type).
- */
-
 export type DetectedFileKind = "sqlite" | "csv" | "sql" | "json" | "unknown";
 
 const SQLITE_MAGIC = Buffer.from("SQLite format 3\u0000", "binary");
 
-/** Inspects file bytes and returns the detected kind, independent of filename/extension. */
 export function detectFileKind(buffer: Buffer): DetectedFileKind {
   if (
     buffer.length >= SQLITE_MAGIC.length &&
@@ -17,8 +10,6 @@ export function detectFileKind(buffer: Buffer): DetectedFileKind {
     return "sqlite";
   }
 
-  // Refuse to treat any executable/binary format as a supported upload,
-  // even if it happens to start with printable-looking bytes below.
   if (looksLikeExecutable(buffer)) {
     return "unknown";
   }
@@ -33,8 +24,6 @@ export function detectFileKind(buffer: Buffer): DetectedFileKind {
     return "sql";
   }
 
-  // CSV heuristic: first non-empty line has at least one comma or tab and
-  // no null bytes / control characters typical of binary content.
   const firstLine = head.split(/\r?\n/, 1)[0] ?? "";
   const hasBinaryMarkers = buffer.subarray(0, 4096).includes(0);
   if (!hasBinaryMarkers && (firstLine.includes(",") || firstLine.includes("\t"))) {
@@ -47,10 +36,10 @@ export function detectFileKind(buffer: Buffer): DetectedFileKind {
 function looksLikeExecutable(buffer: Buffer): boolean {
   if (buffer.length < 4) return false;
   const magicNumbers = [
-    Buffer.from([0x4d, 0x5a]), // MZ - Windows PE
-    Buffer.from([0x7f, 0x45, 0x4c, 0x46]), // ELF
-    Buffer.from([0xca, 0xfe, 0xba, 0xbe]), // Mach-O / Java class (fat binary)
-    Buffer.from([0x50, 0x4b, 0x03, 0x04]) // ZIP (also .jar, .docx, etc. — not an expected upload type)
+    Buffer.from([0x4d, 0x5a]),
+    Buffer.from([0x7f, 0x45, 0x4c, 0x46]),
+    Buffer.from([0xca, 0xfe, 0xba, 0xbe]),
+    Buffer.from([0x50, 0x4b, 0x03, 0x04])
   ];
   return magicNumbers.some((magic) => buffer.subarray(0, magic.length).equals(magic));
 }
@@ -66,7 +55,6 @@ export interface UploadValidationResult {
   reason?: string;
 }
 
-/** Combines size and magic-byte checks into a single allow/deny decision. */
 export function validateUpload(
   buffer: Buffer,
   options: UploadValidationOptions

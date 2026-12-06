@@ -30,13 +30,6 @@ export interface SqlEngineParseDdlResponse {
   warnings: string[];
 }
 
-/**
- * Thin, typed wrapper around the sql-engine's internal HTTP API. This is
- * the ONLY way apps/api talks to sql-engine — no route ever builds or
- * validates SQL itself (docs/ARCHITECTURE.md §2, §5). Network failures are
- * translated to AppError so callers get the standard error envelope
- * rather than a raw fetch exception.
- */
 export class SqlEngineClient {
   constructor(private readonly baseUrl: string) {}
 
@@ -90,9 +83,6 @@ export class SqlEngineClient {
     }
 
     if (!response.ok) {
-      // sql-engine returns 422 for malformed input it can articulate;
-      // anything else is treated as an internal failure. Never forward
-      // the raw upstream body to the client.
       if (response.status === 422) {
         const detail = (await safeJson(response)) as { detail?: string } | null;
         throw new AppError(
@@ -118,7 +108,6 @@ async function safeJson(response: Response): Promise<unknown> {
   }
 }
 
-/** Maps our DialectId values to the dialect names SQLGlot expects (mostly identical; a couple differ). */
 function mapDialectForSqlglot(dialect: string): string {
   const map: Record<string, string> = {
     postgresql: "postgres",

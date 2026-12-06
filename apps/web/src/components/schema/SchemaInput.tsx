@@ -12,8 +12,15 @@ type Tab = "ddl" | "upload";
 
 export function SchemaInput() {
   const { t } = useUiLanguage();
-  const { schema, submitDdl, uploadDatabase, pendingImportApproval, approvePendingImport } =
-    useWorkspace();
+  const {
+    schema,
+    submitDdl,
+    uploadDatabase,
+    pendingImportApproval,
+    approvePendingImport,
+    useSchemaForGeneration,
+    setUseSchemaForGeneration
+  } = useWorkspace();
   const { notify } = useToast();
 
   const [tab, setTab] = useState<Tab>("ddl");
@@ -131,6 +138,18 @@ export function SchemaInput() {
             </div>
           )}
         </div>
+      )}
+
+      {schema.data && (
+        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink/80 dark:text-paper/80">
+          <input
+            type="checkbox"
+            checked={useSchemaForGeneration}
+            onChange={(e) => setUseSchemaForGeneration(e.target.checked)}
+            className="h-4 w-4 accent-seal"
+          />
+          {t.schema.useForGeneration}
+        </label>
       )}
 
       {schema.error && (

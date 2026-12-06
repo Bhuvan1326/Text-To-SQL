@@ -12,6 +12,7 @@ import postgresPlugin from "./plugins/postgres.js";
 import requestIdPlugin from "./plugins/request-id.js";
 import servicesPlugin from "./plugins/services.js";
 import storePlugin from "./plugins/store.js";
+import connectionRoutes from "./routes/connections.js";
 import healthRoutes from "./routes/health.js";
 import historyRoutes from "./routes/history.js";
 import queryRoutes from "./routes/query.js";
@@ -19,16 +20,12 @@ import schemaRoutes from "./routes/schema.js";
 import sessionRoutes from "./routes/sessions.js";
 import settingsRoutes from "./routes/settings.js";
 
-// history, settings, and auth routes remain deferred — see docs/TODO.md.
-
 export async function buildServer() {
   const env = loadEnv();
 
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
-      // Redact anything that could ever carry a secret or session token,
-      // even if a future log call accidentally includes one of these keys.
       redact: {
         paths: [
           "req.headers.authorization",
@@ -69,7 +66,7 @@ export async function buildServer() {
   });
 
   await app.register(rateLimit, {
-    global: false // per-route limits are configured where each route is registered
+    global: false
   });
 
   await app.register(postgresPlugin);
@@ -79,16 +76,17 @@ export async function buildServer() {
   await app.register(healthRoutes);
   await app.register(sessionRoutes);
   await app.register(schemaRoutes);
+  await app.register(connectionRoutes);
   await app.register(queryRoutes);
   await app.register(historyRoutes);
   await app.register(settingsRoutes);
 
-  // Retention enforcement: sweep on startup (cleans workspaces orphaned by a
-  // previous process) and then every minute. unref() so the timer never
-  // keeps the process alive; cleared on close so tests don't leak timers.
   const runReaper = () => {
     reapExpiredSessions(app).catch((err: unknown) => {
       app.log.error({ err }, "session reaper failed");
+    });
+    app.connections.reapIdle().catch((err: unknown) => {
+      app.log.error({ err }, "connection idle reaper failed");
     });
   };
   runReaper();
@@ -120,7 +118,6 @@ async function main() {
   process.on("SIGINT", () => void shutdown("SIGINT"));
 }
 
-// Only auto-start when run directly (not when imported by tests).
 if (import.meta.url === `file://${process.argv[1]}`) {
   void main();
 }

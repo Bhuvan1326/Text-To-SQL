@@ -14,13 +14,6 @@ const SIZE_MAP = {
   lg: { badge: "h-16 w-16", icon: 28, text: "text-sm" }
 };
 
-/**
- * QueryPilot's signature element (see tailwind.config.ts's design-token
- * comment): a circular seal that stamps a query as validated/read-only,
- * or shows it was rejected. Reused across the landing hero, the
- * generation result panel, and the privacy view — the same visual
- * promise every time, not a one-off hero graphic.
- */
 export function Seal({ state, label, size = "md", animate = false }: SealProps) {
   const dims = SIZE_MAP[size];
   const isValidated = state === "validated";

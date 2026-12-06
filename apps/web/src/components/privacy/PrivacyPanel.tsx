@@ -16,7 +16,7 @@ export function PrivacyPanel() {
   if (!session.data) return null;
 
   const s = session.data;
-  const rowsSentToCloud = false; // Architecturally impossible — see docs/THREAT_MODEL.md T7; the LLM adapter never receives row data.
+  const rowsSentToCloud = false;
 
   const handleDelete = async () => {
     setDeleting(true);

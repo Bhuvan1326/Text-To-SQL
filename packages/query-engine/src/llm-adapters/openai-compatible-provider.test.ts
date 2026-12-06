@@ -92,7 +92,6 @@ describe("OpenAiCompatibleProvider", () => {
       })
     });
 
-    // Proves no OpenAI-specific hard-coding: baseUrl is a local, non-OpenAI endpoint.
     const provider = new OpenAiCompatibleProvider({
       apiKey: "sk-test",
       model: "llama-3-70b-instruct",

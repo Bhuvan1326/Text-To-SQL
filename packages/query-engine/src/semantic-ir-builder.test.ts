@@ -60,7 +60,7 @@ describe("buildSemanticIr — English", () => {
 
   it("returns groundingFailed when the metric doesn't exist on the grounded table", () => {
     const { groundingFailed } = buildSemanticIr(
-      "Show the top 10 orders by salary.", // 'orders' has no salary column
+      "Show the top 10 orders by salary.",
       sampleSchema,
       "sqlite"
     );

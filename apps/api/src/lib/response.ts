@@ -1,9 +1,3 @@
-/**
- * Success/error envelope shapes. Kept in sync with docs/API_CONTRACT.md §0.
- * Error responses NEVER include stack traces, internal paths, credentials,
- * or raw upstream provider error bodies (see docs/THREAT_MODEL.md T10).
- */
-
 export interface SuccessEnvelope<T> {
   status: "success";
   requestId: string;

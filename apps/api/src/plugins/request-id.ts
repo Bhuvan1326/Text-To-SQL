@@ -9,12 +9,6 @@ declare module "fastify" {
   }
 }
 
-/**
- * Every response includes an `x-request-id` header and every JSON payload
- * (see error-handler.ts / response envelope helpers) includes the same ID,
- * so a user-reported issue can be correlated with server logs without ever
- * needing to share sensitive request content.
- */
 const requestIdPlugin: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", async (request, reply) => {
     const incoming = request.headers["x-request-id"];

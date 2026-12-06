@@ -1,21 +1,5 @@
 import type { GenerationRequest } from "./types.js";
 
-/**
- * Builds the system + user prompt text a real LLM provider adapter (e.g.
- * Anthropic) would send. Kept as pure data assembly with no network calls,
- * so it's independently unit-testable and so the mock provider can assert
- * against it in tests without needing an adapter.
- *
- * Enforces the generation constraints from the product spec §7:
- *  - only one read-only query
- *  - no invented table/column names (the schema slice IS the allow-list)
- *  - correct selected dialect
- *  - safe result limits
- *  - no destructive operations
- *  - no credentials/secrets (none are ever included in the schema slice)
- *  - ask for clarification when required
- *  - never execute the query itself (the prompt says so explicitly)
- */
 export function buildSystemPrompt(request: GenerationRequest): string {
   const tableDescriptions = request.schema.tables
     .map((t) => {
@@ -38,14 +22,22 @@ export function buildSystemPrompt(request: GenerationRequest): string {
           )}. If the question requires one of these, ask for clarification instead of guessing.`
       : "";
 
+  const schemaFree = request.schema.tables.length === 0;
+
   return [
     `You are QueryPilot's query generation engine. Generate exactly one read-only ${request.dialect} query.`,
-    `Rules: use ONLY the tables and columns listed below — never invent identifiers.`,
+    schemaFree
+      ? `No schema was provided. Infer the most likely table/collection and column names from the question itself.`
+      : `Rules: use ONLY the tables and columns listed below — never invent identifiers.`,
     `Never generate INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE or any statement other than a single SELECT.`,
     `Always include a safe row limit. Never include credentials or secrets. You do not execute the query yourself.`,
-    `If the request is ambiguous or cannot be answered with the given schema, ask a clarification question instead of guessing.`,
+    schemaFree
+      ? `If the request is too ambiguous to infer a reasonable table or column, ask a clarification question instead of guessing. List every identifier you inferred in the assumptions array.`
+      : `If the request is ambiguous or cannot be answered with the given schema, ask a clarification question instead of guessing.`,
     ``,
-    `Schema (dialect: ${request.dialect}):`,
+    schemaFree
+      ? `Schema: none provided — infer identifiers from the question.`
+      : `Schema (dialect: ${request.dialect}):`,
     tableDescriptions,
     excluded,
     ``,

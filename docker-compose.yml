@@ -1,5 +1,2 @@
-# Thin wrapper so `docker compose up --build` works from the repository
-# root as documented in the README. The canonical compose definition lives
-# in infra/docker-compose.yml alongside the Dockerfiles it references.
 include:
   - infra/docker-compose.yml

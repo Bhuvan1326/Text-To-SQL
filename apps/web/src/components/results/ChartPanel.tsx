@@ -16,12 +16,6 @@ import { useUiLanguage } from "../../context/UiLanguageContext.js";
 
 import { ResultsTable } from "./ResultsTable.js";
 
-/**
- * Only renders a chart when the backend's own chartSuggestion says one is
- * appropriate (suggestChart() in apps/api/src/routes/query.ts) — this
- * component never invents a chart type for data that doesn't suit one,
- * matching the product spec's "avoid misleading charts" requirement.
- */
 export function ChartPanel({ result }: { result: ExecutionResult }) {
   const { t } = useUiLanguage();
   const [view, setView] = useState<"table" | "chart">(

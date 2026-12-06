@@ -9,7 +9,7 @@ import { EmptyState } from "../common/States.js";
 
 export function SchemaExplorer() {
   const { t } = useUiLanguage();
-  const { schema, approvedSensitiveColumns, approveSensitiveColumn } = useWorkspace();
+  const { schema, sensitiveApprovalsGranted } = useWorkspace();
 
   if (!schema.data) {
     return (
@@ -35,9 +35,9 @@ export function SchemaExplorer() {
           <TableNode
             key={table.name}
             table={table}
-            approvedSensitiveColumns={approvedSensitiveColumns}
-            onApprove={approveSensitiveColumn}
+            sensitiveApprovalsGranted={sensitiveApprovalsGranted}
             sensitiveLabel={t.schema.sensitiveColumn}
+            approvedLabel={t.schema.sensitiveApproved}
           />
         ))}
       </ul>
@@ -47,14 +47,14 @@ export function SchemaExplorer() {
 
 function TableNode({
   table,
-  approvedSensitiveColumns,
-  onApprove,
-  sensitiveLabel
+  sensitiveApprovalsGranted,
+  sensitiveLabel,
+  approvedLabel
 }: {
   table: SchemaTable;
-  approvedSensitiveColumns: string[];
-  onApprove: (id: string) => void;
+  sensitiveApprovalsGranted: string[];
   sensitiveLabel: string;
+  approvedLabel: string;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -79,7 +79,7 @@ function TableNode({
         <ul className="space-y-0.5 px-3 pb-2 font-mono text-xs">
           {table.columns.map((col) => {
             const id = `${table.name}.${col.name}`;
-            const approved = approvedSensitiveColumns.includes(id);
+            const approved = sensitiveApprovalsGranted.includes(id);
             return (
               <li key={col.name} className="flex items-center justify-between gap-2 py-0.5">
                 <span className="flex items-center gap-1.5 text-ink/80 dark:text-paper/80">
@@ -93,17 +93,16 @@ function TableNode({
                   <span className="text-ink/40 dark:text-paper/40">{col.type.toLowerCase()}</span>
                 </span>
                 {col.sensitive && (
-                  <button
-                    onClick={() => onApprove(id)}
+                  <span
                     className={clsx(
                       "rounded px-1.5 py-0.5 text-[10px] font-sans font-medium",
                       approved
                         ? "bg-seal-soft text-seal-dark dark:bg-seal-dark/30 dark:text-seal"
-                        : "bg-ochre-soft text-ochre-dark hover:bg-ochre/30 dark:bg-ochre-dark/20 dark:text-ochre"
+                        : "bg-ochre-soft text-ochre-dark dark:bg-ochre-dark/20 dark:text-ochre"
                     )}
                   >
-                    {approved ? "approved" : sensitiveLabel}
-                  </button>
+                    {approved ? approvedLabel : sensitiveLabel}
+                  </span>
                 )}
               </li>
             );

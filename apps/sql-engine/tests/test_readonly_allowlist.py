@@ -167,8 +167,6 @@ def test_rejects_empty_query() -> None:
 
 
 def test_comment_cannot_bypass_statement_count_check() -> None:
-    # A comment containing a semicolon-like pattern must not let a second
-    # real statement slip past the multi-statement check.
     result = validate_read_only_query(
         "SELECT * FROM employees; -- ; DROP TABLE employees;\nDROP TABLE employees;",
         dialect="sqlite",

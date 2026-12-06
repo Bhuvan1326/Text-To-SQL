@@ -27,10 +27,6 @@ def parse_ddl(ddl: str, dialect: str) -> tuple[list[ParsedTable], list[str]]:
 
     for stmt in statements:
         if not isinstance(stmt, exp.Create):
-            # Silently skip non-CREATE-TABLE statements (e.g. stray
-            # comments/INSERTs a user pasted alongside real DDL) but warn
-            # so the user knows something was ignored, rather than failing
-            # the whole paste over one unrelated line.
             if isinstance(stmt, exp.Expression):
                 warnings.append(
                     f"Ignored non-CREATE-TABLE statement: {type(stmt).__name__}"
@@ -95,8 +91,6 @@ def parse_ddl(ddl: str, dialect: str) -> tuple[list[ParsedTable], list[str]]:
                 )
             )
 
-        # Table-level PRIMARY KEY(...) / FOREIGN KEY(...) constraints
-        # (as opposed to inline column constraints handled above).
         for constraint in schema_node.expressions:
             if isinstance(constraint, exp.PrimaryKey):
                 for identifier in constraint.expressions:

@@ -1,17 +1,6 @@
-# Production overlay. Use together with the base compose file:
-#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up --build -d
-#
-# Differences from the local/dev compose file:
-#  - Postgres port is not published to the host (only reachable inside the
-#    compose network).
-#  - No bind mounts; relies on named volumes only.
-#  - Expects secrets to be supplied via a real .env (never committed) or an
-#    external secrets manager wired into env_file / Docker secrets.
-#  - Adds restart policy tuned for unattended operation.
-
 services:
   postgres:
-    ports: [] # do not expose Postgres to the host in production
+    ports: []
     restart: always
 
   sql-engine:
@@ -21,15 +10,8 @@ services:
     restart: always
     environment:
       NODE_ENV: production
-    # SESSION_SIGNING_SECRET, ANTHROPIC_API_KEY, etc. must come from a real
-    # .env or your platform's secrets manager — see infra/.env.example.
-    # api/src/env.ts refuses to start in production with the default
-    # placeholder session secret.
 
   web:
     restart: always
     ports:
       - "80:80"
-      # Terminate TLS at a reverse proxy in front of this service — see
-      # infra/reverse-proxy/nginx.example.conf — rather than in the app
-      # container itself.

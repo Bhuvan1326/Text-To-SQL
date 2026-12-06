@@ -98,7 +98,7 @@ describe("normalizeIdentifier", () => {
   it("deduplicates collisions", () => {
     const used = new Set<string>();
     const a = normalizeIdentifier("Name", used);
-    const b = normalizeIdentifier("name!!", used); // normalizes to the same base as "Name"
+    const b = normalizeIdentifier("name!!", used);
     expect(a).toBe("name");
     expect(b).toBe("name_2");
   });
@@ -134,7 +134,6 @@ describe("buildSqliteFromTabularData", () => {
     expect(info.truncated).toBe(false);
 
     const db = new DatabaseSync(filePath, { readOnly: true });
-    // info.tableName is a normalizeIdentifier() output ([a-z0-9_] only), not raw input.
     // eslint-disable-next-line no-restricted-syntax
     const rows = db.prepare(`SELECT * FROM "${info.tableName}" ORDER BY salary DESC`).all();
     expect(rows).toHaveLength(2);

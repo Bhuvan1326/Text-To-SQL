@@ -1,8 +1,3 @@
-/**
- * Stable machine-readable error codes. See docs/API_CONTRACT.md §9 for the
- * authoritative table (HTTP status per code). Extend this enum, never
- * invent ad-hoc string codes at call sites.
- */
 export const ErrorCode = {
   SCHEMA_NOT_FOUND: "SCHEMA_NOT_FOUND",
   EMPTY_QUESTION: "EMPTY_QUESTION",
@@ -51,7 +46,6 @@ const STATUS_BY_CODE: Record<ErrorCodeValue, number> = {
   INTERNAL_ERROR: 500
 };
 
-/** Thrown by route handlers/services; caught centrally by the error handler plugin. */
 export class AppError extends Error {
   readonly code: ErrorCodeValue;
   readonly statusCode: number;

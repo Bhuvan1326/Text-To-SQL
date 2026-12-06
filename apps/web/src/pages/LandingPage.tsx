@@ -26,7 +26,6 @@ export function LandingPage() {
 
   return (
     <div className="grain">
-      {/* ---------- Hero ---------- */}
       <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
@@ -61,7 +60,6 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Hero demo card: the seal stamping motif, applied to the product's actual behavior */}
           <div className="relative">
             <div className="rounded-2xl border border-ink-line/15 bg-paper-softer p-5 shadow-panel dark:border-paper-line/10 dark:bg-ink-softer">
               <p className="mb-3 font-mono text-xs text-ink/40 dark:text-paper/40">
@@ -86,7 +84,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ---------- Modes ---------- */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <h2 className="font-display text-2xl font-medium text-ink dark:text-paper">
           {t.landing.modesTitle}
@@ -112,7 +109,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ---------- Security ---------- */}
       <section
         id="security"
         className="border-y border-ink-line/10 bg-paper-soft py-14 dark:border-paper-line/10 dark:bg-ink-softer/40"
@@ -128,7 +124,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ---------- Languages & dialects ---------- */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2">
           <div>

@@ -19,18 +19,13 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError
 
-# Constructs that can smuggle a side effect through what looks like a
-# read-only statement, across dialects. Matched case-insensitively against
-# the raw SQL text as a defense-in-depth backstop in addition to the
-# AST-level checks below (some of these are exotic enough that not every
-# SQLGlot dialect models them as a distinct expression type).
 DANGEROUS_TEXT_PATTERNS: tuple[str, ...] = (
     "into outfile",
     "into dumpfile",
     "load_file",
     "xp_cmdshell",
     "sp_executesql",
-    "copy ",  # PostgreSQL COPY ... TO/FROM PROGRAM
+    "copy ",
     "pg_read_file",
     "pg_write_file",
     "dblink",
@@ -38,9 +33,6 @@ DANGEROUS_TEXT_PATTERNS: tuple[str, ...] = (
     "load extension",
 )
 
-# AST node types that indicate a non-read-only or structure-changing
-# operation. If any of these appear anywhere in the parsed tree, the query
-# is rejected regardless of what the outermost statement looks like.
 DISALLOWED_EXPRESSION_TYPES: tuple[type[exp.Expression], ...] = (
     exp.Insert,
     exp.Update,
@@ -52,11 +44,6 @@ DISALLOWED_EXPRESSION_TYPES: tuple[type[exp.Expression], ...] = (
     exp.Create,
     exp.TruncateTable,
     exp.Merge,
-    # SQLGlot's catch-all for unrecognized/dialect-specific statements. This
-    # is where GRANT/REVOKE and many other dangerous constructs land when a
-    # dialect grammar doesn't model them explicitly, so treating Command as
-    # unsafe by default is the correct allow-list posture (deny unless we
-    # can positively confirm it's a plain SELECT).
     exp.Command,
     exp.Transaction,
 )
@@ -81,9 +68,6 @@ def validate_read_only_query(
 ) -> ValidationResult:
     issues: list[str] = []
 
-    # --- Reject multiple statements up front -----------------------------
-    # SQLGlot's parse() returns one AST per statement it finds separated by
-    # semicolons; more than one non-empty statement means stacked queries.
     try:
         statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
     except ParseError as e:
@@ -104,7 +88,6 @@ def validate_read_only_query(
 
     tree = statements[0]
 
-    # --- Text-level backstop for exotic dangerous constructs -------------
     lowered = sql.lower()
     for pattern in DANGEROUS_TEXT_PATTERNS:
         if pattern in lowered:
@@ -112,7 +95,6 @@ def validate_read_only_query(
                 f"Query contains a disallowed construct: '{pattern.strip()}'."
             )
 
-    # --- Must be a SELECT (or a set operation composed only of SELECTs) --
     root_is_select = isinstance(
         tree, (exp.Select, exp.Union, exp.Intersect, exp.Except)
     )
@@ -121,12 +103,10 @@ def validate_read_only_query(
             f"Only SELECT statements are permitted (found {type(tree).__name__})."
         )
 
-    # --- Walk the full tree for disallowed node types ---------------------
     for node in tree.walk():
         if isinstance(node, DISALLOWED_EXPRESSION_TYPES):
             issues.append(f"Disallowed operation detected: {type(node).__name__}.")
 
-    # --- Identifier authorization ------------------------------------------
     tables_used = sorted({t.name for t in tree.find_all(exp.Table) if t.name})
     columns_used = sorted({c.name for c in tree.find_all(exp.Column) if c.name})
 
@@ -170,8 +150,6 @@ def _ensure_row_limit(tree: exp.Expression, max_row_limit: int) -> exp.Expressio
             if existing_value > max_row_limit:
                 return tree.limit(max_row_limit)
         except (AttributeError, ValueError, TypeError):
-            # Non-literal LIMIT expression (unexpected) — clamp defensively.
             return tree.limit(max_row_limit)
         return tree
-    # Union/Intersect/Except: wrap defensively; SQLGlot supports .limit() on these too.
     return tree.limit(max_row_limit) if hasattr(tree, "limit") else tree

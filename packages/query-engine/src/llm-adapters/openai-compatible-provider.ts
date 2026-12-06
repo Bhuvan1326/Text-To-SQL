@@ -12,7 +12,6 @@ import { callProviderHttp, type FetchLike } from "./http-client.js";
 export interface OpenAiCompatibleProviderConfig {
   apiKey: string | undefined;
   model: string;
-  /** Any OpenAI-compatible base URL (OpenAI itself, Azure OpenAI, a self-hosted gateway, etc). No OpenAI-specific assumptions are hard-coded beyond the /chat/completions path shape. */
   baseUrl: string;
   timeoutMs?: number;
   fetchImpl?: FetchLike;
@@ -20,13 +19,6 @@ export interface OpenAiCompatibleProviderConfig {
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-/**
- * Real OpenAI-compatible adapter (works with OpenAI itself, Azure OpenAI-
- * compatible gateways, or any self-hosted endpoint implementing the
- * `/chat/completions` shape). Configuration is entirely env-driven
- * (OPENAI_COMPATIBLE_BASE_URL/API_KEY/MODEL) — nothing here assumes the
- * base URL is literally api.openai.com.
- */
 export class OpenAiCompatibleProvider implements LLMProvider {
   readonly name = "openai_compatible";
 
@@ -48,10 +40,6 @@ export class OpenAiCompatibleProvider implements LLMProvider {
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
       ],
-      // Many, but not all, OpenAI-compatible endpoints support this; it's
-      // a hint, not a requirement — coerceProviderResponse() still
-      // validates the parsed shape regardless of whether the endpoint
-      // honored it.
       response_format: { type: "json_object" }
     });
 

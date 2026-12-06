@@ -13,6 +13,7 @@ const LANG_LABEL: Record<LanguageCode, string> = { en: "English", hi: "हिन
 export function QueryEditor() {
   const { t } = useUiLanguage();
   const {
+    session,
     schema,
     generation,
     inputLanguage,
@@ -23,7 +24,7 @@ export function QueryEditor() {
   } = useWorkspace();
   const [question, setQuestion] = useState("");
 
-  const canGenerate = Boolean(schema.data) && question.trim().length > 0 && !generation.loading;
+  const canGenerate = Boolean(session.data) && question.trim().length > 0 && !generation.loading;
 
   const handleGenerate = () => {
     if (!canGenerate) return;
@@ -60,12 +61,16 @@ export function QueryEditor() {
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={schema.data ? t.query.placeholder : t.query.noSchemaYet}
-        disabled={!schema.data}
+        placeholder={t.query.placeholder}
+        disabled={!session.data}
         rows={3}
         lang={inputLanguage}
         className="w-full resize-none rounded-lg border border-ink-line/25 bg-paper-softer px-3 py-2.5 text-base text-ink outline-none focus:border-seal disabled:opacity-50 dark:border-paper-line/20 dark:bg-ink dark:text-paper"
       />
+
+      {!schema.data && (
+        <p className="mt-2 text-xs text-ink/50 dark:text-paper/50">{t.query.noSchemaHint}</p>
+      )}
 
       <div className="mt-3 flex items-center justify-between">
         <span className="text-xs text-ink/40 dark:text-paper/40">{t.query.shortcutHint}</span>

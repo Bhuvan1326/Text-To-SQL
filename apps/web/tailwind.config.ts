@@ -1,23 +1,5 @@
 import type { Config } from "tailwindcss";
 
-/**
- * QueryPilot design tokens — "The Checkpoint" concept.
- *
- * QueryPilot sits at a checkpoint between plain language and a database:
- * a request comes in, gets translated, gets inspected, and only a
- * validated, read-only query is ever allowed through. The palette and
- * the signature "seal" component (see components/Seal.tsx) both come
- * from that idea directly, rather than a generic dashboard look.
- *
- *  - ink      deep blue-charcoal, the dark-mode surface
- *  - paper    cool sage-grey paper, the light-mode surface (deliberately
- *             not the near-ubiquitous warm cream #F4F1EA)
- *  - seal     verdigris green — "validated / safe to run", used for the
- *             signature seal mark and success states
- *  - ochre    warm amber — caution, assumptions, warnings
- *  - slate    muted ledger-blue — links, secondary actions, structure
- *  - brick    muted brick red — rejected/unsafe, used sparingly
- */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}", "../../packages/ui/src/**/*.{ts,tsx}"],
   darkMode: "class",
