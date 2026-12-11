@@ -15,8 +15,10 @@ import type {
   RemoteConnection,
   RemoteDatabaseAdapter
 } from "../adapter-interface.js";
+import { assertSingleStatement } from "../shared/sql-guard.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { assertHostAllowed } from "../shared/host-guard.js";
+import { guardPoolErrors } from "../shared/pool-guard.js";
 import { enforceResultByteCap, rowsToColumnsAndCells } from "../shared/result-normalizer.js";
 
 const POOL_MAX = 4;
@@ -228,6 +230,7 @@ export class PostgresAdapter implements RemoteDatabaseAdapter<
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult> {
+    assertSingleStatement(query);
     const start = performance.now();
     const client: PoolClient = await connection.client.connect();
     try {
@@ -282,6 +285,7 @@ export class PostgresAdapter implements RemoteDatabaseAdapter<
     };
 
     let pool = new Pool(base);
+    guardPoolErrors(pool, "postgresql");
     try {
       await pool.query("SELECT 1");
       return pool;
@@ -289,6 +293,7 @@ export class PostgresAdapter implements RemoteDatabaseAdapter<
       await pool.end().catch(() => undefined);
       if (config.ssl === "prefer" && isSslUnsupportedError(err)) {
         pool = new Pool({ ...base, ssl: false });
+        guardPoolErrors(pool, "postgresql");
         try {
           await pool.query("SELECT 1");
           return pool;

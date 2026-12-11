@@ -10,5 +10,6 @@ export * from "./registry.js";
 export * from "./shared/errors.js";
 export * from "./shared/host-guard.js";
 export * from "./shared/result-normalizer.js";
+export * from "./shared/sql-guard.js";
 
 export const PACKAGE_NAME = "@querypilot/database-adapters";

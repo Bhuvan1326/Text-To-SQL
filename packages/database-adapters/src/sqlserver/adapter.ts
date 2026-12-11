@@ -15,8 +15,10 @@ import type {
   RemoteConnection,
   RemoteDatabaseAdapter
 } from "../adapter-interface.js";
+import { assertSingleStatement } from "../shared/sql-guard.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { assertHostAllowed } from "../shared/host-guard.js";
+import { guardPoolErrors } from "../shared/pool-guard.js";
 import { enforceResultByteCap, rowsToColumnsAndCells } from "../shared/result-normalizer.js";
 
 const POOL_MAX = 4;
@@ -62,6 +64,7 @@ export class SqlServerAdapter implements RemoteDatabaseAdapter<
   async testConnection(config: SqlServerConnectionConfig): Promise<void> {
     assertHostAllowed(config.server);
     const pool = new sql.ConnectionPool(this.poolConfig(config, 1, CONNECT_TIMEOUT_MS));
+    guardPoolErrors(pool, "mssql");
     try {
       await pool.connect();
       await pool.request().query("SELECT 1");
@@ -75,6 +78,7 @@ export class SqlServerAdapter implements RemoteDatabaseAdapter<
   async connect(config: SqlServerConnectionConfig): Promise<SqlServerConnection> {
     assertHostAllowed(config.server);
     const pool = new sql.ConnectionPool(this.poolConfig(config, POOL_MAX, CONNECT_TIMEOUT_MS));
+    guardPoolErrors(pool, "mssql");
     try {
       await pool.connect();
     } catch (err) {
@@ -272,6 +276,7 @@ export class SqlServerAdapter implements RemoteDatabaseAdapter<
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult> {
+    assertSingleStatement(query);
     const start = performance.now();
     const tx = new sql.Transaction(connection.client);
     let timedOut = false;
@@ -291,7 +296,14 @@ export class SqlServerAdapter implements RemoteDatabaseAdapter<
         result.recordset && records.length > 0
           ? Object.keys(records[0]!).map((name) => ({ name, type: inferTdsType(records, name) }))
           : undefined;
-      const { columns, rows } = rowsToColumnsAndCells(records, declared);
+      const utcRecords = records.map((r) => {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r)) {
+          out[k] = v instanceof Date ? mssqlTemporalString(v) : v;
+        }
+        return out;
+      });
+      const { columns, rows } = rowsToColumnsAndCells(utcRecords, declared);
       const limited = rows.slice(0, options.maxRows);
       const capped = enforceResultByteCap(
         {
@@ -345,6 +357,21 @@ function mssqlStringLiteral(value: string): string {
 
 function mssqlIdent(value: string): string {
   return `[${value.replace(/]/g, "]]")}]`;
+}
+
+function mssqlTemporalString(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  const date = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
+  const hasTime =
+    d.getUTCHours() !== 0 ||
+    d.getUTCMinutes() !== 0 ||
+    d.getUTCSeconds() !== 0 ||
+    d.getUTCMilliseconds() !== 0;
+  if (!hasTime) return date;
+  const time = `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+  return d.getUTCMilliseconds() === 0
+    ? `${date}T${time}`
+    : `${date}T${time}.${String(d.getUTCMilliseconds()).padStart(3, "0")}`;
 }
 
 function inferTdsType(records: Array<Record<string, unknown>>, name: string): string {

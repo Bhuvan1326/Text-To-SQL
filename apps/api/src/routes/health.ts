@@ -8,13 +8,17 @@ const healthRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get("/ready", async (request, reply) => {
-    const checks: Record<string, "ok" | "error"> = {};
+    const checks: Record<string, "ok" | "error" | "skipped_memory_store"> = {};
 
-    try {
-      await app.pg.query("SELECT 1");
-      checks.database = "ok";
-    } catch {
-      checks.database = "error";
+    if (app.config.METADATA_STORE === "postgres") {
+      try {
+        await app.pg.query("SELECT 1");
+        checks.database = "ok";
+      } catch {
+        checks.database = "error";
+      }
+    } else {
+      checks.database = "skipped_memory_store";
     }
 
     try {
@@ -26,7 +30,7 @@ const healthRoutes: FastifyPluginAsync = async (app) => {
       checks.sqlEngine = "error";
     }
 
-    const allOk = Object.values(checks).every((v) => v === "ok");
+    const allOk = Object.values(checks).every((v) => v === "ok" || v === "skipped_memory_store");
     reply
       .status(allOk ? 200 : 503)
       .send(ok(request.requestId, { status: allOk ? "ready" : "not_ready", checks }));

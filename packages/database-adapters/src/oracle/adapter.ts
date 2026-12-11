@@ -15,8 +15,10 @@ import type {
   RemoteConnection,
   RemoteDatabaseAdapter
 } from "../adapter-interface.js";
+import { assertSingleStatement } from "../shared/sql-guard.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { assertHostAllowed } from "../shared/host-guard.js";
+import { guardPoolErrors } from "../shared/pool-guard.js";
 import { enforceResultByteCap, rowsToColumnsAndCells } from "../shared/result-normalizer.js";
 
 const POOL_MAX = 4;
@@ -242,6 +244,7 @@ export class OracleAdapter implements RemoteDatabaseAdapter<
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult> {
+    assertSingleStatement(query);
     const start = performance.now();
     const conn = await connection.client.getConnection();
     const fetchLimit = options.maxRows + 1;

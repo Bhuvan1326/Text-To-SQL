@@ -73,7 +73,8 @@ describe("generateQuery — sensitive-column approval workflow", () => {
     expect(pendingSensitiveApprovals).toEqual([]);
     expect(result.status).toBe("success");
     expect(result.query).toContain("salary");
-    expect(result.query).toContain("ORDER BY salary DESC");
+    expect(result.query).toContain("salary DESC");
+    expect(result.query).toContain("employees.id");
     expect(result.query).toContain("LIMIT 50");
   });
 

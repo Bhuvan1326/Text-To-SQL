@@ -34,7 +34,21 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
         parsed.error.flatten()
       );
     }
-    await app.connections.test(parsed.data.config);
+    try {
+      await app.connections.test(parsed.data.config);
+      app.metrics.inc("qp_db_connection_attempts_total", {
+        dialect: parsed.data.config.dialect,
+        result: "ok",
+        op: "test"
+      });
+    } catch (err) {
+      app.metrics.inc("qp_db_connection_attempts_total", {
+        dialect: parsed.data.config.dialect,
+        result: "error",
+        op: "test"
+      });
+      throw err;
+    }
     reply.send(ok(request.requestId, { ok: true }));
   });
 
@@ -48,16 +62,30 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
       );
     }
     const { sessionId, config } = parsed.data;
-    requireActiveSession(app, sessionId);
+    await requireActiveSession(app, sessionId);
 
-    const status = await app.connections.connect(sessionId, config);
-    reply.status(201).send(ok(request.requestId, status));
+    try {
+      const status = await app.connections.connect(sessionId, config);
+      app.metrics.inc("qp_db_connection_attempts_total", {
+        dialect: config.dialect,
+        result: "ok",
+        op: "connect"
+      });
+      reply.status(201).send(ok(request.requestId, status));
+    } catch (err) {
+      app.metrics.inc("qp_db_connection_attempts_total", {
+        dialect: config.dialect,
+        result: "error",
+        op: "connect"
+      });
+      throw err;
+    }
   });
 
   app.get<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId",
     async (request, reply) => {
-      requireActiveSession(app, request.params.sessionId);
+      await requireActiveSession(app, request.params.sessionId);
       const status = app.connections.status(request.params.sessionId);
       if (!status) {
         throw new AppError(ErrorCode.NOT_FOUND, "No active database connection for this session.");
@@ -69,13 +97,13 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
   app.delete<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId",
     async (request, reply) => {
-      const session = requireActiveSession(app, request.params.sessionId);
+      const session = await requireActiveSession(app, request.params.sessionId);
       await app.connections.disconnect(session.sessionId);
 
       if (session.schemaId) {
-        const snapshot = app.store.getSchemaSnapshot(session.schemaId);
+        const snapshot = await app.store.getSchemaSnapshot(session.schemaId);
         if (snapshot?.sourceType === "remote_connection") {
-          app.store.updateSession(session.sessionId, { executionAllowed: false });
+          await app.store.updateSession(session.sessionId, { executionAllowed: false });
         }
       }
       reply.status(204).send();
@@ -85,7 +113,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId/objects",
     async (request, reply) => {
-      requireActiveSession(app, request.params.sessionId);
+      await requireActiveSession(app, request.params.sessionId);
       const parsed = listConnectionObjectsQuerySchema.safeParse(request.query);
       if (!parsed.success) {
         throw new AppError(
@@ -115,7 +143,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
           parsed.error.flatten()
         );
       }
-      const session = requireActiveSession(app, request.params.sessionId);
+      const session = await requireActiveSession(app, request.params.sessionId);
       const { schema, collection, database } = parsed.data;
 
       const managed = app.connections.get(session.sessionId);
@@ -157,8 +185,8 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
         sqliteFilePath: null,
         createdAt: new Date().toISOString()
       };
-      app.store.saveSchemaSnapshot(snapshot);
-      app.store.updateSession(session.sessionId, {
+      await app.store.saveSchemaSnapshot(snapshot);
+      await app.store.updateSession(session.sessionId, {
         schemaId: snapshot.schemaId,
         dialect: managed.connection.dialect,
         executionAllowed: true

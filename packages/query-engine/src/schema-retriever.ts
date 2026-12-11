@@ -1,11 +1,24 @@
 import { detectSensitiveColumns, isSensitiveColumnName } from "@querypilot/security";
 import type { DialectId, SchemaColumn, SchemaTable } from "@querypilot/shared";
 
+import { METRIC_SYNONYMS, metricSynonymHit } from "./semantic-ir-builder.js";
 import type { SchemaSlice } from "./types.js";
 
 interface SelectionOptions {
   maxTables?: number;
   priorEntity?: string | null;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasMetricSynonymHit(table: SchemaTable, lower: string): boolean {
+  return table.columns.some((c) => {
+    const syns = METRIC_SYNONYMS[c.name.toLowerCase()];
+    if (!syns) return false;
+    return metricSynonymHit(lower, syns);
+  });
 }
 
 function selectRelevantTables(
@@ -16,11 +29,16 @@ function selectRelevantTables(
   const lower = question.toLowerCase();
   const maxTables = options.maxTables ?? 6;
 
-  const directlyRelevant = allTables.filter(
-    (t) =>
-      lower.includes(t.name.toLowerCase()) ||
-      t.columns.some((c) => lower.includes(c.name.toLowerCase()))
-  );
+  const directlyRelevant = allTables.filter((t) => {
+    const name = t.name.toLowerCase();
+    const singular = name.endsWith("s") && name.length > 1 ? name.slice(0, -1) : null;
+    return (
+      lower.includes(name) ||
+      (singular !== null && new RegExp(`\\b${escapeRegExp(singular)}\\b`, "i").test(lower)) ||
+      t.columns.some((c) => lower.includes(c.name.toLowerCase())) ||
+      hasMetricSynonymHit(t, lower)
+    );
+  });
 
   const relevantNames = new Set(directlyRelevant.map((t) => t.name));
 

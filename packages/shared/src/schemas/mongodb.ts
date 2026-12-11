@@ -5,7 +5,7 @@ import type { MongoAggregateSpec, MongoFindSpec, MongoQuerySpec } from "../types
 type MongoJsonValue =
   string | number | boolean | null | MongoJsonValue[] | { [key: string]: MongoJsonValue };
 
-const mongoJsonValue: z.ZodType<MongoJsonValue, z.ZodTypeDef, unknown> = z.lazy(() =>
+const mongoJsonValue: z.ZodType<MongoJsonValue> = z.lazy(() =>
   z.union([
     z.string().max(10_000),
     z.number(),
@@ -25,6 +25,7 @@ export const mongoFindSpecSchema = z.object({
   projection: mongoObject.optional(),
   sort: mongoObject.optional(),
   limit: z.number().int().min(1).max(10_000).optional(),
+  skip: z.number().int().min(0).max(1_000_000).optional(),
   cursor: z.string().max(4_000).optional()
 }) satisfies z.ZodType<MongoFindSpec>;
 

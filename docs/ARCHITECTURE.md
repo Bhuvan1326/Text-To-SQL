@@ -40,7 +40,7 @@ Three modes:
 | Charts                   | Plotly.js (via `react-plotly.js`)                                                                                                       | Handles bar/line/pie with PNG export out of the box.                                                                                                                                                                                                                                                                                                                                                                                       |
 | Testing                  | Vitest (unit/integration, TS), Pytest (sql-engine service), Playwright (E2E)                                                            | Matches spec; Vitest is faster than Jest and has native ESM/TS support.                                                                                                                                                                                                                                                                                                                                                                    |
 | Containerization         | Docker + docker-compose                                                                                                                 | `web`, `api`, `sql-engine`, `postgres` services.                                                                                                                                                                                                                                                                                                                                                                                           |
-| API docs                 | OpenAPI 3.1, generated from Fastify + Zod schemas via `@fastify/swagger`                                                                | Single source of truth for request/response typing shared with the frontend.                                                                                                                                                                                                                                                                                                                                                               |
+| API docs                 | Zod-validated contracts in `packages/shared/schemas`; OpenAPI generation not yet implemented (reserved)                                 | Single source of truth for request/response typing shared with the frontend.                                                                                                                                                                                                                                                                                                                                                               |
 
 **Why Python for one micro-service, documented explicitly (per spec §22):**
 SQLGlot has no maintained TypeScript equivalent with comparable dialect
@@ -78,9 +78,8 @@ needs to change.
                      │ SQLGlot parse/  │  │  Anthropic /    │ │ SQLite (upload)      │
                      │ validate/format │  │  OpenAI-compat/ │ │ PostgreSQL (connect) │
                      │ Mongo validator │  │  Ollama / Mock  │ │ MySQL/Oracle/MSSQL   │
-                     │ (TS, in api)    │  │                 │ │  (adapter stubs)     │
-                     └─────────────────┘  └─────────────────┘ │ MongoDB (query only) │
-                                                                └──────────┬───────────┘
+                     │ (TS, in api)    │  │                 │ │ MongoDB find/agg     │
+                     └─────────────────┘  └─────────────────┘ └──────────┬───────────┘
                                                                            │
                                                        isolated temp workspace per session
                                                        (uploaded SQLite / CSV→SQLite import)
@@ -121,23 +120,35 @@ is only needed for live introspection or execution.
    schema, API's **schema retrieval** step selects only the relevant
    tables/columns and redacts sensitive columns.
 3. API calls the **LLM adapter** with: minimal schema slice (empty for
-   schema-free), NL question, dialect, output language. Receives structured
-   JSON (query + explanation + assumptions + confidence + clarification
-   flag.
+   schema-free), NL question, dialect, output language, plus a compact
+   detected-plan summary and any correction context from a prior failed
+   attempt. Receives structured JSON (query + explanation + assumptions +
+   confidence + clarification flag).
 4. API sends the raw SQL to **sql-engine** for AST parse + dialect
    validation + safety checks (SELECT-only, single statement, known
    identifiers only when a schema snapshot exists, row limit injected).
    Schema-free queries get syntax/read-only validation only
    (`identifierScope: "syntax_only"`) — never identifier authorization.
-5. Validated, formatted query + explanation returned to browser. **Nothing
+5. **Semantic validation** (`packages/query-engine/semantic-validator.ts`)
+   compares the generated SQL against the enriched `SemanticIR` plan —
+   joins, GROUP BY/HAVING, ORDER BY direction, LIMIT/OFFSET, DISTINCT,
+   windows, subqueries, CASE, set operations, aggregates — and reports
+   missing/changed requirements. On failure the generator performs **one
+   bounded regeneration** with the issue list fed back to the provider;
+   a still-failing query is returned with `semanticValidation.passed:
+false` and `executionEligible: false` (the execute route rejects it
+   server-side). `complexity` and `confidence` are deterministic
+   functions of the plan and validation outcome.
+6. Validated, formatted query + explanation returned to browser. **Nothing
    executes yet.**
-6. User reviews and clicks "Execute" → explicit confirmation dialog →
+7. User reviews and clicks "Execute" → explicit confirmation dialog →
    `POST /api/query/execute`.
-7. API re-validates (never trusts client-held query string), executes via the
-   relevant read-only adapter — the isolated temp SQLite copy for uploads, or
-   the session's live remote connection (read-only transaction / allow-listed
-   Mongo operation) — enforcing timeout/row-limit/response-size/rate-limit.
-8. Results (rows + metadata, never raw file) returned, paginated; chart
+8. API re-validates (never trusts client-held query string), rejects queries
+   flagged `executionEligible: false`, executes via the relevant read-only
+   adapter — the isolated temp SQLite copy for uploads, or the session's
+   live remote connection (read-only transaction / allow-listed Mongo
+   operation) — enforcing timeout/row-limit/response-size/rate-limit.
+9. Results (rows + metadata, never raw file) returned, paginated; chart
    suggestion computed server-side; CSV export generated on demand.
 
 ---
@@ -160,11 +171,16 @@ is only needed for live introspection or execution.
   /security       SQL/Mongo validators (TS side), sensitive-column detector, rate limiter, sanitizers
   /ui             Shared React component library (design tokens, primitives)
 /tests
-  /unit
-  /integration
-  /e2e
-/docs             This document, threat model, API contract, privacy doc, deployment guide
-/infra            Dockerfiles, docker-compose, reverse-proxy example, migration scripts
+  /integration       Cross-service flows + production acceptance (built
+                     server + real sql-engine; remote DBs optional)
+  /unit              (empty — unit tests are co-located as *.test.ts next to source)
+  /e2e              Playwright browser suite (populated in Phase 20)
+  /eval             (empty — the eval harness lives in
+                     packages/query-engine/eval/)
+/docs             This document, threat model, API contract, deployment,
+                  security, environment, contributing, audits
+/infra            Dockerfiles, docker-compose (dev + prod overlay),
+                  reverse-proxy example, .env.example
 /sample-data      Sample SQLite DB + seed SQL + evaluation dataset
 ```
 
@@ -194,6 +210,17 @@ is only needed for live introspection or execution.
 6. **Dialect ≠ language.** The NL input language and the output-explanation
    language are independent of the target DB dialect; table/column names are
    never translated.
+7. **Swappable persistence.** `MetadataStore` is an async interface with two
+   implementations: `InMemoryMetadataStore` (dev default,
+   `METADATA_STORE=memory`) and `PostgresMetadataStore`
+   (`METADATA_STORE=postgres`, backed by `DATABASE_URL`; schema managed by
+   versioned SQL migrations applied at boot). All call sites `await` the
+   interface so either backend is transparent.
+8. **Optional accounts, capability sessions.** Auth (`AUTH_ACCOUNTS_ENABLED`)
+   adds register/login/logout/me with scrypt-hashed passwords and a signed
+   httpOnly `qp_auth` cookie. Sessions remain UUID-addressed capability
+   objects; the cookie only stamps `session.userId` at creation — it does
+   not gate access to session resources.
 
 ---
 

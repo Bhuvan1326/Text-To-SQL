@@ -77,9 +77,15 @@ export const followUpQueryRequestSchema = z.object({
   approvalId: z.string().uuid().optional()
 });
 
+export const credentialsSchema = z.object({
+  email: z.email().max(254),
+  password: z.string().min(8).max(128)
+});
+
 export type CreateSessionRequest = z.infer<typeof createSessionRequestSchema>;
 export type ParseSchemaRequest = z.infer<typeof parseSchemaRequestSchema>;
 export type GenerateQueryRequest = z.infer<typeof generateQueryRequestSchema>;
 export type ValidateQueryRequest = z.infer<typeof validateQueryRequestSchema>;
 export type ExecuteQueryRequest = z.infer<typeof executeQueryRequestSchema>;
 export type FollowUpQueryRequest = z.infer<typeof followUpQueryRequestSchema>;
+export type CredentialsRequest = z.infer<typeof credentialsSchema>;

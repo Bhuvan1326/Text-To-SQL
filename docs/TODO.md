@@ -147,3 +147,55 @@ this commit; nothing below Phase 1 has been implemented yet.
 - [x] ~~Schema-optional, database-independent query generation~~ — implemented: `schemaId` optional on generate/validate; schema-free IR inference with marked identifiers + unverified warnings; dialect selector ungated; schema persists across dialect switches and disconnects; syntax-only vs schema-verified validation distinguished via `schemaContext`/`identifierScope`; MongoDB find/aggregate generation without a collection schema
 - [ ] Full SSO/OAuth (guest sessions + optional basic account auth only)
 - [ ] Vector-embedding-based schema retrieval (keyword/FTS-based retrieval first; interface allows later swap)
+
+---
+
+## Phase 9–14 — not tracked here
+
+This checklist was not maintained during Phases 9–14. For current-state
+coverage see `docs/TEST_PLAN.md`, `docs/ARCHITECTURE.md`, and the per-phase
+reports under `docs/`.
+
+## Phase 15 — Execution evaluation hardening
+
+- [x] Multi-dialect execution eval harness (sqlite / postgres / mysql / mongodb)
+- [x] 152-case eval dataset across 58 categories, seeded fixtures per dialect
+- [x] Deterministic ordering fixes (NULL-placement keys, PK tiebreaks)
+- [x] Exec accuracy: 424/424 (100%) across sqlite/pg/mysql/mongo
+- [x] Structural eval: 72/72 (100%)
+- [x] `docs/PHASE_15_EXEC_EVAL.md` report
+
+## Phase 16 — Cross-dialect compatibility
+
+- [x] `DIALECT_CAPABILITIES` matrix + helpers in `packages/shared`
+- [x] Oracle `MINUS`, MySQL INTERSECT/EXCEPT version notes, set-op tail stripping
+- [x] Per-dialect emission tests (21) + result-normalizer tests (23)
+- [x] `docs/DIALECT_COMPATIBILITY.md`
+
+## Phase 17 — Advanced query support
+
+- [x] CTEs (top-N-per-group, above/below group-average, first/last-per-group)
+- [x] Window functions extended (NTILE, FIRST/LAST_VALUE, PERCENT_RANK, CUME_DIST, LAG/LEAD offset, sliding frames)
+- [x] Analytical expressions (%-of-total, diff-from-previous, running share)
+- [x] Mongo degradation (warns + strips unsupported IR fields)
+- [x] 17 feature tests; 320/320 unit, 424/424 exec, 72/72 structural
+
+## Phase 18 — Security / privacy / performance audit
+
+- [x] `docs/SECURITY_AUDIT.md` + `docs/THREAT_MODEL.md` verification
+- [x] Identifier/literal escaping hardening in SQL emission + prompt sanitization
+- [x] `sql-guard.ts` (read-only enforcement) + transport security tests
+- [x] Dependency upgrades → 0 critical/high audit findings remaining
+- [x] Configurable `TRUST_PROXY`, explicit `API_BODY_LIMIT_BYTES`, connection-race fix
+
+## Phase 19 — Production readiness
+
+- [x] Async `MetadataStore` interface + `PostgresMetadataStore` + SQL migrations
+- [x] Account auth (register/login/logout/me, scrypt, signed cookie, session `userId`)
+- [x] `METADATA_STORE` env selection; migrations ship in Docker image (`copy-migrations` build step)
+- [x] Prod compose overlay verified end-to-end (build, boot, migrate, auth, persistence)
+- [x] `/health` + `/ready` (store-aware dependency checks)
+- [x] Docs: `ENVIRONMENT.md`, `DEPLOYMENT.md`, `SECURITY.md`, `CONTRIBUTING.md`; README/API_CONTRACT/ARCHITECTURE/TEST_PLAN updated
+- [x] CI pipeline `.github/workflows/ci.yml` (checks, python, integration, docker, security, migrations)
+- [x] Production acceptance suite: 16 tests covering the 20-step checklist
+- [x] Final regression: 347/347 unit, 54/54 integration, lint/typecheck/format clean

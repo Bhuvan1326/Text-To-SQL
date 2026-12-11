@@ -17,6 +17,8 @@ export interface GenerationRequest {
   dialect: DialectId;
   schema: SchemaSlice;
   priorIr?: SemanticIR | null;
+  planHint?: SemanticIR | null;
+  correctionContext?: string[];
 }
 
 export interface ProviderResponse {

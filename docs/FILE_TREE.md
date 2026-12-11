@@ -88,17 +88,44 @@ querypilot/
 │   │       └── i18n-strings/
 │   │
 │   ├── query-engine/                 # LLM orchestration
-│   │   └── src/
-│   │       ├── llm-adapters/
-│   │       │   ├── anthropic-adapter.ts
-│   │       │   ├── openai-compatible-adapter.ts
-│   │       │   ├── ollama-adapter.ts
-│   │       │   ├── mock-adapter.ts
-│   │       │   └── provider-interface.ts
-│   │       ├── ir/                   # semantic intermediate representation builder
-│   │       ├── prompt-builder/
-│   │       ├── response-repair/
-│   │       └── language-detection/
+│   │   ├── src/
+│   │   │   ├── llm-adapters/
+│   │   │   │   ├── anthropic-adapter.ts
+│   │   │   │   ├── openai-compatible-adapter.ts
+│   │   │   │   ├── ollama-adapter.ts
+│   │   │   │   ├── mock-adapter.ts
+│   │   │   │   └── provider-interface.ts
+│   │   │   ├── ir/                   # semantic intermediate representation builder
+│   │   │   ├── prompt-builder/
+│   │   │   ├── response-repair/
+│   │   │   ├── language-detection/
+│   │   │   ├── semantic-ir-builder.ts # plan builder (schema + schema-free)
+│   │   │   ├── plan-enricher.ts       # medium/hard/expert plan detection
+│   │   │   ├── semantic-validator.ts  # plan-vs-SQL coverage checks
+│   │   │   ├── confidence.ts          # deterministic confidence scoring
+│   │   │   ├── mock-llm-provider.ts   # offline/dev SQL+Mongo compiler
+│   │   │   └── query-generator.ts     # orchestration + bounded regeneration
+│   │   └── eval/                      # NL-to-query evaluation suite
+│   │       ├── schemas.ts             # synthetic eval schemas (hr, ecommerce)
+│   │       ├── dataset.ts             # 72 structural cases, easy→expert
+│   │       ├── runner.ts              # per-dimension structural scorer
+│   │       ├── eval.test.ts           # vitest regression gate + report
+│   │       ├── live-eval.ts           # CLI: --suite exec|structural
+│   │       ├── provider-factory.ts    # mock/ollama/openai/record:/replay:
+│   │       ├── record-replay.ts       # fixture store + call counters
+│   │       ├── report.ts              # JSON+MD report artifacts
+│   │       ├── reliability.test.ts    # concurrency/timeout/malformed tests
+│   │       ├── record-replay.test.ts
+│   │       ├── fixtures/              # recorded provider responses (committed)
+│   │       └── execution/             # execution eval (real databases)
+│   │           ├── exec-cases.ts      # 45 cases + gold SQL + expected status
+│   │           ├── seed-data.ts       # canonical seed rows
+│   │           ├── seed-dialects.ts   # per-dialect seed/connection config
+│   │           ├── compare.ts         # tolerant result comparator
+│   │           ├── runner.ts          # generate→validate→execute→compare
+│   │           ├── gen-expected.ts    # regenerate expected-results.json
+│   │           ├── expected-results.json
+│   │           └── tools/             # summary.ts, dump-ir.ts
 │   │
 │   ├── database-adapters/
 │   │   └── src/

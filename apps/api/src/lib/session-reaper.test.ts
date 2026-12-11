@@ -40,7 +40,7 @@ describe("session reaper / retention enforcement", () => {
     });
     const sessionId = res.json().data.sessionId as string;
     const filePath = await app.workspace.writeFile(sessionId, Buffer.from("fake-db"), "sqlite");
-    app.store.updateSession(sessionId, {
+    await app.store.updateSession(sessionId, {
       executionAllowed: true,
       workspaceDir: path.dirname(filePath)
     });
@@ -56,14 +56,14 @@ describe("session reaper / retention enforcement", () => {
 
     expect(result.expiredSessions).toBeGreaterThanOrEqual(1);
     expect(existsSync(filePath)).toBe(false);
-    expect(app.store.getSession(sessionId)).toBeNull();
+    expect(await app.store.getSession(sessionId)).toBeNull();
   });
 
   it("does not touch a live session's files before its retention cap", async () => {
     const { sessionId, filePath } = await sessionWithFile();
     await reapExpiredSessions(app, Date.now() + 60_000);
     expect(existsSync(filePath)).toBe(true);
-    expect(app.store.getSession(sessionId)).not.toBeNull();
+    expect(await app.store.getSession(sessionId)).not.toBeNull();
   });
 
   it("deletes orphaned workspaces (no live session) once past the grace period, not before", async () => {
@@ -86,7 +86,7 @@ describe("session reaper / retention enforcement", () => {
 
     expect(result.cappedWorkspaces).toBeGreaterThanOrEqual(1);
     expect(existsSync(filePath)).toBe(false);
-    const session = app.store.getSession(sessionId);
+    const session = await app.store.getSession(sessionId);
     expect(session).not.toBeNull();
     expect(session?.executionAllowed).toBe(false);
     expect(session?.schemaId).toBeNull();
@@ -94,7 +94,9 @@ describe("session reaper / retention enforcement", () => {
 
   it("lazy expiry (touching an expired session via the API) also removes the file from disk", async () => {
     const { sessionId, filePath } = await sessionWithFile();
-    app.store.updateSession(sessionId, { expiresAt: new Date(Date.now() - 1000).toISOString() });
+    await app.store.updateSession(sessionId, {
+      expiresAt: new Date(Date.now() - 1000).toISOString()
+    });
 
     const res = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
     expect(res.statusCode).toBe(401);

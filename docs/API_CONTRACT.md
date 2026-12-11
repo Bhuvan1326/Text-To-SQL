@@ -4,10 +4,12 @@ Base URL: `/api`
 Format: JSON over HTTPS. All timestamps ISO-8601 UTC. All endpoints return a
 `requestId` (UUIDv4) for correlation with logs.
 
-This is the design contract for Phase 1. The actual implementation will
-generate the canonical machine-readable spec at `docs/openapi.yaml` from
-Fastify + Zod schemas (single source of truth) during Phase 3; this document
-is the human-authored contract that generation must match.
+This document is the maintained human-readable contract for the implemented
+API. Route handlers validate requests with the Zod schemas in
+`packages/shared/src/schemas/`; no machine-readable OpenAPI document is
+currently generated or served (see §10). Endpoints marked **(not
+implemented)** document intended surface area that does not exist yet —
+callers must not rely on them.
 
 ---
 
@@ -43,12 +45,16 @@ is the human-authored contract that generation must match.
 
 ### Auth
 
-- Guest sessions: `Authorization` not required; a `qp_session` httpOnly
-  signed cookie is issued by `POST /api/sessions` and required (as cookie)
-  on all subsequent calls.
-- Registered accounts (optional, feature-flagged): same cookie mechanism
-  post-login; `POST /api/auth/register`, `POST /api/auth/login`,
-  `POST /api/auth/logout` documented in §8.
+- Guest sessions: no credentials required. Sessions are addressed by an
+  unguessable UUID (`sessionId`) sent in request bodies — there is no
+  ambient session cookie.
+- Registered accounts (optional, feature-flagged via
+  `AUTH_ACCOUNTS_ENABLED`): `POST /api/auth/register`,
+  `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+  (see §8). Login/register set a signed httpOnly `qp_auth` cookie
+  (`AUTH_COOKIE_NAME`); when present, `POST /api/sessions` stamps the
+  session's `userId` with the account. When the flag is off the routes
+  are not registered and return 404.
 
 ### Rate limiting
 
@@ -77,6 +83,7 @@ Response `201`:
   "status": "success",
   "data": {
     "sessionId": "sess_01H...",
+    "userId": "user_01H...",
     "mode": null,
     "dialect": null,
     "createdAt": "2026-08-24T10:00:00Z",
@@ -85,6 +92,9 @@ Response `201`:
   }
 }
 ```
+
+`userId` is the owning account's ID when created with a valid `qp_auth`
+cookie, otherwise `null`.
 
 ### `GET /api/sessions/:id`
 
@@ -233,14 +243,27 @@ Response `200` — structured generation result (matches spec §7 contract):
       "identifierScope": "schema"
     },
     "schemaContext": "provided",
-    "inferredIdentifiers": []
+    "inferredIdentifiers": [],
+    "complexity": "medium",
+    "semanticValidation": { "passed": true, "issues": [] },
+    "executionEligible": true
   }
 }
 ```
 
 Schema-free results additionally carry `schemaContext: "none"`, a populated
-`inferredIdentifiers` array, `safety.identifierScope: "syntax_only"`, and
-warnings explaining that identifiers are inferred and unverified.
+`inferredIdentifiers` array, `safety.identifierScope: "syntax_only"`,
+`executionEligible: false`, and warnings explaining that identifiers are
+inferred and unverified.
+
+`complexity` is a deterministic estimate (`easy` | `medium` | `hard` |
+`expert`) derived from the detected plan structures (joins, grouping, windows,
+subqueries, set operations, case expressions, date ranges). `semanticValidation`
+reports whether the generated query covers every requirement extracted into the
+query plan; when it fails, `executionEligible` is `false` and the execute route
+rejects the stored query server-side. `confidence` is computed from measurable
+signals (schema availability, identifier uncertainty, validation outcome), not
+an arbitrary percentage.
 
 For MongoDB dialect, `queryLanguage: "mongodb_pipeline"` and `query` holds a
 JSON-stringified pipeline; UI must label it "MongoDB Aggregation Pipeline,"
@@ -317,11 +340,12 @@ Response `200`:
 Server re-validates the query independent of client claims before running
 it (see Threat Model T3).
 
-### `POST /api/query/explain`
+### `POST /api/query/explain` — (not implemented)
 
-Returns (or regenerates, in the selected output language) a natural-language
-explanation for an already-generated or user-edited query, without
-re-executing anything.
+Reserved for a future phase. Today the natural-language explanation is
+returned inline in the `generate` and `follow-up` responses
+(`explanation`/`assumptions` fields); there is no standalone explain
+endpoint.
 
 ### `POST /api/query/follow-up`
 
@@ -485,59 +509,89 @@ returning `code: CLOUD_AI_DISABLED` if none is configured.
 
 ## 6. Export
 
-### `GET /api/query/:executionId/export.csv`
+### `GET /api/query/:executionId/export.csv` — (not implemented)
 
-Streams CSV of the last execution's result set (server-side regeneration
-from the stored result rows for that execution, bounded by the same
-result-size cap as execution).
+Reserved for a future phase. The UI currently offers copy-to-clipboard for
+generated queries; there is no server-side CSV export endpoint.
 
 ---
 
 ## 7. Health / Readiness
 
-### `GET /api/health` — liveness, no dependencies checked, always fast.
+### `GET /health` — liveness, no dependencies checked, always fast.
 
-### `GET /api/ready` — checks Postgres connectivity and sql-engine reachability.
+### `GET /ready` — checks sql-engine reachability and, when
+
+`METADATA_STORE=postgres`, Postgres connectivity (reported as
+`database: "skipped_memory_store"` in memory mode). Returns 503 when any
+checked dependency fails.
 
 ---
 
 ## 8. Auth (optional, feature-flagged)
 
-### `POST /api/auth/register` — `{ email, password }`; Argon2id hash stored.
+Enabled by `AUTH_ACCOUNTS_ENABLED=true`. Endpoints are not registered
+(otherwise → 404) and auth/login/register are rate-limited per IP
+(`AUTH_RATE_LIMIT_PER_MINUTE`, default 10/min).
 
-### `POST /api/auth/login` — issues session cookie; rate-limited + lockout after N failures.
+### `POST /api/auth/register` — `{ email, password }`
 
-### `POST /api/auth/logout` — invalidates session token.
+`email` must be a valid address (≤254 chars, normalized to lowercase);
+`password` must be 8–128 chars. Passwords are hashed with scrypt
+(per-user salt, `scrypt$N$r$p$salt$hash` format) — hashes are never
+returned. Response `201` returns `{ userId, email, createdAt }` and sets
+the signed `qp_auth` cookie (httpOnly, SameSite=Lax, `Secure` in
+production, TTL = `SESSION_TTL_HOURS`). Duplicate email → 400.
+
+### `POST /api/auth/login` — `{ email, password }`
+
+Verifies credentials (timing-safe comparison) and sets the `qp_auth`
+cookie. Wrong password and unknown email return the same generic
+`401 UNAUTHORIZED` ("Invalid email or password.") to prevent account
+enumeration.
+
+### `POST /api/auth/logout`
+
+Clears the `qp_auth` cookie. Returns `{ loggedOut: true }`.
+
+### `GET /api/auth/me`
+
+Returns the authenticated user `{ userId, email, createdAt }`, or
+`401 UNAUTHORIZED` when the cookie is absent, forged, or the account no
+longer exists.
 
 ---
 
 ## 9. Error Codes (non-exhaustive, extended during implementation)
 
-| Code                    | Meaning                                                                              | HTTP    |
-| ----------------------- | ------------------------------------------------------------------------------------ | ------- |
-| `SCHEMA_NOT_FOUND`      | No schema associated with session/request                                            | 404     |
-| `EMPTY_QUESTION`        | NL question is empty/whitespace                                                      | 400     |
-| `UNSUPPORTED_DIALECT`   | Dialect not in supported/scaffolded list                                             | 400     |
-| `INVALID_FILE`          | Upload failed MIME/size/format checks                                                | 400     |
-| `CORRUPT_DATABASE`      | Uploaded SQLite file failed to open/parse                                            | 422     |
-| `UNKNOWN_IDENTIFIER`    | Generated/edited query references unauthorized table/column                          | 422     |
-| `LLM_INVALID_RESPONSE`  | Model output failed JSON parse + repair                                              | 502     |
-| `UNSAFE_QUERY`          | Query failed validator safety rules                                                  | 422     |
-| `EXECUTION_NOT_ALLOWED` | Execute called outside Private Execution Mode / without confirm                      | 403     |
-| `DB_CONNECTION_FAILED`  | Could not reach connected database                                                   | 502     |
-| `QUERY_TIMEOUT`         | Execution exceeded timeout                                                           | 504     |
-| `RESULT_TOO_LARGE`      | Result exceeded row/size cap (returned truncated, not an error, unless hard cap hit) | 200/413 |
-| `RATE_LIMITED`          | Rate limit exceeded                                                                  | 429     |
-| `PROVIDER_UNAVAILABLE`  | Configured LLM provider unreachable/misconfigured                                    | 502     |
-| `CLOUD_AI_DISABLED`     | Cloud AI disabled in privacy settings and no local provider configured               | 409     |
-| `HISTORY_DISABLED`      | History save/read attempted while setting is off                                     | 403     |
-| `SESSION_EXPIRED`       | Session token expired                                                                | 401     |
+| Code                    | Meaning                                                                              | HTTP |
+| ----------------------- | ------------------------------------------------------------------------------------ | ---- |
+| `SCHEMA_NOT_FOUND`      | No schema associated with session/request                                            | 404  |
+| `EMPTY_QUESTION`        | NL question is empty/whitespace                                                      | 400  |
+| `UNSUPPORTED_DIALECT`   | Dialect not in supported/scaffolded list                                             | 400  |
+| `INVALID_FILE`          | Upload failed MIME/size/format checks                                                | 400  |
+| `CORRUPT_DATABASE`      | Uploaded SQLite file failed to open/parse                                            | 422  |
+| `UNKNOWN_IDENTIFIER`    | Generated/edited query references unauthorized table/column                          | 422  |
+| `LLM_INVALID_RESPONSE`  | Model output failed JSON parse + repair                                              | 502  |
+| `UNSAFE_QUERY`          | Query failed validator safety rules                                                  | 422  |
+| `EXECUTION_NOT_ALLOWED` | Execute called outside Private Execution Mode / without confirm                      | 403  |
+| `DB_CONNECTION_FAILED`  | Could not reach connected database                                                   | 502  |
+| `QUERY_TIMEOUT`         | Execution exceeded timeout                                                           | 504  |
+| `RESULT_TOO_LARGE`      | Result exceeded row/size cap (returned truncated, not an error, unless hard cap hit) | 413  |
+| `RATE_LIMITED`          | Rate limit exceeded                                                                  | 429  |
+| `PROVIDER_UNAVAILABLE`  | Configured LLM provider unreachable/misconfigured                                    | 502  |
+| `CLOUD_AI_DISABLED`     | Cloud AI disabled in privacy settings and no local provider configured               | 409  |
+| `HISTORY_DISABLED`      | History save/read attempted while setting is off                                     | 403  |
+| `SESSION_EXPIRED`       | Session token expired                                                                | 401  |
+| `UNAUTHORIZED`          | Missing/invalid auth cookie or bad credentials                                       | 401  |
+| `VALIDATION_ERROR`      | Request body failed schema validation                                                | 400  |
+| `NOT_FOUND`             | Resource not found                                                                   | 404  |
+| `INTERNAL_ERROR`        | Unexpected server error (details never leaked)                                       | 500  |
 
 ---
 
 ## 10. OpenAPI
 
-Canonical spec generated at `docs/openapi.yaml` in Phase 3 from the Fastify
-route + Zod schema definitions (kept in `packages/shared/schemas`), served
-at `/api/docs` (Swagger UI) in non-production and available as static JSON
-in all environments for client generation.
+Not yet generated — the route handlers validate via Zod schemas in
+`packages/shared/schemas` but no OpenAPI document or Swagger UI is
+currently served. This section is reserved for a future phase.

@@ -16,16 +16,16 @@ export async function reapExpiredSessions(
   const store = app.store;
   const workspaceCapMs = app.config.WORKSPACE_TTL_HOURS * 3_600_000;
 
-  for (const session of store.listSessions()) {
+  for (const session of await store.listSessions()) {
     if (new Date(session.expiresAt).getTime() <= now) {
-      purgeSessionMetadata(app, session.sessionId);
+      await purgeSessionMetadata(app, session.sessionId);
       await app.workspace.deleteSessionWorkspace(session.sessionId);
       result.expiredSessions++;
     }
   }
 
   for (const dir of await app.workspace.listSessionDirs()) {
-    const session = store.getSession(dir.sessionId);
+    const session = await store.getSession(dir.sessionId);
     const ageMs = now - dir.mtimeMs;
 
     if (!session) {
@@ -38,10 +38,10 @@ export async function reapExpiredSessions(
 
     if (ageMs >= workspaceCapMs) {
       await app.workspace.deleteSessionWorkspace(dir.sessionId);
-      store.deleteSchemaForSession(dir.sessionId);
-      store.deletePendingSchemasForSession(dir.sessionId);
-      store.deleteSensitiveApprovalsForSession(dir.sessionId);
-      store.updateSession(dir.sessionId, {
+      await store.deleteSchemaForSession(dir.sessionId);
+      await store.deletePendingSchemasForSession(dir.sessionId);
+      await store.deleteSensitiveApprovalsForSession(dir.sessionId);
+      await store.updateSession(dir.sessionId, {
         schemaId: null,
         executionAllowed: false,
         workspaceDir: null
@@ -53,12 +53,12 @@ export async function reapExpiredSessions(
   return result;
 }
 
-export function purgeSessionMetadata(app: FastifyInstance, sessionId: string): void {
-  app.store.deleteGeneratedQueriesForSession(sessionId);
-  app.store.deleteSchemaForSession(sessionId);
-  app.store.deletePendingSchemasForSession(sessionId);
-  app.store.deleteSensitiveApprovalsForSession(sessionId);
-  app.store.deleteHistoryForSession(sessionId);
-  app.store.deleteSession(sessionId);
+export async function purgeSessionMetadata(app: FastifyInstance, sessionId: string): Promise<void> {
+  await app.store.deleteGeneratedQueriesForSession(sessionId);
+  await app.store.deleteSchemaForSession(sessionId);
+  await app.store.deletePendingSchemasForSession(sessionId);
+  await app.store.deleteSensitiveApprovalsForSession(sessionId);
+  await app.store.deleteHistoryForSession(sessionId);
+  await app.store.deleteSession(sessionId);
   void app.connections?.disconnect(sessionId).catch(() => undefined);
 }

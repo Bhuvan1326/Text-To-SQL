@@ -1,0 +1,2390 @@
+{
+  "generatedAt": "2026-12-10T17:44:49.484Z",
+  "goldSqliteVersion": "node:sqlite",
+  "cases": {
+    "hr-easy-01": {
+      "columns": ["count"],
+      "rows": [[8]]
+    },
+    "hr-easy-02": {
+      "columns": ["name", "hire_date"],
+      "rows": [
+        ["David Mehta", "2023-01-10"],
+        ["Henry Wu", "2023-09-18"],
+        ["Kate Smith", "2023-03-25"],
+        ["Paul Singh", "2023-06-30"],
+        ["Uma Verma", "2023-10-02"]
+      ]
+    },
+    "hr-easy-03": {
+      "columns": ["name", "salary"],
+      "rows": [
+        ["Carol D'Souza", 102000],
+        ["Grace Patel", 99000],
+        ["Alice Kumar", 95000],
+        ["Emma Rao", 91000],
+        ["Bob Singh", 88000]
+      ],
+      "ordered": true
+    },
+    "hr-easy-04": {
+      "columns": ["avg_salary"],
+      "rows": [[71833.33333333333]]
+    },
+    "hr-easy-05": {
+      "columns": ["count"],
+      "rows": [[24]]
+    },
+    "hr-med-01": {
+      "columns": ["department", "employee_count"],
+      "rows": [
+        ["Engineering", 8],
+        ["Finance", 3],
+        ["HR", 3],
+        ["Marketing", 4],
+        ["Sales", 6]
+      ]
+    },
+    "hr-med-02": {
+      "columns": ["department", "employee_count"],
+      "rows": [
+        ["Engineering", 8],
+        ["Marketing", 4],
+        ["Sales", 6]
+      ]
+    },
+    "hr-med-03": {
+      "columns": ["employee_name", "department"],
+      "rows": [
+        ["Alice Kumar", "Engineering"],
+        ["Bob Singh", "Engineering"],
+        ["Carol D'Souza", "Engineering"],
+        ["David Mehta", "Engineering"],
+        ["Emma Rao", "Engineering"],
+        ["Frank Liu", "Engineering"],
+        ["Grace Patel", "Engineering"],
+        ["Henry Wu", "Engineering"],
+        ["Ivy Chen", "Sales"],
+        ["Jack Brown", "Sales"],
+        ["Kate Smith", "Sales"],
+        ["Liam O'Neil", "Sales"],
+        ["Mia Garcia", "Sales"],
+        ["Noah Kim", "Sales"],
+        ["Olivia Brown", "Marketing"],
+        ["Paul Singh", "Marketing"],
+        ["Quinn Adams", "Marketing"],
+        ["Rachel Gupta", "Marketing"],
+        ["Sam Taylor", "HR"],
+        ["Tara Joshi", "HR"],
+        ["Uma Verma", "HR"],
+        ["Victor Hansen", "Finance"],
+        ["Wendy Clark", "Finance"],
+        ["Xavier Roy", "Finance"]
+      ]
+    },
+    "hr-med-04": {
+      "columns": ["city", "employee_count"],
+      "rows": [
+        ["Bangalore", 4],
+        ["Chennai", 3],
+        ["Delhi", 4],
+        ["Hyderabad", 4],
+        ["Mumbai", 4],
+        ["Pune", 5]
+      ]
+    },
+    "hr-med-05": {
+      "columns": ["name", "hire_date"],
+      "rows": [["Mia Garcia", "2024-01-15"]]
+    },
+    "hr-med-06": {
+      "columns": ["sum_salary"],
+      "rows": [[1807000]]
+    },
+    "hr-hard-01": {
+      "columns": ["employee_name", "rank"],
+      "rows": [
+        ["Carol D'Souza", 1],
+        ["Grace Patel", 2],
+        ["Alice Kumar", 3],
+        ["Emma Rao", 4],
+        ["Bob Singh", 5],
+        ["Frank Liu", 6],
+        ["David Mehta", 7],
+        ["Henry Wu", 8],
+        ["Liam O'Neil", 1],
+        ["Jack Brown", 2],
+        ["Noah Kim", 3],
+        ["Kate Smith", 4],
+        ["Ivy Chen", 5],
+        ["Mia Garcia", 6],
+        ["Rachel Gupta", 1],
+        ["Quinn Adams", 2],
+        ["Olivia Brown", 3],
+        ["Paul Singh", 4],
+        ["Tara Joshi", 1],
+        ["Uma Verma", 2],
+        ["Sam Taylor", 3],
+        ["Wendy Clark", 1],
+        ["Victor Hansen", 2],
+        ["Xavier Roy", 3]
+      ]
+    },
+    "hr-hard-02": {
+      "columns": ["name", "hire_date", "running_total"],
+      "rows": [
+        ["Victor Hansen", "2017-06-19", 81000],
+        ["Sam Taylor", "2018-09-17", 136000],
+        ["Wendy Clark", "2019-03-08", 221000],
+        ["Grace Patel", "2019-05-30", 320000],
+        ["Noah Kim", "2019-12-01", 393000],
+        ["Tara Joshi", "2020-02-28", 453000],
+        ["Liam O'Neil", "2020-07-12", 532000],
+        ["Carol D'Souza", "2020-11-20", 634000],
+        ["Alice Kumar", "2021-03-15", 729000],
+        ["Quinn Adams", "2021-04-11", 793000],
+        ["Emma Rao", "2021-08-05", 884000],
+        ["Jack Brown", "2021-10-08", 958000],
+        ["Xavier Roy", "2021-12-12", 1036000],
+        ["Frank Liu", "2022-02-14", 1120000],
+        ["Ivy Chen", "2022-04-22", 1188000],
+        ["Bob Singh", "2022-06-01", 1276000],
+        ["Olivia Brown", "2022-08-19", 1338000],
+        ["Rachel Gupta", "2022-11-05", 1407000],
+        ["David Mehta", "2023-01-10", 1483000],
+        ["Kate Smith", "2023-03-25", 1554000],
+        ["Paul Singh", "2023-06-30", 1612000],
+        ["Henry Wu", "2023-09-18", 1684000],
+        ["Uma Verma", "2023-10-02", 1741000],
+        ["Mia Garcia", "2024-01-15", 1807000]
+      ],
+      "ordered": true
+    },
+    "hr-hard-03": {
+      "columns": ["category", "employee_count"],
+      "rows": [
+        ["high", 4],
+        ["low", 9],
+        ["medium", 11]
+      ]
+    },
+    "hr-hard-04": {
+      "columns": ["name", "salary"],
+      "rows": [
+        ["Carol D'Souza", 102000],
+        ["Grace Patel", 99000],
+        ["Alice Kumar", 95000],
+        ["Emma Rao", 91000],
+        ["Bob Singh", 88000],
+        ["Wendy Clark", 85000],
+        ["Frank Liu", 84000],
+        ["Victor Hansen", 81000],
+        ["Liam O'Neil", 79000],
+        ["Xavier Roy", 78000],
+        ["David Mehta", 76000]
+      ]
+    },
+    "hr-expert-01": {
+      "columns": ["employee_name", "salary", "avg_salary"],
+      "rows": [
+        ["Alice Kumar", 95000, 88375],
+        ["Bob Singh", 88000, 88375],
+        ["Carol D'Souza", 102000, 88375],
+        ["David Mehta", 76000, 88375],
+        ["Emma Rao", 91000, 88375],
+        ["Frank Liu", 84000, 88375],
+        ["Grace Patel", 99000, 88375],
+        ["Henry Wu", 72000, 88375],
+        ["Ivy Chen", 68000, 71833.33333333333],
+        ["Jack Brown", 74000, 71833.33333333333],
+        ["Kate Smith", 71000, 71833.33333333333],
+        ["Liam O'Neil", 79000, 71833.33333333333],
+        ["Mia Garcia", 66000, 71833.33333333333],
+        ["Noah Kim", 73000, 71833.33333333333],
+        ["Olivia Brown", 62000, 63250],
+        ["Paul Singh", 58000, 63250],
+        ["Quinn Adams", 64000, 63250],
+        ["Rachel Gupta", 69000, 63250],
+        ["Sam Taylor", 55000, 57333.333333333336],
+        ["Tara Joshi", 60000, 57333.333333333336],
+        ["Uma Verma", 57000, 57333.333333333336],
+        ["Victor Hansen", 81000, 81333.33333333333],
+        ["Wendy Clark", 85000, 81333.33333333333],
+        ["Xavier Roy", 78000, 81333.33333333333]
+      ]
+    },
+    "ec-easy-01": {
+      "columns": ["count"],
+      "rows": [[21]]
+    },
+    "ec-easy-02": {
+      "columns": ["sum_total"],
+      "rows": [[4132.57]]
+    },
+    "ec-easy-03": {
+      "columns": ["customer", "sum_total"],
+      "rows": [
+        ["Omar Farouk", 427.48],
+        ["George Miller", 351.75],
+        ["Quentin Blake", 302.99],
+        ["Aarav Shah", 281.98],
+        ["Chen Wei", 271.73]
+      ],
+      "ordered": true
+    },
+    "ec-med-01": {
+      "columns": ["status", "order_count"],
+      "rows": [
+        ["cancelled", 6],
+        ["delivered", 21],
+        ["pending", 6],
+        ["shipped", 7]
+      ]
+    },
+    "ec-med-02": {
+      "columns": ["country", "sum_total"],
+      "rows": [
+        ["Australia", 302.99],
+        ["Brazil", 131],
+        ["Egypt", 427.48],
+        ["Germany", 102.49000000000001],
+        ["Ghana", 192.99],
+        ["India", 851.22],
+        ["Italy", 230.25],
+        ["Japan", 156.23],
+        ["Pakistan", 132.49],
+        ["Poland", 200.5],
+        ["Portugal", 134.99],
+        ["Russia", 166.48],
+        ["Singapore", 271.73],
+        ["Spain", 158.99],
+        ["UAE", 86.99],
+        ["UK", 234],
+        ["US", 351.75]
+      ]
+    },
+    "ec-med-03": {
+      "columns": ["name", "stock"],
+      "rows": [
+        ["Mechanical Keyboard", 45],
+        ["Noise-Cancel Headphones", 30]
+      ]
+    },
+    "ec-med-04": {
+      "columns": ["id", "total"],
+      "rows": [
+        [15, 213.74],
+        [16, 60.49],
+        [17, 132.5],
+        [18, 96],
+        [19, 42.5],
+        [20, 75.25],
+        [21, 170.49]
+      ]
+    },
+    "ec-med-05": {
+      "columns": ["name", "city", "country"],
+      "rows": [
+        ["Aarav Shah", "Mumbai", "India"],
+        ["Ethan Hunt", "Mumbai", "India"],
+        ["Priya Nair", "Bangalore", "India"],
+        ["Tara Singh", "Delhi", "India"]
+      ]
+    },
+    "ec-hard-01": {
+      "columns": ["customer", "sum_total", "order_count"],
+      "rows": [
+        ["Aarav Shah", 281.98, 2],
+        ["Bella Costa", 134.99, 2],
+        ["Chen Wei", 271.73, 2],
+        ["Diana Prince", 234, 2],
+        ["Ethan Hunt", 256, 2],
+        ["Fatima Noor", 86.99, 2],
+        ["George Miller", 351.75, 2],
+        ["Hana Sato", 156.23, 2],
+        ["Ivan Petrov", 166.48, 2],
+        ["Julia Rossi", 230.25, 2],
+        ["Kofi Mensah", 192.99, 2],
+        ["Lena Fischer", 102.49000000000001, 2],
+        ["Marco Diaz", 158.99, 2],
+        ["Nina Kowalski", 200.5, 2],
+        ["Omar Farouk", 427.48, 2],
+        ["Priya Nair", 105.49000000000001, 2],
+        ["Quentin Blake", 302.99, 2],
+        ["Rosa Silva", 131, 2],
+        ["Samir Ali", 132.49, 2],
+        ["Tara Singh", 207.75, 2]
+      ]
+    },
+    "ec-hard-02": {
+      "columns": ["status", "total", "rank"],
+      "rows": [
+        ["cancelled", 59.99, 1],
+        ["cancelled", 42.5, 2],
+        ["cancelled", 42.5, 3],
+        ["cancelled", 35, 4],
+        ["cancelled", 35, 5],
+        ["cancelled", 22.5, 6],
+        ["delivered", 221, 1],
+        ["delivered", 213.74, 2],
+        ["delivered", 199, 3],
+        ["delivered", 199, 4],
+        ["delivered", 170.49, 5],
+        ["delivered", 170.49, 6],
+        ["delivered", 156.99, 7],
+        ["delivered", 133.49, 8],
+        ["delivered", 132.5, 9],
+        ["delivered", 111.49, 10],
+        ["delivered", 104.5, 11],
+        ["delivered", 96, 12],
+        ["delivered", 89.99, 13],
+        ["delivered", 77.5, 14],
+        ["delivered", 76.49, 15],
+        ["delivered", 75.25, 16],
+        ["delivered", 64.49, 17],
+        ["delivered", 60.49, 18],
+        ["delivered", 60.49, 19],
+        ["delivered", 45, 20],
+        ["delivered", 41.49, 21],
+        ["pending", 213.74, 1],
+        ["pending", 132.5, 2],
+        ["pending", 114.74, 3],
+        ["pending", 96, 4],
+        ["pending", 89.99, 5],
+        ["pending", 89.99, 6],
+        ["shipped", 152.75, 1],
+        ["shipped", 152.75, 2],
+        ["shipped", 132.5, 3],
+        ["shipped", 114.74, 4],
+        ["shipped", 45, 5],
+        ["shipped", 35, 6],
+        ["shipped", 25.5, 7]
+      ]
+    },
+    "ec-hard-03": {
+      "columns": ["category", "order_count"],
+      "rows": [
+        ["completed", 21],
+        ["failed", 6],
+        ["in-progress", 13]
+      ]
+    },
+    "ec-expert-01": {
+      "columns": ["name"],
+      "rows": [["Fatima Noor"]]
+    },
+    "ec-expert-02": {
+      "columns": ["order_date", "total", "running_total"],
+      "rows": [
+        ["2024-01-05", 111.49, 111.49],
+        ["2024-01-08", 45, 156.49],
+        ["2024-01-12", 114.74, 271.23],
+        ["2024-01-15", 199, 470.23],
+        ["2024-01-19", 35, 505.23],
+        ["2024-01-22", 64.49, 569.72],
+        ["2024-01-26", 152.75, 722.47],
+        ["2024-02-02", 41.49, 763.96],
+        ["2024-02-06", 89.99, 853.9499999999999],
+        ["2024-02-09", 77.5, 931.4499999999999],
+        ["2024-02-13", 132.5, 1063.95],
+        ["2024-02-17", 59.99, 1123.94],
+        ["2024-02-21", 25.5, 1149.44],
+        ["2024-02-25", 104.5, 1253.94],
+        ["2024-03-01", 213.74, 1467.68],
+        ["2024-03-05", 60.49, 1528.17],
+        ["2024-03-09", 132.5, 1660.67],
+        ["2024-03-13", 96, 1756.67],
+        ["2024-03-17", 42.5, 1799.17],
+        ["2024-03-21", 75.25, 1874.42],
+        ["2024-03-25", 170.49, 2044.91],
+        ["2024-04-02", 89.99, 2134.9],
+        ["2024-04-06", 156.99, 2291.89],
+        ["2024-04-10", 35, 2326.89],
+        ["2024-04-14", 221, 2547.89],
+        ["2024-04-18", 22.5, 2570.39],
+        ["2024-04-22", 199, 2769.39],
+        ["2024-04-26", 114.74, 2884.13],
+        ["2024-05-03", 76.49, 2960.62],
+        ["2024-05-07", 152.75, 3113.37],
+        ["2024-05-11", 60.49, 3173.86],
+        ["2024-05-15", 42.5, 3216.36],
+        ["2024-05-19", 133.49, 3349.85],
+        ["2024-05-23", 96, 3445.85],
+        ["2024-05-27", 213.74, 3659.59],
+        ["2024-06-03", 45, 3704.59],
+        ["2024-06-07", 170.49, 3875.08],
+        ["2024-06-11", 35, 3910.08],
+        ["2024-06-15", 89.99, 4000.07],
+        ["2024-06-19", 132.5, 4132.57]
+      ],
+      "ordered": true
+    },
+    "hr-amb-06": {
+      "columns": ["count"],
+      "rows": [[8]]
+    },
+    "hr-amb-07": {
+      "columns": ["department", "sum_salary"],
+      "rows": [["Engineering", 707000]]
+    },
+    "ec-amb-02": {
+      "columns": ["sum_total"],
+      "rows": [[null]]
+    },
+    "ec-amb-05": {
+      "columns": ["total"],
+      "rows": [[213.74], [221], [213.74]]
+    },
+    "ec-amb-06": {
+      "columns": ["total"],
+      "rows": [[213.74], [221], [213.74]]
+    },
+    "uni-easy-01": {
+      "columns": ["count"],
+      "rows": [[36]]
+    },
+    "uni-easy-02": {
+      "columns": ["name", "gpa"],
+      "rows": [
+        ["Aarav Menon", 3.82],
+        ["Bella Fontaine", 3.45],
+        ["李明", 3.91],
+        ["Diya Krishnan", 3.28],
+        ["Elias Berg", 3.67],
+        ["Fatou Diallo", 3.54],
+        ["Zoë Müller", 3.73],
+        ["Gabriel Santos", null],
+        ["Łukasz Nowak", 3.39],
+        ["Hana Kobayashi", 3.88],
+        ["Idris Rahman", 3.12],
+        ["José García", 3.59],
+        ["Kavya Iyer", 3.95],
+        ["Liam O'Brien", 3.21],
+        ["Maya Petrova", null],
+        ["Nikhil Verma", 3.77],
+        ["Omar Al-Farsi", 2.98],
+        ["Priya Nambiar", 3.64],
+        ["Quinn Sullivan", 3.33],
+        ["Rosa Jiménez", 3.48],
+        ["Sam Okafor", 3.71],
+        ["Tara Lindqvist", null],
+        ["Umar Sheikh", 3.05],
+        ["Valentina Rossi", 3.86],
+        ["Wei Chen", 3.52],
+        ["Ximena Torres", 3.19],
+        ["Yusuf Demir", 3.44],
+        ["Zara Ahmed", 3.9],
+        ["Anders Larsen", null],
+        ["美玲", 3.76],
+        ["Elena Popescu", 3.37],
+        ["Finn O'Sullivan", 3.58],
+        ["Gita Sharma", 3.83],
+        ["Hugo Bernard", 3.26],
+        ["Ingrid Johansson", 3.69],
+        ["Jamal Carter", null]
+      ]
+    },
+    "uni-easy-03": {
+      "columns": ["count"],
+      "rows": [[10]]
+    },
+    "uni-easy-04": {
+      "columns": ["avg_gpa"],
+      "rows": [[3.545161290322581]]
+    },
+    "uni-easy-05": {
+      "columns": ["name", "gpa"],
+      "rows": [
+        ["Kavya Iyer", 3.95],
+        ["李明", 3.91],
+        ["Zara Ahmed", 3.9],
+        ["Hana Kobayashi", 3.88],
+        ["Valentina Rossi", 3.86]
+      ],
+      "ordered": true
+    },
+    "uni-easy-06": {
+      "columns": ["count"],
+      "rows": [[81]]
+    },
+    "uni-easy-07": {
+      "columns": ["name", "department"],
+      "rows": [
+        ["Intro to Programming", "Computer Science"],
+        ["Database Systems", "Computer Science"],
+        ["Algorithms", "Computer Science"],
+        ["Linear Algebra", "Mathematics"],
+        ["Calculus II", "Mathematics"],
+        ["World History", "Humanities"],
+        ["Modern Physics", "Sciences"],
+        ["Organic Chemistry", "Sciences"],
+        ["Marketing Basics", "Business"],
+        ["Financial Accounting", "Business"]
+      ]
+    },
+    "uni-easy-08": {
+      "columns": ["max_gpa"],
+      "rows": [[3.95]]
+    },
+    "uni-easy-09": {
+      "columns": ["min_credits"],
+      "rows": [[3]]
+    },
+    "uni-easy-10": {
+      "columns": ["count"],
+      "rows": [[6]]
+    },
+    "uni-easy-11": {
+      "columns": ["country"],
+      "rows": [
+        ["India"],
+        ["France"],
+        ["China"],
+        ["Norway"],
+        ["Senegal"],
+        ["Germany"],
+        ["Brazil"],
+        ["Poland"],
+        ["Japan"],
+        ["UAE"],
+        ["Spain"],
+        ["Ireland"],
+        ["Bulgaria"],
+        ["Oman"],
+        ["US"],
+        ["Mexico"],
+        ["Nigeria"],
+        ["Sweden"],
+        ["Pakistan"],
+        ["Italy"],
+        ["Singapore"],
+        ["Peru"],
+        ["Turkey"],
+        ["Egypt"],
+        ["Denmark"],
+        ["Taiwan"],
+        ["Romania"]
+      ]
+    },
+    "uni-easy-12": {
+      "columns": ["name", "department"],
+      "rows": [
+        ["Intro to Programming", "Computer Science"],
+        ["Database Systems", "Computer Science"],
+        ["Algorithms", "Computer Science"]
+      ]
+    },
+    "uni-easy-13": {
+      "columns": ["count"],
+      "rows": [[18]]
+    },
+    "uni-easy-14": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [7, "Zoë Müller", "zoe.mueller@example.com", "Berlin", "Germany", "2020-10-05", 3.73]
+      ]
+    },
+    "uni-med-01": {
+      "columns": ["course", "count"],
+      "rows": [
+        ["Modern Physics", 9],
+        ["Database Systems", 9],
+        ["Algorithms", 9],
+        ["World History", 8],
+        ["Intro to Programming", 8],
+        ["Financial Accounting", 8],
+        ["Calculus II", 8],
+        ["Organic Chemistry", 7],
+        ["Marketing Basics", 7],
+        ["Linear Algebra", 7]
+      ]
+    },
+    "uni-med-02": {
+      "columns": ["semester", "count"],
+      "rows": [
+        ["Spring 2024", 28],
+        ["Fall 2023", 27],
+        ["Fall 2024", 26]
+      ]
+    },
+    "uni-med-03": {
+      "columns": ["country", "avg_gpa"],
+      "rows": [
+        ["China", 3.91],
+        ["Egypt", 3.9],
+        ["Japan", 3.88],
+        ["Italy", 3.86],
+        ["Taiwan", 3.76],
+        ["Germany", 3.73],
+        ["India", 3.715],
+        ["Nigeria", 3.71],
+        ["Norway", 3.6799999999999997],
+        ["Spain", 3.59],
+        ["Senegal", 3.54],
+        ["Singapore", 3.52],
+        ["Mexico", 3.48],
+        ["Turkey", 3.44],
+        ["Ireland", 3.395],
+        ["Poland", 3.39],
+        ["Romania", 3.37],
+        ["France", 3.355],
+        ["US", 3.33],
+        ["Peru", 3.19],
+        ["UAE", 3.12],
+        ["Pakistan", 3.05],
+        ["Oman", 2.98],
+        ["Sweden", null],
+        ["Denmark", null],
+        ["Bulgaria", null],
+        ["Brazil", null]
+      ]
+    },
+    "uni-med-04": {
+      "columns": [],
+      "rows": []
+    },
+    "uni-med-05": {
+      "columns": ["student", "count"],
+      "rows": [
+        ["Umar Sheikh", 5],
+        ["Tara Lindqvist", 5],
+        ["Ingrid Johansson", 5],
+        ["Idris Rahman", 5],
+        ["Hugo Bernard", 5],
+        ["Hana Kobayashi", 5],
+        ["Zara Ahmed", 4],
+        ["Priya Nambiar", 4],
+        ["José García", 4],
+        ["Fatou Diallo", 4],
+        ["美玲", 3],
+        ["Valentina Rossi", 3],
+        ["Omar Al-Farsi", 3],
+        ["Gita Sharma", 3],
+        ["Elias Berg", 3],
+        ["Anders Larsen", 3],
+        ["Zoë Müller", 2],
+        ["Quinn Sullivan", 2],
+        ["Nikhil Verma", 2],
+        ["Kavya Iyer", 2],
+        ["Elena Popescu", 2],
+        ["Aarav Menon", 2],
+        ["Sam Okafor", 1],
+        ["Jamal Carter", 1],
+        ["Gabriel Santos", 1],
+        ["Diya Krishnan", 1]
+      ]
+    },
+    "uni-med-06": {
+      "columns": ["semester", "grade", "student", "course"],
+      "rows": [
+        ["Fall 2024", "C", "Diya Krishnan", "Intro to Programming"],
+        ["Fall 2023", "D", "Nikhil Verma", "Intro to Programming"],
+        ["Spring 2024", "F", "Zara Ahmed", "Intro to Programming"],
+        ["Fall 2024", "A", "Elias Berg", "Intro to Programming"],
+        ["Fall 2023", "B", "Omar Al-Farsi", "Intro to Programming"],
+        ["Spring 2024", "C", "Anders Larsen", "Intro to Programming"],
+        ["Fall 2024", "D", "Fatou Diallo", "Intro to Programming"],
+        ["Spring 2024", null, "Sam Okafor", "Database Systems"],
+        ["Fall 2024", "B", "Gita Sharma", "Database Systems"],
+        ["Fall 2023", "C", "Hana Kobayashi", "Database Systems"],
+        ["Spring 2024", "D", "Tara Lindqvist", "Database Systems"],
+        ["Fall 2024", "F", "Hugo Bernard", "Database Systems"],
+        ["Fall 2023", "A", "Idris Rahman", "Database Systems"],
+        ["Spring 2024", "B", "Umar Sheikh", "Database Systems"],
+        ["Fall 2024", "C", "Ingrid Johansson", "Database Systems"],
+        ["Spring 2024", "F", "Hana Kobayashi", "Algorithms"],
+        ["Fall 2024", null, "Tara Lindqvist", "Algorithms"],
+        ["Fall 2023", "B", "Hugo Bernard", "Algorithms"],
+        ["Spring 2024", "C", "Idris Rahman", "Algorithms"],
+        ["Fall 2024", "D", "Umar Sheikh", "Algorithms"],
+        ["Fall 2023", "F", "Ingrid Johansson", "Algorithms"],
+        ["Spring 2024", "A", "José García", "Algorithms"],
+        ["Fall 2024", "B", "Valentina Rossi", "Algorithms"],
+        ["Fall 2023", "C", "Aarav Menon", "Algorithms"],
+        ["Fall 2024", "F", "Fatou Diallo", "Linear Algebra"],
+        ["Fall 2023", null, "Priya Nambiar", "Linear Algebra"],
+        ["Spring 2024", "B", "美玲", "Linear Algebra"],
+        ["Fall 2024", "C", "Zoë Müller", "Linear Algebra"],
+        ["Fall 2023", "D", "Quinn Sullivan", "Linear Algebra"],
+        ["Spring 2024", "F", "Elena Popescu", "Linear Algebra"],
+        ["Fall 2023", "B", "Nikhil Verma", "Calculus II"],
+        ["Spring 2024", "C", "Zara Ahmed", "Calculus II"],
+        ["Fall 2024", "D", "Elias Berg", "Calculus II"],
+        ["Fall 2023", "F", "Omar Al-Farsi", "Calculus II"],
+        ["Spring 2024", null, "Anders Larsen", "Calculus II"],
+        ["Fall 2024", "B", "Fatou Diallo", "Calculus II"],
+        ["Fall 2023", "C", "Priya Nambiar", "Calculus II"],
+        ["Fall 2024", "F", "Gita Sharma", "World History"],
+        ["Fall 2023", "A", "Hana Kobayashi", "World History"],
+        ["Spring 2024", "B", "Tara Lindqvist", "World History"],
+        ["Fall 2024", "C", "Hugo Bernard", "World History"],
+        ["Fall 2023", "D", "Idris Rahman", "World History"],
+        ["Spring 2024", "F", "Umar Sheikh", "World History"],
+        ["Fall 2024", null, "Ingrid Johansson", "World History"],
+        ["Fall 2023", "B", "José García", "World History"],
+        ["Fall 2024", "D", "Tara Lindqvist", "Modern Physics"],
+        ["Fall 2023", "F", "Hugo Bernard", "Modern Physics"],
+        ["Spring 2024", "A", "Idris Rahman", "Modern Physics"],
+        ["Fall 2024", "B", "Umar Sheikh", "Modern Physics"],
+        ["Fall 2023", "C", "Ingrid Johansson", "Modern Physics"],
+        ["Spring 2024", "D", "José García", "Modern Physics"],
+        ["Fall 2024", "F", "Valentina Rossi", "Modern Physics"],
+        ["Fall 2023", null, "Aarav Menon", "Modern Physics"],
+        ["Spring 2024", "B", "Kavya Iyer", "Modern Physics"],
+        ["Fall 2023", "D", "Priya Nambiar", "Organic Chemistry"],
+        ["Spring 2024", "F", "美玲", "Organic Chemistry"],
+        ["Fall 2024", "A", "Zoë Müller", "Organic Chemistry"],
+        ["Fall 2023", "B", "Quinn Sullivan", "Organic Chemistry"],
+        ["Spring 2024", "C", "Elena Popescu", "Organic Chemistry"],
+        ["Fall 2024", "D", "Gabriel Santos", "Organic Chemistry"],
+        ["Spring 2024", null, "Zara Ahmed", "Marketing Basics"],
+        ["Fall 2024", "B", "Elias Berg", "Marketing Basics"],
+        ["Fall 2023", "C", "Omar Al-Farsi", "Marketing Basics"],
+        ["Spring 2024", "D", "Anders Larsen", "Marketing Basics"],
+        ["Fall 2024", "F", "Fatou Diallo", "Marketing Basics"],
+        ["Fall 2023", "A", "Priya Nambiar", "Marketing Basics"],
+        ["Spring 2024", "B", "美玲", "Marketing Basics"],
+        ["Fall 2023", "D", "Hana Kobayashi", "Financial Accounting"],
+        ["Spring 2024", "F", "Tara Lindqvist", "Financial Accounting"],
+        ["Fall 2024", null, "Hugo Bernard", "Financial Accounting"],
+        ["Fall 2023", "B", "Idris Rahman", "Financial Accounting"],
+        ["Spring 2024", "C", "Umar Sheikh", "Financial Accounting"],
+        ["Fall 2024", "D", "Ingrid Johansson", "Financial Accounting"],
+        ["Fall 2023", "F", "José García", "Financial Accounting"],
+        ["Spring 2024", "A", "Valentina Rossi", "Financial Accounting"],
+        ["Spring 2024", "A", "Kavya Iyer", "Database Systems"],
+        ["Fall 2023", "B", "Gita Sharma", "Calculus II"],
+        ["Spring 2024", null, "Jamal Carter", "Intro to Programming"],
+        ["Fall 2024", "A", "Zara Ahmed", "Organic Chemistry"]
+      ]
+    },
+    "uni-med-07": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [1, "Aarav Menon", "aarav.menon@example.com", "Pune", "India", "2021-08-15", 3.82],
+        [2, "Bella Fontaine", "bella.fontaine@example.com", "Lyon", "France", "2021-09-01", 3.45],
+        [3, "李明", "weili@example.com", "Shanghai", "China", "2020-07-20", 3.91],
+        [4, "Diya Krishnan", "diya.k@example.com", "Chennai", "India", "2022-01-10", 3.28],
+        [5, "Elias Berg", null, "Oslo", "Norway", "2019-08-25", 3.67],
+        [6, "Fatou Diallo", "fatou.d@example.com", "Dakar", "Senegal", "2022-08-30", 3.54],
+        [7, "Zoë Müller", "zoe.mueller@example.com", "Berlin", "Germany", "2020-10-05", 3.73],
+        [9, "Łukasz Nowak", "lukasz.n@example.com", "Warsaw", "Poland", "2021-03-01", 3.39],
+        [10, "Hana Kobayashi", "hana.k@example.com", "Tokyo", "Japan", "2022-04-18", 3.88],
+        [11, "Idris Rahman", null, "Dubai", "UAE", "2023-09-10", 3.12],
+        [12, "José García", "jose.garcia@example.com", "Madrid", "Spain", "2020-11-22", 3.59],
+        [13, "Kavya Iyer", "kavya.iyer@example.com", "Bangalore", "India", "2024-02-29", 3.95],
+        [14, "Liam O'Brien", "liam.obrien@example.com", "Dublin", "Ireland", "2021-06-14", 3.21],
+        [16, "Nikhil Verma", "nikhil.v@example.com", "Delhi", "India", "2019-12-01", 3.77],
+        [18, "Priya Nambiar", "priya.n@example.com", "Kochi", "India", "2021-05-19", 3.64],
+        [19, "Quinn Sullivan", "quinn.s@example.com", "Boston", "US", "2020-08-08", 3.33],
+        [20, "Rosa Jiménez", "rosa.j@example.com", "Mexico City", "Mexico", "2022-06-27", 3.48],
+        [21, "Sam Okafor", "sam.okafor@example.com", "Lagos", "Nigeria", "2023-04-12", 3.71],
+        [23, "Umar Sheikh", null, "Karachi", "Pakistan", "2021-11-30", 3.05],
+        [24, "Valentina Rossi", "valentina.r@example.com", "Rome", "Italy", "2020-09-14", 3.86],
+        [25, "Wei Chen", "wei.chen@example.com", "Singapore", "Singapore", "2022-02-21", 3.52],
+        [26, "Ximena Torres", "ximena.t@example.com", "Lima", "Peru", "2023-07-08", 3.19],
+        [27, "Yusuf Demir", "yusuf.d@example.com", "Istanbul", "Turkey", "2021-04-05", 3.44],
+        [28, "Zara Ahmed", "zara.ahmed@example.com", "Cairo", "Egypt", "2024-01-17", 3.9],
+        [30, "美玲", "mei.chen@example.com", "Taipei", "Taiwan", "2020-03-11", 3.76],
+        [31, "Elena Popescu", "elena.p@example.com", "Bucharest", "Romania", "2023-10-23", 3.37],
+        [32, "Finn O'Sullivan", "finn.os@example.com", "Galway", "Ireland", "2021-08-30", 3.58],
+        [33, "Gita Sharma", "gita.sharma@example.com", "Jaipur", "India", "2019-12-31", 3.83],
+        [34, "Hugo Bernard", "hugo.b@example.com", "Paris", "France", "2022-09-19", 3.26],
+        [35, "Ingrid Johansson", null, "Oslo", "Norway", "2023-05-02", 3.69]
+      ]
+    },
+    "uni-med-08": {
+      "columns": ["name"],
+      "rows": [["Linear Algebra"]]
+    },
+    "uni-med-09": {
+      "columns": ["count"],
+      "rows": [[17]]
+    },
+    "uni-med-10": {
+      "columns": ["sum_credits"],
+      "rows": [[35]]
+    },
+    "uni-med-11": {
+      "columns": ["avg_credits"],
+      "rows": [[3.5]]
+    },
+    "uni-med-12": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [[10, "Hana Kobayashi", "hana.k@example.com", "Tokyo", "Japan", "2022-04-18", 3.88]]
+    },
+    "uni-hard-01": {
+      "columns": ["name", "country", "gpa", "rank"],
+      "rows": [
+        ["Gabriel Santos", "Brazil", null, 1],
+        ["Maya Petrova", "Bulgaria", null, 1],
+        ["李明", "China", 3.91, 1],
+        ["Anders Larsen", "Denmark", null, 1],
+        ["Zara Ahmed", "Egypt", 3.9, 1],
+        ["Bella Fontaine", "France", 3.45, 1],
+        ["Hugo Bernard", "France", 3.26, 2],
+        ["Zoë Müller", "Germany", 3.73, 1],
+        ["Kavya Iyer", "India", 3.95, 1],
+        ["Gita Sharma", "India", 3.83, 2],
+        ["Aarav Menon", "India", 3.82, 3],
+        ["Nikhil Verma", "India", 3.77, 4],
+        ["Priya Nambiar", "India", 3.64, 5],
+        ["Diya Krishnan", "India", 3.28, 6],
+        ["Finn O'Sullivan", "Ireland", 3.58, 1],
+        ["Liam O'Brien", "Ireland", 3.21, 2],
+        ["Valentina Rossi", "Italy", 3.86, 1],
+        ["Hana Kobayashi", "Japan", 3.88, 1],
+        ["Rosa Jiménez", "Mexico", 3.48, 1],
+        ["Sam Okafor", "Nigeria", 3.71, 1],
+        ["Ingrid Johansson", "Norway", 3.69, 1],
+        ["Elias Berg", "Norway", 3.67, 2],
+        ["Omar Al-Farsi", "Oman", 2.98, 1],
+        ["Umar Sheikh", "Pakistan", 3.05, 1],
+        ["Ximena Torres", "Peru", 3.19, 1],
+        ["Łukasz Nowak", "Poland", 3.39, 1],
+        ["Elena Popescu", "Romania", 3.37, 1],
+        ["Fatou Diallo", "Senegal", 3.54, 1],
+        ["Wei Chen", "Singapore", 3.52, 1],
+        ["José García", "Spain", 3.59, 1],
+        ["Tara Lindqvist", "Sweden", null, 1],
+        ["美玲", "Taiwan", 3.76, 1],
+        ["Yusuf Demir", "Turkey", 3.44, 1],
+        ["Idris Rahman", "UAE", 3.12, 1],
+        ["Quinn Sullivan", "US", 3.33, 1],
+        ["Jamal Carter", "US", null, 2]
+      ]
+    },
+    "uni-hard-02": {
+      "columns": ["grade", "student", "lag_value"],
+      "rows": [
+        ["C", "Aarav Menon", null],
+        [null, "Aarav Menon", "C"],
+        ["C", "Diya Krishnan", null],
+        ["A", "Elias Berg", null],
+        ["D", "Elias Berg", "A"],
+        ["B", "Elias Berg", "D"],
+        ["B", "Fatou Diallo", null],
+        ["D", "Fatou Diallo", "B"],
+        ["F", "Fatou Diallo", "D"],
+        ["F", "Fatou Diallo", "F"],
+        ["C", "Zoë Müller", null],
+        ["A", "Zoë Müller", "C"],
+        ["D", "Gabriel Santos", null],
+        ["D", "Hana Kobayashi", null],
+        ["F", "Hana Kobayashi", "D"],
+        ["B", "Hana Kobayashi", "F"],
+        ["C", "Hana Kobayashi", "B"],
+        ["A", "Hana Kobayashi", "C"],
+        ["A", "Idris Rahman", null],
+        ["D", "Idris Rahman", "A"],
+        ["C", "Idris Rahman", "D"],
+        ["B", "Idris Rahman", "C"],
+        ["A", "Idris Rahman", "B"],
+        ["B", "José García", null],
+        ["A", "José García", "B"],
+        ["F", "José García", "A"],
+        ["D", "José García", "F"],
+        ["B", "Kavya Iyer", null],
+        ["A", "Kavya Iyer", "B"],
+        ["B", "Nikhil Verma", null],
+        ["D", "Nikhil Verma", "B"],
+        ["C", "Omar Al-Farsi", null],
+        ["B", "Omar Al-Farsi", "C"],
+        ["F", "Omar Al-Farsi", "B"],
+        [null, "Priya Nambiar", null],
+        ["A", "Priya Nambiar", null],
+        ["D", "Priya Nambiar", "A"],
+        ["C", "Priya Nambiar", "D"],
+        ["D", "Quinn Sullivan", null],
+        ["B", "Quinn Sullivan", "D"],
+        [null, "Sam Okafor", null],
+        ["B", "Tara Lindqvist", null],
+        [null, "Tara Lindqvist", "B"],
+        ["F", "Tara Lindqvist", null],
+        ["D", "Tara Lindqvist", "F"],
+        ["D", "Tara Lindqvist", "D"],
+        ["D", "Umar Sheikh", null],
+        ["C", "Umar Sheikh", "D"],
+        ["B", "Umar Sheikh", "C"],
+        ["B", "Umar Sheikh", "B"],
+        ["F", "Umar Sheikh", "B"],
+        ["F", "Valentina Rossi", null],
+        ["A", "Valentina Rossi", "F"],
+        ["B", "Valentina Rossi", "A"],
+        ["C", "Zara Ahmed", null],
+        [null, "Zara Ahmed", "C"],
+        ["F", "Zara Ahmed", null],
+        ["A", "Zara Ahmed", "F"],
+        ["D", "Anders Larsen", null],
+        [null, "Anders Larsen", "D"],
+        ["C", "Anders Larsen", null],
+        ["F", "美玲", null],
+        ["B", "美玲", "F"],
+        ["B", "美玲", "B"],
+        ["C", "Elena Popescu", null],
+        ["F", "Elena Popescu", "C"],
+        ["B", "Gita Sharma", null],
+        ["F", "Gita Sharma", "B"],
+        ["B", "Gita Sharma", "F"],
+        ["F", "Hugo Bernard", null],
+        [null, "Hugo Bernard", "F"],
+        ["F", "Hugo Bernard", null],
+        ["C", "Hugo Bernard", "F"],
+        ["B", "Hugo Bernard", "C"],
+        [null, "Ingrid Johansson", null],
+        ["F", "Ingrid Johansson", null],
+        ["D", "Ingrid Johansson", "F"],
+        ["C", "Ingrid Johansson", "D"],
+        ["C", "Ingrid Johansson", "C"],
+        [null, "Jamal Carter", null]
+      ]
+    },
+    "uni-hard-03": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [1, "Aarav Menon", "aarav.menon@example.com", "Pune", "India", "2021-08-15", 3.82],
+        [3, "李明", "weili@example.com", "Shanghai", "China", "2020-07-20", 3.91],
+        [5, "Elias Berg", null, "Oslo", "Norway", "2019-08-25", 3.67],
+        [7, "Zoë Müller", "zoe.mueller@example.com", "Berlin", "Germany", "2020-10-05", 3.73],
+        [10, "Hana Kobayashi", "hana.k@example.com", "Tokyo", "Japan", "2022-04-18", 3.88],
+        [12, "José García", "jose.garcia@example.com", "Madrid", "Spain", "2020-11-22", 3.59],
+        [13, "Kavya Iyer", "kavya.iyer@example.com", "Bangalore", "India", "2024-02-29", 3.95],
+        [16, "Nikhil Verma", "nikhil.v@example.com", "Delhi", "India", "2019-12-01", 3.77],
+        [18, "Priya Nambiar", "priya.n@example.com", "Kochi", "India", "2021-05-19", 3.64],
+        [21, "Sam Okafor", "sam.okafor@example.com", "Lagos", "Nigeria", "2023-04-12", 3.71],
+        [24, "Valentina Rossi", "valentina.r@example.com", "Rome", "Italy", "2020-09-14", 3.86],
+        [28, "Zara Ahmed", "zara.ahmed@example.com", "Cairo", "Egypt", "2024-01-17", 3.9],
+        [30, "美玲", "mei.chen@example.com", "Taipei", "Taiwan", "2020-03-11", 3.76],
+        [32, "Finn O'Sullivan", "finn.os@example.com", "Galway", "Ireland", "2021-08-30", 3.58],
+        [33, "Gita Sharma", "gita.sharma@example.com", "Jaipur", "India", "2019-12-31", 3.83],
+        [35, "Ingrid Johansson", null, "Oslo", "Norway", "2023-05-02", 3.69]
+      ]
+    },
+    "uni-hard-04": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [1, "Aarav Menon", "aarav.menon@example.com", "Pune", "India", "2021-08-15", 3.82],
+        [4, "Diya Krishnan", "diya.k@example.com", "Chennai", "India", "2022-01-10", 3.28],
+        [5, "Elias Berg", null, "Oslo", "Norway", "2019-08-25", 3.67],
+        [6, "Fatou Diallo", "fatou.d@example.com", "Dakar", "Senegal", "2022-08-30", 3.54],
+        [7, "Zoë Müller", "zoe.mueller@example.com", "Berlin", "Germany", "2020-10-05", 3.73],
+        [8, "Gabriel Santos", "gabriel.s@example.com", "São Paulo", "Brazil", "2023-02-15", null],
+        [10, "Hana Kobayashi", "hana.k@example.com", "Tokyo", "Japan", "2022-04-18", 3.88],
+        [11, "Idris Rahman", null, "Dubai", "UAE", "2023-09-10", 3.12],
+        [12, "José García", "jose.garcia@example.com", "Madrid", "Spain", "2020-11-22", 3.59],
+        [13, "Kavya Iyer", "kavya.iyer@example.com", "Bangalore", "India", "2024-02-29", 3.95],
+        [16, "Nikhil Verma", "nikhil.v@example.com", "Delhi", "India", "2019-12-01", 3.77],
+        [17, "Omar Al-Farsi", null, "Muscat", "Oman", "2023-01-25", 2.98],
+        [18, "Priya Nambiar", "priya.n@example.com", "Kochi", "India", "2021-05-19", 3.64],
+        [19, "Quinn Sullivan", "quinn.s@example.com", "Boston", "US", "2020-08-08", 3.33],
+        [21, "Sam Okafor", "sam.okafor@example.com", "Lagos", "Nigeria", "2023-04-12", 3.71],
+        [22, "Tara Lindqvist", "tara.l@example.com", "Stockholm", "Sweden", "2024-02-28", null],
+        [23, "Umar Sheikh", null, "Karachi", "Pakistan", "2021-11-30", 3.05],
+        [24, "Valentina Rossi", "valentina.r@example.com", "Rome", "Italy", "2020-09-14", 3.86],
+        [28, "Zara Ahmed", "zara.ahmed@example.com", "Cairo", "Egypt", "2024-01-17", 3.9],
+        [29, "Anders Larsen", null, "Copenhagen", "Denmark", "2022-12-05", null],
+        [30, "美玲", "mei.chen@example.com", "Taipei", "Taiwan", "2020-03-11", 3.76],
+        [31, "Elena Popescu", "elena.p@example.com", "Bucharest", "Romania", "2023-10-23", 3.37],
+        [33, "Gita Sharma", "gita.sharma@example.com", "Jaipur", "India", "2019-12-31", 3.83],
+        [34, "Hugo Bernard", "hugo.b@example.com", "Paris", "France", "2022-09-19", 3.26],
+        [35, "Ingrid Johansson", null, "Oslo", "Norway", "2023-05-02", 3.69],
+        [36, "Jamal Carter", "jamal.c@example.com", "Chicago", "US", "2024-02-29", null]
+      ]
+    },
+    "uni-hard-05": {
+      "columns": ["category", "count"],
+      "rows": [
+        ["advanced", 5],
+        ["standard", 5]
+      ]
+    },
+    "uni-hard-06": {
+      "columns": ["running_total"],
+      "rows": [
+        [1],
+        [2],
+        [3],
+        [4],
+        [5],
+        [6],
+        [7],
+        [8],
+        [9],
+        [10],
+        [11],
+        [12],
+        [13],
+        [14],
+        [15],
+        [16],
+        [17],
+        [18],
+        [19],
+        [20],
+        [21],
+        [22],
+        [23],
+        [24],
+        [25],
+        [26],
+        [27],
+        [28],
+        [29],
+        [30],
+        [31],
+        [32],
+        [33],
+        [34],
+        [35],
+        [36],
+        [37],
+        [38],
+        [39],
+        [40],
+        [41],
+        [42],
+        [43],
+        [44],
+        [45],
+        [46],
+        [47],
+        [48],
+        [49],
+        [50],
+        [51],
+        [52],
+        [53],
+        [54],
+        [55],
+        [56],
+        [57],
+        [58],
+        [59],
+        [60],
+        [61],
+        [62],
+        [63],
+        [64],
+        [65],
+        [66],
+        [67],
+        [68],
+        [69],
+        [70],
+        [71],
+        [72],
+        [73],
+        [74],
+        [75],
+        [76],
+        [77],
+        [78],
+        [79],
+        [80],
+        [81]
+      ]
+    },
+    "uni-hard-07": {
+      "columns": ["lag_value"],
+      "rows": [
+        [null],
+        ["B"],
+        ["C"],
+        ["F"],
+        ["F"],
+        ["B"],
+        ["D"],
+        ["F"],
+        ["C"],
+        ["B"],
+        ["D"],
+        [null],
+        ["D"],
+        ["A"],
+        ["C"],
+        ["D"],
+        ["A"],
+        ["C"],
+        [null],
+        ["C"],
+        ["F"],
+        [null],
+        [null],
+        ["C"],
+        ["F"],
+        ["B"],
+        ["B"],
+        ["B"],
+        ["D"],
+        ["D"],
+        ["B"],
+        ["A"],
+        ["A"],
+        [null],
+        [null],
+        [null],
+        ["C"],
+        ["F"],
+        ["B"],
+        ["D"],
+        ["B"],
+        ["D"],
+        ["A"],
+        ["C"],
+        [null],
+        ["C"],
+        ["F"],
+        ["F"],
+        ["B"],
+        ["F"],
+        ["B"],
+        ["D"],
+        ["A"],
+        ["A"],
+        ["C"],
+        ["C"],
+        ["C"],
+        ["F"],
+        ["B"],
+        ["B"],
+        ["D"],
+        ["A"],
+        ["C"],
+        ["C"],
+        ["F"],
+        ["A"],
+        [null],
+        ["F"],
+        ["B"],
+        ["B"],
+        ["D"],
+        ["D"],
+        ["A"],
+        ["F"],
+        ["C"],
+        ["F"],
+        ["F"],
+        ["B"],
+        ["B"],
+        ["D"],
+        ["B"]
+      ]
+    },
+    "uni-hard-08": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [1, "Aarav Menon", "aarav.menon@example.com", "Pune", "India", "2021-08-15", 3.82],
+        [4, "Diya Krishnan", "diya.k@example.com", "Chennai", "India", "2022-01-10", 3.28],
+        [10, "Hana Kobayashi", "hana.k@example.com", "Tokyo", "Japan", "2022-04-18", 3.88],
+        [13, "Kavya Iyer", "kavya.iyer@example.com", "Bangalore", "India", "2024-02-29", 3.95],
+        [16, "Nikhil Verma", "nikhil.v@example.com", "Delhi", "India", "2019-12-01", 3.77],
+        [18, "Priya Nambiar", "priya.n@example.com", "Kochi", "India", "2021-05-19", 3.64],
+        [33, "Gita Sharma", "gita.sharma@example.com", "Jaipur", "India", "2019-12-31", 3.83]
+      ]
+    },
+    "uni-expert-01": {
+      "columns": ["name", "city", "gpa", "avg_gpa"],
+      "rows": [
+        ["Kavya Iyer", "Bangalore", 3.95, 3.95],
+        ["Zoë Müller", "Berlin", 3.73, 3.73],
+        ["Quinn Sullivan", "Boston", 3.33, 3.33],
+        ["Elena Popescu", "Bucharest", 3.37, 3.37],
+        ["Zara Ahmed", "Cairo", 3.9, 3.9],
+        ["Diya Krishnan", "Chennai", 3.28, 3.28],
+        ["Jamal Carter", "Chicago", null, null],
+        ["Anders Larsen", "Copenhagen", null, null],
+        ["Fatou Diallo", "Dakar", 3.54, 3.54],
+        ["Nikhil Verma", "Delhi", 3.77, 3.77],
+        ["Idris Rahman", "Dubai", 3.12, 3.12],
+        ["Liam O'Brien", "Dublin", 3.21, 3.21],
+        ["Finn O'Sullivan", "Galway", 3.58, 3.58],
+        ["Yusuf Demir", "Istanbul", 3.44, 3.44],
+        ["Gita Sharma", "Jaipur", 3.83, 3.83],
+        ["Umar Sheikh", "Karachi", 3.05, 3.05],
+        ["Priya Nambiar", "Kochi", 3.64, 3.64],
+        ["Sam Okafor", "Lagos", 3.71, 3.71],
+        ["Ximena Torres", "Lima", 3.19, 3.19],
+        ["Bella Fontaine", "Lyon", 3.45, 3.45],
+        ["José García", "Madrid", 3.59, 3.59],
+        ["Rosa Jiménez", "Mexico City", 3.48, 3.48],
+        ["Omar Al-Farsi", "Muscat", 2.98, 2.98],
+        ["Elias Berg", "Oslo", 3.67, 3.6799999999999997],
+        ["Ingrid Johansson", "Oslo", 3.69, 3.6799999999999997],
+        ["Hugo Bernard", "Paris", 3.26, 3.26],
+        ["Aarav Menon", "Pune", 3.82, 3.82],
+        ["Valentina Rossi", "Rome", 3.86, 3.86],
+        ["李明", "Shanghai", 3.91, 3.91],
+        ["Wei Chen", "Singapore", 3.52, 3.52],
+        ["Maya Petrova", "Sofia", null, null],
+        ["Tara Lindqvist", "Stockholm", null, null],
+        ["Gabriel Santos", "São Paulo", null, null],
+        ["美玲", "Taipei", 3.76, 3.76],
+        ["Hana Kobayashi", "Tokyo", 3.88, 3.88],
+        ["Łukasz Nowak", "Warsaw", 3.39, 3.39]
+      ]
+    },
+    "uni-expert-02": {
+      "columns": ["moving_avg"],
+      "rows": [
+        [3.67],
+        [3.7199999999999998],
+        [3.7566666666666664],
+        [3.7575],
+        [3.7880000000000003],
+        [3.7116666666666664],
+        [3.7328571428571427],
+        [3.7325],
+        [3.716666666666667],
+        [3.684],
+        [3.661818181818182],
+        [3.66],
+        [3.6253846153846156],
+        [3.6392857142857147],
+        [3.6353333333333335],
+        [3.62375],
+        [3.59],
+        [3.572777777777778],
+        [3.57],
+        [3.5854999999999997],
+        [3.5804761904761904],
+        [3.5786363636363636],
+        [3.5647826086956518],
+        [3.5647826086956518],
+        [3.5647826086956518],
+        [3.5404166666666668],
+        [3.5404166666666668],
+        [3.5471999999999997],
+        [3.552692307692308],
+        [3.5392592592592593],
+        [3.524285714285714],
+        [3.518965517241379],
+        [3.5316666666666667],
+        [3.5316666666666667],
+        [3.545161290322581],
+        [3.545161290322581]
+      ]
+    },
+    "uni-expert-03": {
+      "columns": ["course", "count"],
+      "rows": [
+        ["Modern Physics", 9],
+        ["Database Systems", 9],
+        ["Algorithms", 9],
+        ["World History", 8],
+        ["Intro to Programming", 8],
+        ["Financial Accounting", 8],
+        ["Calculus II", 8],
+        ["Organic Chemistry", 7],
+        ["Marketing Basics", 7],
+        ["Linear Algebra", 7]
+      ]
+    },
+    "uni-expert-04": {
+      "columns": ["id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        [13, "Kavya Iyer", "kavya.iyer@example.com", "Bangalore", "India", "2024-02-29", 3.95],
+        [28, "Zara Ahmed", "zara.ahmed@example.com", "Cairo", "Egypt", "2024-01-17", 3.9]
+      ]
+    },
+    "fin-easy-01": {
+      "columns": ["count"],
+      "rows": [[8]]
+    },
+    "fin-easy-02": {
+      "columns": ["count"],
+      "rows": [[55]]
+    },
+    "fin-easy-03": {
+      "columns": ["sum_balance"],
+      "rows": [[340297.52]]
+    },
+    "fin-easy-04": {
+      "columns": ["max_balance"],
+      "rows": [[152340]]
+    },
+    "fin-easy-05": {
+      "columns": ["id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        [1, "Alice Checking", "checking", 12500.75, "2019-03-15"],
+        [4, "David Zero", "checking", 0, "2024-02-29"],
+        [7, "Grace Checking", "checking", 3421.99, "2023-12-31"]
+      ]
+    },
+    "fin-easy-06": {
+      "columns": ["id", "account_id", "amount", "type", "description", "transacted_at"],
+      "rows": [
+        [2, 1, 9.299999999999999, "credit", "Café Müller", "2024-03-12"],
+        [4, 1, 16.650000000000002, "credit", "Zürich Books", "2024-05-22"],
+        [6, 1, 24, "credit", "Utility bill", "2024-07-05"],
+        [8, 2, 32.800000000000004, "credit", "Transfer out", "2024-09-16"],
+        [10, 2, 40.15, "credit", "Online purchase", "2023-11-26"],
+        [12, 2, 47.5, "credit", "Interest earned", "2024-01-09"],
+        [14, 3, 56.1, "credit", "São Paulo Market", "2024-03-20"],
+        [16, 3, 63.65, "credit", "Subscription", "2024-05-03"],
+        [18, 3, 71, "credit", "Cash deposit", "2024-07-13"],
+        [20, 4, 79.8, "credit", null, "2023-09-24"],
+        [22, 4, 87.14999999999999, "credit", "Rent payment", "2024-11-07"],
+        [24, 4, 4.5, "credit", "", "2024-01-17"],
+        [26, 5, 13.299999999999999, "credit", "Grocery run", "2024-03-01"],
+        [28, 5, 20.55, "credit", "Transfer in", "2024-05-11"],
+        [30, 5, 28, "credit", "ATM withdrawal", "2023-07-21"],
+        [32, 5, 35.5, "credit", "Refund", "2024-09-04"],
+        [34, 5, 42.849999999999994, "credit", "Fee charged", "2024-11-14"],
+        [36, 5, 50.2, "credit", "Москва Store", "2024-01-24"],
+        [38, 5, 57.7, "credit", "Invoice payment", "2024-03-07"],
+        [40, 6, 66.35, "credit", "Card payment", "2023-05-18"],
+        [42, 6, 73.7, "credit", "Salary deposit", "2024-07-01"],
+        [44, 7, 82.5, "credit", "Café Müller", "2024-09-12"],
+        [46, 7, 89.85, "credit", "Zürich Books", "2024-11-22"],
+        [48, 7, 7.2, "credit", "Utility bill", "2024-01-05"],
+        [50, 8, 16, "credit", "Transfer out", "2023-03-16"],
+        [52, 8, 23.35, "credit", "Online purchase", "2024-05-26"],
+        [53, 4, 100, "credit", "Opening deposit", "2024-02-29"],
+        [55, 1, 500, "credit", "New year bonus", "2024-01-01"]
+      ]
+    },
+    "fin-easy-07": {
+      "columns": ["count"],
+      "rows": [[27]]
+    },
+    "fin-easy-08": {
+      "columns": ["id", "account_id", "amount", "type", "description", "transacted_at"],
+      "rows": [
+        [54, 7, 250.5, "debit", "Year-end fee", "2023-12-31"],
+        [55, 1, 500, "credit", "New year bonus", "2024-01-01"]
+      ]
+    },
+    "fin-easy-09": {
+      "columns": ["count"],
+      "rows": [[44]]
+    },
+    "fin-easy-10": {
+      "columns": ["avg_amount"],
+      "rows": [[55.08181818181818]]
+    },
+    "fin-easy-11": {
+      "columns": ["name", "balance"],
+      "rows": [
+        ["Emma Vault", 152340],
+        ["Henry Biz", 98765.43],
+        ["Bob Savings", 84320.1]
+      ],
+      "ordered": true
+    },
+    "fin-easy-12": {
+      "columns": ["id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        [2, "Bob Savings", "savings", 84320.1, "2018-06-01"],
+        [5, "Emma Vault", "savings", 152340, "2017-11-30"]
+      ]
+    },
+    "fin-med-01": {
+      "columns": ["account", "count"],
+      "rows": [
+        ["Emma Vault", 14],
+        ["Grace Checking", 7],
+        ["David Zero", 7],
+        ["Bob Savings", 7],
+        ["Alice Checking", 7],
+        ["Frank Credit", 5],
+        ["Carol Business", 5],
+        ["Henry Biz", 3]
+      ]
+    },
+    "fin-med-02": {
+      "columns": ["account", "sum_amount"],
+      "rows": [
+        ["Alice Checking", 588.8],
+        ["Grace Checking", 530.6],
+        ["Emma Vault", 470.15],
+        ["David Zero", 431.8],
+        ["Frank Credit", 350.2],
+        ["Carol Business", 318.05],
+        ["Bob Savings", 280.95],
+        ["Henry Biz", 58.95]
+      ]
+    },
+    "fin-med-03": {
+      "columns": ["account", "sum_amount"],
+      "rows": [
+        ["Grace Checking", 351.05],
+        ["Emma Vault", 222.05],
+        ["Frank Credit", 210.15],
+        ["Bob Savings", 160.5],
+        ["David Zero", 160.35],
+        ["Carol Business", 127.29999999999998],
+        ["Alice Checking", 38.85],
+        ["Henry Biz", 19.6]
+      ]
+    },
+    "fin-med-04": {
+      "columns": ["account", "count"],
+      "rows": [
+        ["Emma Vault", 14],
+        ["Grace Checking", 7],
+        ["David Zero", 7],
+        ["Bob Savings", 7],
+        ["Alice Checking", 7]
+      ]
+    },
+    "fin-med-05": {
+      "columns": ["id", "account_id", "amount", "type", "description", "transacted_at"],
+      "rows": [
+        [13, 2, 51.25, "debit", "Fee charged", "2024-02-14"],
+        [14, 3, 56.1, "credit", "São Paulo Market", "2024-03-20"],
+        [15, 3, 59.9, "debit", "Москва Store", "2023-04-25"],
+        [16, 3, 63.65, "credit", "Subscription", "2024-05-03"],
+        [17, 3, 67.39999999999999, "debit", "Invoice payment", "2024-06-08"],
+        [18, 3, 71, "credit", "Cash deposit", "2024-07-13"],
+        [19, 4, 76.05, "debit", "Card payment", "2024-08-19"],
+        [20, 4, 79.8, "credit", null, "2023-09-24"],
+        [21, 4, 83.4, "debit", "Salary deposit", "2024-10-02"],
+        [22, 4, 87.14999999999999, "credit", "Rent payment", "2024-11-07"],
+        [36, 5, 50.2, "credit", "Москва Store", "2024-01-24"],
+        [37, 5, 53.949999999999996, "debit", "Subscription", "2024-02-02"],
+        [38, 5, 57.7, "credit", "Invoice payment", "2024-03-07"],
+        [39, 6, 62.6, "debit", "Cash deposit", "2024-04-13"],
+        [40, 6, 66.35, "credit", "Card payment", "2023-05-18"],
+        [41, 6, 70.1, "debit", null, "2024-06-23"],
+        [42, 6, 73.7, "credit", "Salary deposit", "2024-07-01"],
+        [43, 6, 77.45, "debit", "Rent payment", "2024-08-06"],
+        [44, 7, 82.5, "credit", "Café Müller", "2024-09-12"],
+        [45, 7, 86.1, "debit", "", "2023-10-17"],
+        [46, 7, 89.85, "credit", "Zürich Books", "2024-11-22"],
+        [53, 4, 100, "credit", "Opening deposit", "2024-02-29"]
+      ]
+    },
+    "fin-med-06": {
+      "columns": ["count"],
+      "rows": [[23]]
+    },
+    "fin-med-07": {
+      "columns": ["avg_balance"],
+      "rows": [[118330.05]]
+    },
+    "fin-med-08": {
+      "columns": ["id", "account_id", "amount", "type", "description", "transacted_at"],
+      "rows": [
+        [12, 2, 47.5, "credit", "Interest earned", "2024-01-09"],
+        [24, 4, 4.5, "credit", "", "2024-01-17"],
+        [36, 5, 50.2, "credit", "Москва Store", "2024-01-24"],
+        [48, 7, 7.2, "credit", "Utility bill", "2024-01-05"],
+        [55, 1, 500, "credit", "New year bonus", "2024-01-01"]
+      ]
+    },
+    "fin-med-09": {
+      "columns": ["sum_amount"],
+      "rows": [[1739.65]]
+    },
+    "fin-med-10": {
+      "columns": ["min_amount", "max_amount"],
+      "rows": [[0.9, 500]]
+    },
+    "fin-hard-01": {
+      "columns": ["name", "type", "balance", "rank"],
+      "rows": [
+        ["Henry Biz", "business", 98765.43, 1],
+        ["Carol Business", "business", -2300.5, 2],
+        ["Alice Checking", "checking", 12500.75, 1],
+        ["Grace Checking", "checking", 3421.99, 2],
+        ["David Zero", "checking", 0, 3],
+        ["Frank Credit", "credit", -8750.25, 1],
+        ["Emma Vault", "savings", 152340, 1],
+        ["Bob Savings", "savings", 84320.1, 2]
+      ]
+    },
+    "fin-hard-02": {
+      "columns": ["account", "avg_amount"],
+      "rows": [
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Alice Checking", 84.11428571428571],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Bob Savings", 40.135714285714286],
+        ["Carol Business", 63.61],
+        ["Carol Business", 63.61],
+        ["Carol Business", 63.61],
+        ["Carol Business", 63.61],
+        ["Carol Business", 63.61],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["David Zero", 61.68571428571429],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Emma Vault", 33.582142857142856],
+        ["Frank Credit", 70.03999999999999],
+        ["Frank Credit", 70.03999999999999],
+        ["Frank Credit", 70.03999999999999],
+        ["Frank Credit", 70.03999999999999],
+        ["Frank Credit", 70.03999999999999],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Grace Checking", 75.8],
+        ["Henry Biz", 19.650000000000002],
+        ["Henry Biz", 19.650000000000002],
+        ["Henry Biz", 19.650000000000002]
+      ]
+    },
+    "fin-hard-03": {
+      "columns": ["id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        [2, "Bob Savings", "savings", 84320.1, "2018-06-01"],
+        [5, "Emma Vault", "savings", 152340, "2017-11-30"],
+        [8, "Henry Biz", "business", 98765.43, "2022-07-04"]
+      ]
+    },
+    "fin-hard-04": {
+      "columns": ["id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        [1, "Alice Checking", "checking", 12500.75, "2019-03-15"],
+        [2, "Bob Savings", "savings", 84320.1, "2018-06-01"],
+        [3, "Carol Business", "business", -2300.5, "2021-01-20"],
+        [4, "David Zero", "checking", 0, "2024-02-29"],
+        [5, "Emma Vault", "savings", 152340, "2017-11-30"],
+        [6, "Frank Credit", "credit", -8750.25, "2020-05-10"],
+        [7, "Grace Checking", "checking", 3421.99, "2023-12-31"],
+        [8, "Henry Biz", "business", 98765.43, "2022-07-04"]
+      ]
+    },
+    "fin-hard-05": {
+      "columns": ["running_total"],
+      "rows": [
+        [9.55],
+        [25.55],
+        [85.45],
+        [151.79999999999998],
+        [172.2],
+        [200.2],
+        [280],
+        [366.09999999999997],
+        [406.25],
+        [452.65],
+        [703.15],
+        [1203.15],
+        [1210.35],
+        [1257.85],
+        [1262.35],
+        [1312.55],
+        [1366.5],
+        [1372.05],
+        [1382.9],
+        [1434.15],
+        [1534.15],
+        [1547.45],
+        [1605.15],
+        [1614.45],
+        [1670.55],
+        [1687.45],
+        [1750.05],
+        [1762.95],
+        [1782.55],
+        [1846.2],
+        [1866.75],
+        [1883.4],
+        [1906.75],
+        [1974.15],
+        [1998.55],
+        [2068.65],
+        [2142.35],
+        [2166.35],
+        [2237.35],
+        [2314.8],
+        [2343.75],
+        [2419.8],
+        [2451.55],
+        [2487.05],
+        [2569.55],
+        [2602.35],
+        [2685.75],
+        [2724.85],
+        [2761.25],
+        [2848.4],
+        [2891.25],
+        [2981.1],
+        [3025],
+        [3025.9],
+        [3029.5]
+      ]
+    },
+    "fin-hard-06": {
+      "columns": ["type", "count"],
+      "rows": [
+        ["credit", 28],
+        ["debit", 27]
+      ]
+    },
+    "fin-hard-07": {
+      "columns": ["lag_value"],
+      "rows": [
+        [null],
+        [20.400000000000002],
+        [500],
+        [5.55],
+        [9.299999999999999],
+        [12.9],
+        [16.650000000000002],
+        [null],
+        [40.15],
+        [47.5],
+        [51.25],
+        [28.95],
+        [32.800000000000004],
+        [36.4],
+        [null],
+        [59.9],
+        [56.1],
+        [63.65],
+        [67.39999999999999],
+        [null],
+        [79.8],
+        [4.5],
+        [100],
+        [76.05],
+        [83.4],
+        [87.14999999999999],
+        [null],
+        [9.55],
+        [28],
+        [46.4],
+        [50.2],
+        [53.949999999999996],
+        [13.299999999999999],
+        [57.7],
+        [16.9],
+        [20.55],
+        [24.400000000000002],
+        [31.75],
+        [35.5],
+        [39.1],
+        [null],
+        [66.35],
+        [62.6],
+        [70.1],
+        [73.7],
+        [null],
+        [86.1],
+        [250.5],
+        [7.2],
+        [10.85],
+        [82.5],
+        [89.85],
+        [null],
+        [16],
+        [19.6]
+      ]
+    },
+    "fin-hard-08": {
+      "columns": ["id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        [1, "Alice Checking", "checking", 12500.75, "2019-03-15"],
+        [2, "Bob Savings", "savings", 84320.1, "2018-06-01"],
+        [4, "David Zero", "checking", 0, "2024-02-29"],
+        [5, "Emma Vault", "savings", 152340, "2017-11-30"],
+        [7, "Grace Checking", "checking", 3421.99, "2023-12-31"]
+      ]
+    },
+    "fin-expert-01": {
+      "columns": ["account", "count"],
+      "rows": [
+        ["Emma Vault", 14],
+        ["Grace Checking", 7],
+        ["David Zero", 7],
+        ["Bob Savings", 7],
+        ["Alice Checking", 7],
+        ["Frank Credit", 5],
+        ["Carol Business", 5],
+        ["Henry Biz", 3]
+      ]
+    },
+    "fin-expert-02": {
+      "columns": ["moving_avg"],
+      "rows": [
+        [9.55],
+        [12.775],
+        [28.483333333333334],
+        [37.949999999999996],
+        [34.44],
+        [33.36666666666667],
+        [40],
+        [45.762499999999996],
+        [45.138888888888886],
+        [45.265],
+        [63.92272727272727],
+        [100.2625],
+        [93.10384615384615],
+        [89.84642857142856],
+        [84.15666666666667],
+        [82.034375],
+        [80.38235294117646],
+        [76.225],
+        [72.78421052631579],
+        [71.70750000000001],
+        [73.0547619047619],
+        [70.33863636363637],
+        [69.7891304347826],
+        [67.26875],
+        [66.822],
+        [64.90192307692308],
+        [64.81666666666666],
+        [62.9625],
+        [61.467241379310344],
+        [61.54],
+        [60.21774193548387],
+        [58.85625],
+        [57.78030303030303],
+        [58.063235294117646],
+        [57.10142857142857],
+        [57.462500000000006],
+        [57.90135135135135],
+        [57.00921052631579],
+        [57.367948717948714],
+        [57.870000000000005],
+        [57.16463414634146],
+        [57.61428571428572],
+        [57.012790697674426],
+        [56.52386363636364],
+        [57.101111111111116],
+        [56.57282608695652],
+        [57.1436170212766],
+        [56.76770833333333],
+        [56.35204081632653],
+        [56.968],
+        [56.69117647058823],
+        [57.32884615384615],
+        [57.075471698113205],
+        [56.035185185185185],
+        [55.08181818181818]
+      ]
+    },
+    "fin-expert-03": {
+      "columns": ["id", "account_id", "amount", "type", "description", "transacted_at"],
+      "rows": [[55, 1, 500, "credit", "New year bonus", "2024-01-01"]]
+    },
+    "fin-expert-04": {
+      "columns": ["account", "sum_amount"],
+      "rows": [
+        ["Alice Checking", 588.8],
+        ["Grace Checking", 530.6]
+      ]
+    },
+    "ec2-easy-01": {
+      "columns": ["count"],
+      "rows": [[28]]
+    },
+    "ec2-easy-02": {
+      "columns": ["sum_amount"],
+      "rows": [[3168.34]]
+    },
+    "ec2-easy-03": {
+      "columns": ["id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        [1, 1, 111.49, "card", "completed", "2024-01-05"],
+        [3, 4, 199, "card", "completed", "2024-01-16"],
+        [6, 8, 41.49, "card", "completed", "2024-02-03"],
+        [8, 10, 77.5, "card", "completed", "2024-02-10"],
+        [11, 14, 104.5, "card", "completed", "2024-02-26"],
+        [13, 16, 60.49, "card", "completed", "2024-03-06"],
+        [15, 20, 75.25, "card", "completed", "2024-03-22"],
+        [17, 23, 156.99, "card", "completed", "2024-04-07"],
+        [20, 27, 199, "card", "completed", "2024-04-23"],
+        [22, 31, 60.49, "card", "completed", "2024-05-12"],
+        [24, 35, 213.74, "card", "completed", "2024-05-28"],
+        [26, 39, 89.99, "card", "failed", null],
+        [28, 3, 114.74, "card", "completed", "2024-01-13"]
+      ]
+    },
+    "ec2-easy-04": {
+      "columns": ["count"],
+      "rows": [[20]]
+    },
+    "ec2-easy-05": {
+      "columns": ["id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        [7, 9, 89.99, "paypal", "pending", null],
+        [12, 15, 213.74, "upi", "pending", null],
+        [23, 33, 133.49, "upi", "pending", null],
+        [27, 40, 132.5, "bank_transfer", "pending", null]
+      ]
+    },
+    "ec2-easy-06": {
+      "columns": ["max_amount"],
+      "rows": [[221]]
+    },
+    "ec2-easy-07": {
+      "columns": ["count"],
+      "rows": [[0]]
+    },
+    "ec2-easy-08": {
+      "columns": ["avg_amount"],
+      "rows": [[113.155]]
+    },
+    "ec2-med-01": {
+      "columns": ["status", "count"],
+      "rows": [
+        ["completed", 20],
+        ["pending", 4],
+        ["refunded", 2],
+        ["failed", 2]
+      ]
+    },
+    "ec2-med-02": {
+      "columns": ["method", "sum_amount"],
+      "rows": [
+        ["card", 1504.67],
+        ["upi", 582.21],
+        ["bank_transfer", 486],
+        ["paypal", 477.97],
+        [null, 117.49000000000001]
+      ]
+    },
+    "ec2-med-03": {
+      "columns": ["id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        [3, 4, 199, "card", "completed", "2024-01-16"],
+        [12, 15, 213.74, "upi", "pending", null],
+        [16, 21, 170.49, "upi", "completed", "2024-03-26"],
+        [17, 23, 156.99, "card", "completed", "2024-04-07"],
+        [18, 25, 221, "bank_transfer", "completed", "2024-04-15"],
+        [20, 27, 199, "card", "completed", "2024-04-23"],
+        [24, 35, 213.74, "card", "completed", "2024-05-28"],
+        [25, 37, 170.49, "paypal", "completed", "2024-06-08"]
+      ]
+    },
+    "ec2-med-04": {
+      "columns": ["id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        [13, 16, 60.49, "card", "completed", "2024-03-06"],
+        [14, 18, 96, "paypal", "completed", "2024-03-14"],
+        [15, 20, 75.25, "card", "completed", "2024-03-22"],
+        [16, 21, 170.49, "upi", "completed", "2024-03-26"]
+      ]
+    },
+    "ec2-med-05": {
+      "columns": ["order_id", "count"],
+      "rows": [
+        [40, 1],
+        [39, 1],
+        [37, 1],
+        [35, 1],
+        [33, 1],
+        [31, 1],
+        [29, 1],
+        [27, 1],
+        [26, 1],
+        [25, 1],
+        [23, 1],
+        [21, 1],
+        [20, 1],
+        [18, 1],
+        [16, 1],
+        [15, 1],
+        [14, 1],
+        [12, 1],
+        [11, 1],
+        [10, 1],
+        [9, 1],
+        [8, 1],
+        [6, 1],
+        [5, 1],
+        [4, 1],
+        [3, 1],
+        [2, 1],
+        [1, 1]
+      ]
+    },
+    "ec2-med-06": {
+      "columns": ["method", "avg_amount"],
+      "rows": [
+        ["bank_transfer", 162],
+        ["upi", 145.5525],
+        ["card", 115.74384615384616],
+        ["paypal", 95.59400000000001],
+        [null, 39.163333333333334]
+      ]
+    },
+    "ec2-hard-01": {
+      "columns": ["customer", "sum_total", "order_count"],
+      "rows": [
+        ["Aarav Shah", 281.98, 2],
+        ["Bella Costa", 134.99, 2],
+        ["Chen Wei", 271.73, 2],
+        ["Diana Prince", 234, 2],
+        ["Ethan Hunt", 256, 2],
+        ["Fatima Noor", 86.99, 2],
+        ["George Miller", 351.75, 2],
+        ["Hana Sato", 156.23, 2],
+        ["Ivan Petrov", 166.48, 2],
+        ["Julia Rossi", 230.25, 2],
+        ["Kofi Mensah", 192.99, 2],
+        ["Lena Fischer", 102.49000000000001, 2],
+        ["Marco Diaz", 158.99, 2],
+        ["Nina Kowalski", 200.5, 2],
+        ["Omar Farouk", 427.48, 2],
+        ["Priya Nair", 105.49000000000001, 2],
+        ["Quentin Blake", 302.99, 2],
+        ["Rosa Silva", 131, 2],
+        ["Samir Ali", 132.49, 2],
+        ["Tara Singh", 207.75, 2]
+      ]
+    },
+    "ec2-hard-02": {
+      "columns": ["method", "paid_date", "amount", "running_total"],
+      "rows": [
+        [null, null, 35, 35],
+        [null, null, 59.99, 94.99000000000001],
+        [null, null, 22.5, 117.49000000000001],
+        ["bank_transfer", null, 132.5, 132.5],
+        ["bank_transfer", "2024-02-14", 132.5, 265],
+        ["bank_transfer", "2024-04-15", 221, 486],
+        ["card", null, 89.99, 89.99],
+        ["card", "2024-01-05", 111.49, 201.48],
+        ["card", "2024-01-13", 114.74, 316.21999999999997],
+        ["card", "2024-01-16", 199, 515.22],
+        ["card", "2024-02-03", 41.49, 556.71],
+        ["card", "2024-02-10", 77.5, 634.21],
+        ["card", "2024-02-26", 104.5, 738.71],
+        ["card", "2024-03-06", 60.49, 799.2],
+        ["card", "2024-03-22", 75.25, 874.45],
+        ["card", "2024-04-07", 156.99, 1031.44],
+        ["card", "2024-04-23", 199, 1230.44],
+        ["card", "2024-05-12", 60.49, 1290.93],
+        ["card", "2024-05-28", 213.74, 1504.67],
+        ["paypal", null, 89.99, 89.99],
+        ["paypal", "2024-01-08", 45, 134.99],
+        ["paypal", "2024-03-14", 96, 230.99],
+        ["paypal", "2024-05-04", 76.49, 307.48],
+        ["paypal", "2024-06-08", 170.49, 477.97],
+        ["upi", null, 213.74, 213.74],
+        ["upi", null, 133.49, 347.23],
+        ["upi", "2024-01-23", 64.49, 411.72],
+        ["upi", "2024-03-26", 170.49, 582.21]
+      ]
+    },
+    "ec2-hard-03": {
+      "columns": ["id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        [3, 4, 199, "card", "completed", "2024-01-16"],
+        [9, 11, 132.5, "bank_transfer", "completed", "2024-02-14"],
+        [12, 15, 213.74, "upi", "pending", null],
+        [16, 21, 170.49, "upi", "completed", "2024-03-26"],
+        [17, 23, 156.99, "card", "completed", "2024-04-07"],
+        [18, 25, 221, "bank_transfer", "completed", "2024-04-15"],
+        [20, 27, 199, "card", "completed", "2024-04-23"],
+        [23, 33, 133.49, "upi", "pending", null],
+        [24, 35, 213.74, "card", "completed", "2024-05-28"],
+        [25, 37, 170.49, "paypal", "completed", "2024-06-08"],
+        [27, 40, 132.5, "bank_transfer", "pending", null],
+        [28, 3, 114.74, "card", "completed", "2024-01-13"]
+      ]
+    },
+    "ec2-expert-01": {
+      "columns": ["running_total"],
+      "rows": [
+        [35],
+        [124.99],
+        [184.98],
+        [398.72],
+        [421.22],
+        [554.71],
+        [644.7],
+        [777.2],
+        [888.69],
+        [933.69],
+        [1048.43],
+        [1247.43],
+        [1311.92],
+        [1353.41],
+        [1430.91],
+        [1563.41],
+        [1667.91],
+        [1728.4],
+        [1824.4],
+        [1899.65],
+        [2070.14],
+        [2227.13],
+        [2448.13],
+        [2647.13],
+        [2723.62],
+        [2784.11],
+        [2997.85],
+        [3168.34]
+      ]
+    },
+    "hr2-easy-01": {
+      "columns": ["count"],
+      "rows": [[19]]
+    },
+    "hr2-easy-02": {
+      "columns": ["name", "manager_id"],
+      "rows": [
+        ["Alice Kumar", 7],
+        ["Bob Singh", 7],
+        ["Carol D'Souza", 7],
+        ["David Mehta", 7],
+        ["Emma Rao", 7],
+        ["Frank Liu", 7],
+        ["Grace Patel", null],
+        ["Henry Wu", 7],
+        ["Ivy Chen", 14],
+        ["Jack Brown", 14],
+        ["Kate Smith", 14],
+        ["Liam O'Neil", 14],
+        ["Mia Garcia", 14],
+        ["Noah Kim", null],
+        ["Olivia Brown", 17],
+        ["Paul Singh", 17],
+        ["Quinn Adams", null],
+        ["Rachel Gupta", 17],
+        ["Sam Taylor", 20],
+        ["Tara Joshi", null],
+        ["Uma Verma", 20],
+        ["Victor Hansen", null],
+        ["Wendy Clark", 22],
+        ["Xavier Roy", 22]
+      ]
+    },
+    "hr2-med-01": {
+      "columns": ["manager_id", "count"],
+      "rows": [
+        [7, 7],
+        [14, 5],
+        [17, 3],
+        [22, 2],
+        [20, 2]
+      ]
+    },
+    "hr2-med-02": {
+      "columns": ["avg_salary"],
+      "rows": [[75263.15789473684]]
+    },
+    "mongo-easy-01": {
+      "columns": ["_id", "name", "stock"],
+      "rows": [
+        ["seed_products_0002", "Mechanical Keyboard", 45],
+        ["seed_products_0003", "Noise-Cancel Headphones", 30]
+      ]
+    },
+    "mongo-med-01": {
+      "columns": ["_id", "order_count"],
+      "rows": [
+        ["shipped", 7],
+        ["delivered", 21],
+        ["cancelled", 6],
+        ["pending", 6]
+      ]
+    },
+    "mongo-hard-01": {
+      "columns": ["_id", "count"],
+      "rows": [
+        ["Ethan Hunt", 2],
+        ["Fatima Noor", 2],
+        ["Ivan Petrov", 2],
+        ["George Miller", 2],
+        ["Samir Ali", 2],
+        ["Diana Prince", 2],
+        ["Kofi Mensah", 2],
+        ["Nina Kowalski", 2],
+        ["Marco Diaz", 2],
+        ["Chen Wei", 2],
+        ["Omar Farouk", 2],
+        ["Tara Singh", 2],
+        ["Hana Sato", 2],
+        ["Priya Nair", 2],
+        ["Quentin Blake", 2],
+        ["Aarav Shah", 2],
+        ["Rosa Silva", 2],
+        ["Bella Costa", 2],
+        ["Julia Rossi", 2],
+        ["Lena Fischer", 2]
+      ]
+    },
+    "mongo-easy-02": {
+      "columns": ["_id", "name", "gpa"],
+      "rows": [
+        ["seed_students_0000", "Aarav Menon", 3.82],
+        ["seed_students_0002", "李明", 3.91],
+        ["seed_students_0004", "Elias Berg", 3.67],
+        ["seed_students_0005", "Fatou Diallo", 3.54],
+        ["seed_students_0006", "Zoë Müller", 3.73],
+        ["seed_students_0009", "Hana Kobayashi", 3.88],
+        ["seed_students_0011", "José García", 3.59],
+        ["seed_students_0012", "Kavya Iyer", 3.95],
+        ["seed_students_0015", "Nikhil Verma", 3.77],
+        ["seed_students_0017", "Priya Nambiar", 3.64],
+        ["seed_students_0020", "Sam Okafor", 3.71],
+        ["seed_students_0023", "Valentina Rossi", 3.86],
+        ["seed_students_0024", "Wei Chen", 3.52],
+        ["seed_students_0027", "Zara Ahmed", 3.9],
+        ["seed_students_0029", "美玲", 3.76],
+        ["seed_students_0031", "Finn O'Sullivan", 3.58],
+        ["seed_students_0032", "Gita Sharma", 3.83],
+        ["seed_students_0034", "Ingrid Johansson", 3.69]
+      ]
+    },
+    "mongo-easy-03": {
+      "columns": ["_id", "name", "credits"],
+      "rows": [
+        ["seed_courses_0000", "Intro to Programming", 4],
+        ["seed_courses_0001", "Database Systems", 3],
+        ["seed_courses_0002", "Algorithms", 4],
+        ["seed_courses_0003", "Linear Algebra", 3],
+        ["seed_courses_0004", "Calculus II", 4],
+        ["seed_courses_0005", "World History", 3],
+        ["seed_courses_0006", "Modern Physics", 4],
+        ["seed_courses_0007", "Organic Chemistry", 4],
+        ["seed_courses_0008", "Marketing Basics", 3],
+        ["seed_courses_0009", "Financial Accounting", 3]
+      ]
+    },
+    "mongo-easy-04": {
+      "columns": ["_id", "id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        ["seed_accounts_0002", 3, "Carol Business", "business", -2300.5, "2021-01-20"],
+        ["seed_accounts_0005", 6, "Frank Credit", "credit", -8750.25, "2020-05-10"]
+      ]
+    },
+    "mongo-easy-05": {
+      "columns": ["_id", "id", "name", "category", "price", "stock"],
+      "rows": [
+        ["seed_products_0003", 4, "Noise-Cancel Headphones", "Electronics", 199, 30],
+        ["seed_products_0010", 11, "Running Shoes", "Sports", 110, 55],
+        ["seed_products_0002", 3, "Mechanical Keyboard", "Electronics", 89.99, 45],
+        ["seed_products_0004", 5, "4K Webcam", "Electronics", 75.25, 60],
+        ["seed_products_0009", 10, "Denim Jacket", "Clothing", 59.99, 70]
+      ]
+    },
+    "mongo-med-02": {
+      "columns": ["_id", "count"],
+      "rows": [
+        ["Emma Vault", 14],
+        ["Bob Savings", 7],
+        ["Grace Checking", 7],
+        ["Alice Checking", 7],
+        ["David Zero", 7],
+        ["Carol Business", 5],
+        ["Frank Credit", 5],
+        ["Henry Biz", 3]
+      ]
+    },
+    "mongo-med-03": {
+      "columns": ["_id", "sum_amount"],
+      "rows": [
+        ["credit", 1739.65],
+        ["debit", 1289.85]
+      ]
+    },
+    "mongo-med-04": {
+      "columns": ["_id", "count"],
+      "rows": [
+        ["completed", 20],
+        ["pending", 4],
+        ["refunded", 2],
+        ["failed", 2]
+      ]
+    },
+    "mongo-med-05": {
+      "columns": ["_id", "id", "name", "email", "city", "country", "enrollment_date", "gpa"],
+      "rows": [
+        ["seed_students_0010", 11, "Idris Rahman", null, "Dubai", "UAE", "2023-09-10", 3.12],
+        [
+          "seed_students_0011",
+          12,
+          "José García",
+          "jose.garcia@example.com",
+          "Madrid",
+          "Spain",
+          "2020-11-22",
+          3.59
+        ],
+        [
+          "seed_students_0012",
+          13,
+          "Kavya Iyer",
+          "kavya.iyer@example.com",
+          "Bangalore",
+          "India",
+          "2024-02-29",
+          3.95
+        ],
+        [
+          "seed_students_0013",
+          14,
+          "Liam O'Brien",
+          "liam.obrien@example.com",
+          "Dublin",
+          "Ireland",
+          "2021-06-14",
+          3.21
+        ],
+        [
+          "seed_students_0014",
+          15,
+          "Maya Petrova",
+          "maya.p@example.com",
+          "Sofia",
+          "Bulgaria",
+          "2022-10-03",
+          null
+        ],
+        [
+          "seed_students_0015",
+          16,
+          "Nikhil Verma",
+          "nikhil.v@example.com",
+          "Delhi",
+          "India",
+          "2019-12-01",
+          3.77
+        ],
+        ["seed_students_0016", 17, "Omar Al-Farsi", null, "Muscat", "Oman", "2023-01-25", 2.98],
+        [
+          "seed_students_0017",
+          18,
+          "Priya Nambiar",
+          "priya.n@example.com",
+          "Kochi",
+          "India",
+          "2021-05-19",
+          3.64
+        ],
+        [
+          "seed_students_0018",
+          19,
+          "Quinn Sullivan",
+          "quinn.s@example.com",
+          "Boston",
+          "US",
+          "2020-08-08",
+          3.33
+        ],
+        [
+          "seed_students_0019",
+          20,
+          "Rosa Jiménez",
+          "rosa.j@example.com",
+          "Mexico City",
+          "Mexico",
+          "2022-06-27",
+          3.48
+        ]
+      ]
+    },
+    "mongo-hard-02": {
+      "columns": ["_id", "sum_total"],
+      "rows": [
+        ["Omar Farouk", 427.48],
+        ["George Miller", 351.75],
+        ["Quentin Blake", 302.99],
+        ["Aarav Shah", 281.98],
+        ["Chen Wei", 271.73],
+        ["Ethan Hunt", 256],
+        ["Diana Prince", 234],
+        ["Julia Rossi", 230.25],
+        ["Tara Singh", 207.75],
+        ["Nina Kowalski", 200.5],
+        ["Kofi Mensah", 192.99],
+        ["Ivan Petrov", 166.48],
+        ["Marco Diaz", 158.99],
+        ["Hana Sato", 156.23],
+        ["Bella Costa", 134.99],
+        ["Samir Ali", 132.49],
+        ["Rosa Silva", 131],
+        ["Priya Nair", 105.49000000000001],
+        ["Lena Fischer", 102.49000000000001],
+        ["Fatima Noor", 86.99]
+      ]
+    },
+    "mongo-hard-03": {
+      "columns": ["_id", "count"],
+      "rows": [
+        ["Database Systems", 9],
+        ["Algorithms", 9],
+        ["Modern Physics", 9],
+        ["Calculus II", 8],
+        ["Financial Accounting", 8],
+        ["Intro to Programming", 8],
+        ["World History", 8],
+        ["Linear Algebra", 7],
+        ["Marketing Basics", 7],
+        ["Organic Chemistry", 7]
+      ]
+    },
+    "mongo-hard-04": {
+      "columns": ["count"],
+      "rows": [[28]]
+    },
+    "mongo-hard-05": {
+      "columns": ["_id", "id", "order_id", "amount", "method", "status", "paid_date"],
+      "rows": [
+        ["seed_payments_0017", 18, 25, 221, "bank_transfer", "completed", "2024-04-15"],
+        ["seed_payments_0011", 12, 15, 213.74, "upi", "pending", null],
+        ["seed_payments_0023", 24, 35, 213.74, "card", "completed", "2024-05-28"],
+        ["seed_payments_0002", 3, 4, 199, "card", "completed", "2024-01-16"],
+        ["seed_payments_0019", 20, 27, 199, "card", "completed", "2024-04-23"],
+        ["seed_payments_0015", 16, 21, 170.49, "upi", "completed", "2024-03-26"],
+        ["seed_payments_0024", 25, 37, 170.49, "paypal", "completed", "2024-06-08"],
+        ["seed_payments_0016", 17, 23, 156.99, "card", "completed", "2024-04-07"]
+      ]
+    },
+    "mongo-expert-01": {
+      "columns": ["_id", "count"],
+      "rows": [
+        ["India", 6],
+        ["Norway", 2],
+        ["US", 2],
+        ["France", 2],
+        ["Ireland", 2],
+        ["China", 1],
+        ["Germany", 1],
+        ["Mexico", 1],
+        ["Italy", 1],
+        ["Pakistan", 1],
+        ["Brazil", 1],
+        ["Singapore", 1],
+        ["Peru", 1],
+        ["Poland", 1],
+        ["Bulgaria", 1],
+        ["Spain", 1],
+        ["Senegal", 1],
+        ["UAE", 1],
+        ["Nigeria", 1],
+        ["Denmark", 1],
+        ["Taiwan", 1],
+        ["Egypt", 1],
+        ["Romania", 1],
+        ["Japan", 1],
+        ["Sweden", 1],
+        ["Oman", 1],
+        ["Turkey", 1]
+      ]
+    }
+  }
+}

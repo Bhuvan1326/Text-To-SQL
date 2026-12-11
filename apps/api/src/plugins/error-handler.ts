@@ -9,6 +9,7 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
     const requestId = request.requestId ?? "unknown";
 
     if (error instanceof AppError) {
+      app.metrics.inc("qp_api_errors_total", { code: error.code });
       request.log.warn({ requestId, code: error.code }, error.message);
       reply
         .status(error.statusCode)
@@ -30,22 +31,35 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
       return;
     }
 
-    if ((error as { statusCode?: number }).statusCode === 429) {
-      request.log.warn({ requestId }, "rate limit exceeded");
-      const retryAfter = reply.getHeader("retry-after") ?? null;
-      reply.status(429).send(
-        fail(
-          requestId,
-          ErrorCode.RATE_LIMITED,
-          "Too many requests. Please slow down and try again shortly.",
-          {
-            retryAfterSeconds: retryAfter
-          }
-        )
-      );
+    const frameworkStatus = (error as { statusCode?: number }).statusCode;
+    if (typeof frameworkStatus === "number" && frameworkStatus >= 400 && frameworkStatus < 500) {
+      const isRateLimited = frameworkStatus === 429;
+      const isTooLarge = frameworkStatus === 413;
+      const code = isTooLarge
+        ? ErrorCode.RESULT_TOO_LARGE
+        : isRateLimited
+          ? ErrorCode.RATE_LIMITED
+          : ErrorCode.VALIDATION_ERROR;
+      app.metrics.inc("qp_api_errors_total", { code });
+      if (isRateLimited) {
+        app.metrics.inc("qp_rate_limit_rejections_total", {
+          route: request.routeOptions?.url ?? "unmatched"
+        });
+      }
+      const message = isTooLarge
+        ? "The request body is too large."
+        : isRateLimited
+          ? "Too many requests. Please slow down and try again shortly."
+          : "The request could not be processed.";
+      request.log.warn({ requestId, statusCode: frameworkStatus }, "request rejected");
+      const details = isRateLimited
+        ? { retryAfterSeconds: reply.getHeader("retry-after") ?? null }
+        : null;
+      reply.status(frameworkStatus).send(fail(requestId, code, message, details));
       return;
     }
 
+    app.metrics.inc("qp_api_errors_total", { code: ErrorCode.INTERNAL_ERROR });
     request.log.error({ requestId, err: error }, "unhandled error");
     reply
       .status(500)
@@ -54,6 +68,7 @@ const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
 
   app.setNotFoundHandler((request, reply) => {
     const requestId = request.requestId ?? "unknown";
+    app.metrics.inc("qp_api_errors_total", { code: ErrorCode.NOT_FOUND });
     reply
       .status(404)
       .send(fail(requestId, ErrorCode.NOT_FOUND, "The requested resource was not found."));

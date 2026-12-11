@@ -13,7 +13,7 @@ const settingsRoutes: FastifyPluginAsync = async (app) => {
     if (!parsed.success) {
       throw new AppError(ErrorCode.VALIDATION_ERROR, "A sessionId query parameter is required.");
     }
-    const session = requireActiveSession(app, parsed.data.sessionId);
+    const session = await requireActiveSession(app, parsed.data.sessionId);
 
     reply.send(
       ok(request.requestId, {
@@ -42,9 +42,9 @@ const settingsRoutes: FastifyPluginAsync = async (app) => {
       throw new AppError(ErrorCode.VALIDATION_ERROR, "Invalid settings payload.");
     }
     const { sessionId, privacy } = parsed.data;
-    const session = requireActiveSession(app, sessionId);
+    const session = await requireActiveSession(app, sessionId);
 
-    const updated = app.store.updateSession(sessionId, {
+    const updated = await app.store.updateSession(sessionId, {
       privacy: { ...session.privacy, ...privacy }
     });
     if (!updated) {

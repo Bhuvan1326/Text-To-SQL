@@ -23,7 +23,7 @@ export const postgresConnectionConfigSchema = z.object({
   password: z.string().max(PASSWORD_MAX),
   schema: z.string().min(1).max(128).optional(),
   ssl: sslField
-}) satisfies z.ZodType<PostgresConnectionConfig, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<PostgresConnectionConfig>;
 
 export const mysqlConnectionConfigSchema = z.object({
   dialect: z.literal("mysql"),
@@ -33,7 +33,7 @@ export const mysqlConnectionConfigSchema = z.object({
   user: z.string().min(1).max(128),
   password: z.string().max(PASSWORD_MAX),
   ssl: sslField
-}) satisfies z.ZodType<MysqlConnectionConfig, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<MysqlConnectionConfig>;
 
 const oracleConnectionConfigObjectSchema = z.object({
   dialect: z.literal("oracle"),
@@ -49,7 +49,7 @@ const oracleConnectionConfigObjectSchema = z.object({
 export const oracleConnectionConfigSchema = oracleConnectionConfigObjectSchema.refine(
   (c) => c.connectString !== undefined || (c.serviceName !== undefined) !== (c.sid !== undefined),
   { message: "Provide exactly one of serviceName or sid (or a full connectString)." }
-) satisfies z.ZodType<OracleConnectionConfig, z.ZodTypeDef, unknown>;
+) satisfies z.ZodType<OracleConnectionConfig>;
 
 export const sqlServerConnectionConfigSchema = z.object({
   dialect: z.literal("mssql"),
@@ -61,7 +61,7 @@ export const sqlServerConnectionConfigSchema = z.object({
   schema: z.string().min(1).max(128).optional(),
   encrypt: z.boolean().default(true),
   trustServerCertificate: z.boolean().default(false)
-}) satisfies z.ZodType<SqlServerConnectionConfig, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<SqlServerConnectionConfig>;
 
 export const mongoConnectionConfigSchema = z.object({
   dialect: z.literal("mongodb"),
@@ -74,7 +74,7 @@ export const mongoConnectionConfigSchema = z.object({
     }),
   database: z.string().min(1).max(128).optional(),
   tls: z.boolean().default(true)
-}) satisfies z.ZodType<MongoConnectionConfig, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<MongoConnectionConfig>;
 
 function oracleTargetCheck(
   cfg: { connectString?: string; serviceName?: string; sid?: string },
@@ -100,7 +100,7 @@ export const remoteConnectionConfigSchema = z
   ])
   .superRefine((cfg, ctx) => {
     if (cfg.dialect === "oracle") oracleTargetCheck(cfg, ctx);
-  }) satisfies z.ZodType<RemoteConnectionConfig, z.ZodTypeDef, unknown>;
+  }) satisfies z.ZodType<RemoteConnectionConfig>;
 
 export type RemoteConnectionConfigInput = z.input<typeof remoteConnectionConfigSchema>;
 export type RemoteConnectionConfigParsed = z.output<typeof remoteConnectionConfigSchema>;

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { InMemoryMetadataStore, type SchemaSnapshotRecord } from "../store/metadata-store.js";
 
-import { AppError, ErrorCode } from "./errors.js";
+import { ErrorCode } from "./errors.js";
 import {
   issueSensitiveApprovalGrant,
   resolveSensitiveColumnApprovals
@@ -43,7 +43,7 @@ const snapshot: SchemaSnapshotRecord = {
 
 const QUESTION = "Show the top 10 employees by salary.";
 
-function issueGrant(app: FastifyInstance, overrides = {}) {
+async function issueGrant(app: FastifyInstance, overrides = {}) {
   return issueSensitiveApprovalGrant(app, {
     sessionId: "session-1",
     schemaId: "schema-1",
@@ -53,148 +53,109 @@ function issueGrant(app: FastifyInstance, overrides = {}) {
   });
 }
 
+function resolveArgs(app: FastifyInstance, overrides: Record<string, unknown> = {}) {
+  return resolveSensitiveColumnApprovals(app, {
+    sessionId: "session-1",
+    schemaId: "schema-1",
+    question: QUESTION,
+    approvedSensitiveColumns: ["employees.salary"],
+    snapshot,
+    ...overrides
+  });
+}
+
 describe("resolveSensitiveColumnApprovals", () => {
-  it("returns an empty set when no approvals are supplied", () => {
+  it("returns an empty set when no approvals are supplied", async () => {
     const { app } = makeApp();
-    const result = resolveSensitiveColumnApprovals(app, {
-      sessionId: "session-1",
-      schemaId: "schema-1",
-      question: QUESTION,
-      approvedSensitiveColumns: [],
-      snapshot
-    });
+    const result = await resolveArgs(app, { approvedSensitiveColumns: [] });
     expect(result.size).toBe(0);
   });
 
-  it("rejects approvals with no grant", () => {
+  it("rejects approvals with no grant", async () => {
     const { app } = makeApp();
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
-        question: QUESTION,
-        approvedSensitiveColumns: ["employees.salary"],
-        snapshot
-      })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    await expect(resolveArgs(app)).rejects.toMatchObject({
+      code: ErrorCode.VALIDATION_ERROR
+    });
   });
 
-  it("honors a valid grant bound to session+schema+question", () => {
+  it("honors a valid grant bound to session+schema+question", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    const result = resolveSensitiveColumnApprovals(app, {
-      sessionId: "session-1",
-      schemaId: "schema-1",
-      question: QUESTION,
-      approvedSensitiveColumns: ["employees.salary"],
-      approvalId: grant.approvalId,
-      snapshot
-    });
+    const grant = await issueGrant(app);
+    const result = await resolveArgs(app, { approvalId: grant.approvalId });
     expect([...result]).toEqual(["employees.salary"]);
   });
 
-  it("rejects reuse across sessions", () => {
+  it("rejects reuse across sessions", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-2",
-        schemaId: "schema-1",
-        question: QUESTION,
-        approvedSensitiveColumns: ["employees.salary"],
-        approvalId: grant.approvalId,
-        snapshot
-      })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    const grant = await issueGrant(app);
+    await expect(
+      resolveArgs(app, { sessionId: "session-2", approvalId: grant.approvalId })
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it("rejects reuse for a different question", () => {
+  it("rejects reuse for a different question", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
+    const grant = await issueGrant(app);
+    await expect(
+      resolveArgs(app, {
         question: "Show the top 10 employees by email.",
-        approvedSensitiveColumns: ["employees.salary"],
-        approvalId: grant.approvalId,
-        snapshot
+        approvalId: grant.approvalId
       })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it("rejects approving a column that is not sensitive", () => {
+  it("rejects approving a column that is not sensitive", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
-        question: QUESTION,
+    const grant = await issueGrant(app);
+    await expect(
+      resolveArgs(app, {
         approvedSensitiveColumns: ["employees.name"],
-        approvalId: grant.approvalId,
-        snapshot
+        approvalId: grant.approvalId
       })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it("rejects approving a column outside the grant's offered set", () => {
+  it("rejects approving a column outside the grant's offered set", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
-        question: QUESTION,
+    const grant = await issueGrant(app);
+    await expect(
+      resolveArgs(app, {
         approvedSensitiveColumns: ["employees.email"],
-        approvalId: grant.approvalId,
-        snapshot
+        approvalId: grant.approvalId
       })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it("rejects a nonexistent column", () => {
+  it("rejects a nonexistent column", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
-        question: QUESTION,
+    const grant = await issueGrant(app);
+    await expect(
+      resolveArgs(app, {
         approvedSensitiveColumns: ["employees.bonus"],
-        approvalId: grant.approvalId,
-        snapshot
+        approvalId: grant.approvalId
       })
-    ).toThrowError(expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }));
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it("normalizes casing of approved ids to schema casing", () => {
+  it("normalizes casing of approved ids to schema casing", async () => {
     const { app } = makeApp();
-    const grant = issueGrant(app);
-    const result = resolveSensitiveColumnApprovals(app, {
-      sessionId: "session-1",
-      schemaId: "schema-1",
-      question: QUESTION,
+    const grant = await issueGrant(app);
+    const result = await resolveArgs(app, {
       approvedSensitiveColumns: ["EMPLOYEES.SALARY"],
-      approvalId: grant.approvalId,
-      snapshot
+      approvalId: grant.approvalId
     });
     expect([...result]).toEqual(["employees.salary"]);
   });
 
-  it("expires grants after the TTL", () => {
+  it("expires grants after the TTL", async () => {
     const { app, store } = makeApp();
-    const grant = issueGrant(app);
-    store.saveSensitiveApproval({ ...grant, expiresAt: new Date(Date.now() - 1).toISOString() });
-    expect(() =>
-      resolveSensitiveColumnApprovals(app, {
-        sessionId: "session-1",
-        schemaId: "schema-1",
-        question: QUESTION,
-        approvedSensitiveColumns: ["employees.salary"],
-        approvalId: grant.approvalId,
-        snapshot
-      })
-    ).toThrowError(AppError);
+    const grant = await issueGrant(app);
+    await store.saveSensitiveApproval({
+      ...grant,
+      expiresAt: new Date(Date.now() - 1).toISOString()
+    });
+    await expect(resolveArgs(app, { approvalId: grant.approvalId })).rejects.toMatchObject({
+      name: "AppError"
+    });
   });
 });

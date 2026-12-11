@@ -18,6 +18,7 @@ import type {
 } from "../adapter-interface.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { isBlockedHost, mongoUriHost } from "../shared/host-guard.js";
+import { guardPoolErrors } from "../shared/pool-guard.js";
 import {
   enforceResultByteCap,
   mongoDocumentsToColumnsAndCells
@@ -148,7 +149,11 @@ export class MongoAdapter implements RemoteDatabaseAdapter<MongoConnectionConfig
         maxTimeMS: options.timeoutMs,
         batchSize: Math.min(options.maxRows + 1, 1000)
       });
-      const fetched = await cursor.limit(options.maxRows + 1).toArray();
+      if (typeof spec.skip === "number" && spec.skip > 0) cursor.skip(spec.skip);
+      const userLimit = typeof spec.limit === "number" ? spec.limit : undefined;
+      const fetchN =
+        userLimit !== undefined && userLimit <= options.maxRows ? userLimit : options.maxRows + 1;
+      const fetched = await cursor.limit(fetchN).toArray();
       truncated = fetched.length > options.maxRows;
       documents = fetched.slice(0, options.maxRows);
     } else {
@@ -188,6 +193,7 @@ export class MongoAdapter implements RemoteDatabaseAdapter<MongoConnectionConfig
       appName: "querypilot",
       ...(config.tls ? { tls: true } : {})
     });
+    guardPoolErrors(client, "mongodb");
     try {
       await client.connect();
       await client.db(databaseName).command({ ping: 1 });

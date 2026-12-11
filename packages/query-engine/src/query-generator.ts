@@ -10,7 +10,9 @@ import type {
   SensitiveColumnDependency
 } from "@querypilot/shared";
 
+import { computeConfidence } from "./confidence.js";
 import type { LLMProvider } from "./llm-provider.js";
+import { estimateComplexity } from "./plan-enricher.js";
 import {
   isSensitiveSchemaColumn,
   retrieveGroundingTables,
@@ -21,7 +23,8 @@ import {
   buildSemanticIr,
   detectAmbiguousMetricColumns
 } from "./semantic-ir-builder.js";
-import type { SchemaSlice } from "./types.js";
+import { validateSemanticCoverage } from "./semantic-validator.js";
+import type { ProviderResponse, SchemaSlice } from "./types.js";
 
 export interface GenerateQueryOptions {
   question: string;
@@ -94,7 +97,7 @@ export async function generateQuery(options: GenerateQueryOptions): Promise<Gene
     options.approvedSensitiveColumns ?? new Set<string>(),
     groundingTables
   );
-  const sensitiveDeps = collectSensitiveDependencies(irResult, entityTable);
+  const sensitiveDeps = collectSensitiveDependencies(irResult, entityTable, approved);
   const unapprovedDeps = sensitiveDeps.filter((d) => !approved.has(`${d.table}.${d.column}`));
 
   if (unapprovedDeps.length > 0) {
@@ -114,16 +117,14 @@ export async function generateQuery(options: GenerateQueryOptions): Promise<Gene
     priorEntity: followUpContext.priorEntity
   });
 
-  const response = await options.provider.generate({
-    question: options.question,
-    inputLanguage: options.inputLanguage,
-    outputLanguage: options.outputLanguage,
-    dialect: options.dialect,
-    schema: schemaSlice,
-    priorIr: options.priorIr ?? null
-  });
-
   const queryLanguage = options.dialect === "mongodb" ? "mongodb_pipeline" : "sql";
+  const outcome = await callProviderWithValidation(
+    options,
+    schemaSlice,
+    irResult.ir,
+    queryLanguage
+  );
+  const { response, plan, semanticValidation } = outcome;
 
   const result: GeneratedQueryResult = {
     queryId: randomUUID(),
@@ -139,14 +140,24 @@ export async function generateQuery(options: GenerateQueryOptions): Promise<Gene
     assumptions: response.assumptions,
     needsClarification: response.needsClarification,
     clarificationQuestion: response.clarificationQuestion,
-    confidence: response.confidence,
-    warnings: response.warnings,
+    confidence:
+      response.status === "success"
+        ? computeConfidence({
+            schemaProvided: true,
+            ir: plan,
+            semanticPassed: semanticValidation.passed
+          })
+        : null,
+    warnings: resultWarnings(response.warnings, semanticValidation),
     safety: null,
     approvalRequest: null,
-    schemaContext: "provided"
+    schemaContext: "provided",
+    complexity: plan ? (plan.complexity ?? estimateComplexity(plan)) : undefined,
+    semanticValidation: response.status === "success" ? semanticValidation : null,
+    executionEligible: response.status === "success" && semanticValidation.passed
   };
 
-  return { result, ir: response.ir, pendingSensitiveApprovals: [] };
+  return { result, ir: response.ir ?? plan, pendingSensitiveApprovals: [] };
 }
 
 const NO_SCHEMA_WARNING =
@@ -177,16 +188,9 @@ async function generateSchemaFreeQuery(
     excludedSensitiveColumns: []
   };
 
-  const response = await options.provider.generate({
-    question: options.question,
-    inputLanguage: options.inputLanguage,
-    outputLanguage: options.outputLanguage,
-    dialect: options.dialect,
-    schema: schemaSlice,
-    priorIr: options.priorIr ?? null
-  });
-
   const queryLanguage = options.dialect === "mongodb" ? "mongodb_pipeline" : "sql";
+  const outcome = await callProviderWithValidation(options, schemaSlice, sf.ir, queryLanguage);
+  const { response, plan, semanticValidation } = outcome;
 
   const result: GeneratedQueryResult = {
     queryId: randomUUID(),
@@ -202,15 +206,105 @@ async function generateSchemaFreeQuery(
     assumptions: [...response.assumptions, ...sf.assumptions],
     needsClarification: response.needsClarification,
     clarificationQuestion: response.clarificationQuestion,
-    confidence: response.confidence,
-    warnings: [...response.warnings, NO_SCHEMA_WARNING, NO_SENSITIVITY_WARNING],
+    confidence:
+      response.status === "success"
+        ? computeConfidence({
+            schemaProvided: false,
+            ir: plan,
+            inferredIdentifiers: sf.inferredIdentifiers,
+            semanticPassed: semanticValidation.passed
+          })
+        : null,
+    warnings: [
+      ...resultWarnings(response.warnings, semanticValidation),
+      NO_SCHEMA_WARNING,
+      NO_SENSITIVITY_WARNING
+    ],
     safety: null,
     approvalRequest: null,
     schemaContext: "none",
-    inferredIdentifiers: sf.inferredIdentifiers
+    inferredIdentifiers: sf.inferredIdentifiers,
+    complexity: plan ? (plan.complexity ?? estimateComplexity(plan)) : undefined,
+    semanticValidation: response.status === "success" ? semanticValidation : null,
+    executionEligible: false
   };
 
-  return { result, ir: response.ir ?? sf.ir, pendingSensitiveApprovals: [] };
+  return { result, ir: response.ir ?? plan ?? sf.ir, pendingSensitiveApprovals: [] };
+}
+
+interface ProviderOutcome {
+  response: ProviderResponse;
+  plan: SemanticIR | null;
+  semanticValidation: { passed: boolean; issues: string[] };
+}
+
+async function callProviderWithValidation(
+  options: GenerateQueryOptions,
+  schemaSlice: SchemaSlice,
+  planIr: SemanticIR | null,
+  queryLanguage: "sql" | "mongodb_pipeline"
+): Promise<ProviderOutcome> {
+  const baseRequest = {
+    question: options.question,
+    inputLanguage: options.inputLanguage,
+    outputLanguage: options.outputLanguage,
+    dialect: options.dialect,
+    schema: schemaSlice,
+    priorIr: options.priorIr ?? null,
+    planHint: planIr
+  };
+
+  let response = await options.provider.generate(baseRequest);
+  let plan = response.ir ?? planIr;
+  let semanticValidation = { passed: true, issues: [] as string[] };
+
+  if (response.status === "success" && response.query) {
+    semanticValidation = validateSemanticCoverage(
+      plan,
+      response.query,
+      options.dialect,
+      queryLanguage
+    );
+
+    if (!semanticValidation.passed) {
+      const retry = await options.provider.generate({
+        ...baseRequest,
+        correctionContext: semanticValidation.issues
+      });
+      if (retry.status === "success" && retry.query) {
+        const retryPlan = retry.ir ?? plan;
+        const retryValidation = validateSemanticCoverage(
+          retryPlan,
+          retry.query,
+          options.dialect,
+          queryLanguage
+        );
+        if (
+          retryValidation.passed ||
+          retryValidation.issues.length < semanticValidation.issues.length
+        ) {
+          response = retry;
+          plan = retryPlan;
+          semanticValidation = retryValidation;
+        }
+      }
+    }
+  }
+
+  return { response, plan, semanticValidation };
+}
+
+function resultWarnings(
+  providerWarnings: string[],
+  semanticValidation: { passed: boolean; issues: string[] }
+): string[] {
+  if (semanticValidation.passed || semanticValidation.issues.length === 0) {
+    return providerWarnings;
+  }
+  return [
+    ...providerWarnings,
+    `Semantic validation failed: ${semanticValidation.issues.join("; ")}`
+  ];
 }
 
 function blockedResult(
@@ -266,7 +360,8 @@ function approvalRequiredResult(
 
 function collectSensitiveDependencies(
   irResult: { ir: SemanticIR; selectedColumns: string[] },
-  entityTable: SchemaTable | null
+  entityTable: SchemaTable | null,
+  approved: ReadonlySet<string>
 ): SensitiveColumnDependency[] {
   if (!entityTable || !irResult.ir.entity) return [];
 
@@ -279,6 +374,28 @@ function collectSensitiveDependencies(
   irResult.ir.filters.forEach((f) => add(f.column));
   add(irResult.ir.dateRange?.column);
   irResult.selectedColumns.forEach(add);
+
+  const filterColSet = new Set(
+    irResult.ir.filters.map(
+      (f) => f.column.toLowerCase().split(".").pop() ?? f.column.toLowerCase()
+    )
+  );
+  const onlyFilterCols =
+    irResult.selectedColumns.length > 0 &&
+    irResult.selectedColumns.every((c) => filterColSet.has(c.toLowerCase()));
+  const treatsAsUnspecified = irResult.selectedColumns.length === 0 || onlyFilterCols;
+  const selectsAllColumns =
+    treatsAsUnspecified &&
+    !(irResult.ir.groupBy.length > 0 && irResult.ir.metric) &&
+    irResult.ir.intent !== "count" &&
+    (irResult.ir.intent === "filter" || !irResult.ir.metric);
+  if (selectsAllColumns) {
+    for (const c of entityTable.columns) {
+      if (isSensitiveSchemaColumn(c) && approved.has(`${entityTable.name}.${c.name}`)) {
+        add(c.name);
+      }
+    }
+  }
 
   const byLowerName = new Map(entityTable.columns.map((c) => [c.name.toLowerCase(), c]));
   const out: SensitiveColumnDependency[] = [];

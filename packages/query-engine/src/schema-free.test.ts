@@ -41,7 +41,7 @@ describe("generateQuery — schema-free generation", () => {
       dialect: "postgresql",
       question: "Show employees in Pune."
     });
-    expect(pg.query).toContain("city = 'Pune'");
+    expect(pg.query).toContain("\"city\" = 'Pune'");
 
     const { result: oracle } = await generateQuery({
       ...baseOptions,
@@ -86,7 +86,7 @@ describe("generateQuery — schema-free generation", () => {
       question: "Show the top 5 employees by salary."
     });
     expect(result.status).toBe("success");
-    expect(result.query).toMatch(/ORDER BY salary DESC/i);
+    expect(result.query).toMatch(/salary DESC/i);
     expect(result.query).toMatch(/LIMIT 5/i);
   });
 

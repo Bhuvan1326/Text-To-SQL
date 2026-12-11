@@ -13,7 +13,7 @@
   "dependencies": {
     "@querypilot/security": "workspace:*",
     "@querypilot/shared": "workspace:*",
-    "mongodb": "^6.10.0",
+    "mongodb": "^7.10.0",
     "mssql": "^11.0.1",
     "mysql2": "^3.11.0",
     "oracledb": "^6.7.0",

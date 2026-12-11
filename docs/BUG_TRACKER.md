@@ -2,8 +2,8 @@
 
 Every entry below was reproduced against real running code, fixed, covered
 by a regression test, and re-verified. Bugs from earlier passes are listed
-in `docs/REMAINING_IMPLEMENTATION_AUDIT.md` §10; this file covers the
-full-project audit pass.
+in the (since-removed) remaining-implementation audit; this file covers
+the full-project audit pass.
 
 **Baseline before this pass:** 154 unit + 30 integration + 34 Python tests passing.
 

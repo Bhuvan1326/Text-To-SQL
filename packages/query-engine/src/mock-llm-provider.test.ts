@@ -30,7 +30,8 @@ describe("MockLLMProvider — successful generation", () => {
     expect(result.status).toBe("success");
     expect(result.queryType).toBe("SELECT");
     expect(result.query).toContain("SELECT");
-    expect(result.query).toContain("ORDER BY salary DESC");
+    expect(result.query).toContain("salary DESC");
+    expect(result.query).toContain("employees.id");
     expect(result.query).toContain("LIMIT 10");
     expect(result.tablesUsed).toEqual(["employees"]);
     expect(result.columnsUsed).toContain("salary");
@@ -215,7 +216,7 @@ describe("MockLLMProvider — follow-up regeneration", () => {
     });
     const result = await provider.generate(req);
     expect(result.status).toBe("success");
-    expect(result.tablesUsed).toEqual(["employees"]);
+    expect(result.tablesUsed).toEqual(["employees", "departments"]);
     expect(result.query).toContain("FROM employees");
   });
 

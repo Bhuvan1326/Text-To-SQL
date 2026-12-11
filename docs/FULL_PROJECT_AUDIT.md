@@ -1,5 +1,12 @@
 # QueryPilot — Full Project Audit (PARTIAL)
 
+> **Superseded for current status.** This is a point-in-time audit from an
+> early phase — its "Known gaps" (authentication, live remote execution,
+> Playwright E2E, Docker verification, durable metadata store) have since
+> been implemented. For the authoritative implemented/verified/deferred
+> breakdown see [`RELEASE_STATUS.md`](RELEASE_STATUS.md); for the security
+> audit see [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md).
+
 **Status of this document:** the audit brief covers 55 areas. This pass covered a
 subset in depth; it did **not** complete the full forensic audit. Everything marked
 VERIFIED below was exercised by an automated test or live run in this pass. Areas

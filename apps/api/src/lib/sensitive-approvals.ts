@@ -10,7 +10,7 @@ import { AppError, ErrorCode } from "./errors.js";
 
 export const SENSITIVE_APPROVAL_TTL_MS = 10 * 60 * 1000;
 
-export function issueSensitiveApprovalGrant(
+export async function issueSensitiveApprovalGrant(
   app: FastifyInstance,
   args: {
     sessionId: string;
@@ -18,7 +18,7 @@ export function issueSensitiveApprovalGrant(
     question: string;
     columns: SensitiveColumnDependency[];
   }
-): SensitiveApprovalGrant {
+): Promise<SensitiveApprovalGrant> {
   const now = Date.now();
   const grant: SensitiveApprovalGrant = {
     approvalId: randomUUID(),
@@ -32,7 +32,7 @@ export function issueSensitiveApprovalGrant(
   return app.store.saveSensitiveApproval(grant);
 }
 
-export function resolveSensitiveColumnApprovals(
+export async function resolveSensitiveColumnApprovals(
   app: FastifyInstance,
   args: {
     sessionId: string;
@@ -42,7 +42,7 @@ export function resolveSensitiveColumnApprovals(
     approvalId?: string | undefined;
     snapshot: SchemaSnapshotRecord;
   }
-): Set<string> {
+): Promise<Set<string>> {
   const { approvedSensitiveColumns } = args;
   if (approvedSensitiveColumns.length === 0) return new Set();
 
@@ -82,7 +82,7 @@ export function resolveSensitiveColumnApprovals(
       "Sensitive column approvals require a prior approval request for this query."
     );
   }
-  const grant = app.store.getSensitiveApproval(args.approvalId);
+  const grant = await app.store.getSensitiveApproval(args.approvalId);
   const grantValid =
     grant !== null &&
     grant.sessionId === args.sessionId &&

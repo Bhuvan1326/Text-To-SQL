@@ -9,6 +9,7 @@ import type {
   ExecuteReadOnlyOptions,
   ExecuteReadOnlyResult
 } from "./adapter-interface.js";
+import { assertSingleStatement } from "./shared/sql-guard.js";
 
 const nodeRequire = createRequire(import.meta.url);
 const { DatabaseSync } = nodeRequire("node:sqlite") as { DatabaseSync: typeof DatabaseSyncType };
@@ -107,6 +108,7 @@ export class SqliteAdapter implements DatabaseAdapter {
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult> {
+    assertSingleStatement(query);
     const db = new DatabaseSync(filePath, { readOnly: true });
     const start = performance.now();
     try {

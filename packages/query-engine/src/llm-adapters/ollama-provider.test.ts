@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { ProviderRequestError } from "../llm-provider.js";
+import { ProviderRequestError, ProviderResponseError } from "../llm-provider.js";
 import { retrieveRelevantSchema } from "../schema-retriever.js";
 import { sampleSchema } from "../test-fixtures.js";
 import type { GenerationRequest } from "../types.js";
@@ -20,15 +20,18 @@ let responder: (body: string) => { status: number; body: string } = () => ({
   status: 200,
   body: JSON.stringify({ response: "{}" })
 });
+let hangRequests = false;
 
 beforeEach(async () => {
   lastRequest = null;
+  hangRequests = false;
   server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
       const body = Buffer.concat(chunks).toString("utf-8");
       lastRequest = { headers: req.headers, url: req.url, body };
+      if (hangRequests) return;
       const { status, body: respBody } = responder(body);
       res.writeHead(status, { "content-type": "application/json" });
       res.end(respBody);
@@ -40,6 +43,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  server.closeAllConnections?.();
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
@@ -91,5 +95,33 @@ describe("OllamaProvider", () => {
   it("throws ProviderRequestError when the local Ollama server is unreachable (connection refused)", async () => {
     const provider = new OllamaProvider({ model: "llama3.1", baseUrl: "http://127.0.0.1:1" });
     await expect(provider.generate(baseRequest())).rejects.toThrow(ProviderRequestError);
+  });
+
+  it("times out when the server never responds", async () => {
+    hangRequests = true;
+    const provider = new OllamaProvider({ model: "llama3.1", baseUrl, timeoutMs: 80 });
+    await expect(provider.generate(baseRequest())).rejects.toThrow(/timed out/);
+  });
+
+  it("rejects a malformed (non-JSON) model response", async () => {
+    responder = () => ({
+      status: 200,
+      body: JSON.stringify({ response: "this is not json at all" })
+    });
+    const provider = new OllamaProvider({ model: "llama3.1", baseUrl });
+    await expect(provider.generate(baseRequest())).rejects.toThrow(ProviderResponseError);
+  });
+
+  it("accepts a fenced ```json response (repair path)", async () => {
+    responder = () => ({
+      status: 200,
+      body: JSON.stringify({
+        response:
+          '```json\n{"status":"success","query":"SELECT 1","explanation":"ok","tablesUsed":["employees"],"columnsUsed":["name"],"assumptions":[],"needsClarification":false,"clarificationQuestion":null,"confidence":0.9,"warnings":[]}\n```'
+      })
+    });
+    const provider = new OllamaProvider({ model: "llama3.1", baseUrl });
+    const result = await provider.generate(baseRequest());
+    expect(result.status).toBe("success");
   });
 });

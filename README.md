@@ -132,6 +132,20 @@ Verify: `curl http://localhost:4000/health` → `{"status":"alive",...}`.
 
 Stop with `Ctrl+C` or `docker compose down` (`-v` also wipes the DB volume).
 
+### Production deployment
+
+Apply the production overlay (requires `SESSION_SIGNING_SECRET` and
+`POSTGRES_PASSWORD` in `.env` — see `infra/.env.example` comments):
+
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
+```
+
+The overlay enables `NODE_ENV=production`, `METADATA_STORE=postgres`
+(auto-migrates at boot), auth accounts, hardened `TRUST_PROXY`/CORS, and
+unpublishes Postgres. Full runbook — backups, restore, rollback, DR notes —
+in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ### Optional: live database test services
 
 To exercise the remote adapters against real engines, start the throwaway
@@ -157,9 +171,11 @@ are in `docs/TEST_PLAN.md`. Stop them with
 - **Node.js ≥ 22.5** (developed on 24)
 - **pnpm ≥ 9** — `corepack enable && corepack prepare pnpm@latest --activate`
 - **Python ≥ 3.11** — for `apps/sql-engine` only
-- Postgres is **optional** — the API currently uses an in-memory metadata store;
-  `/ready` will report `database: error` without it but everything else works.
-  To run it: `docker compose up postgres`.
+- Postgres is **optional for development** — the API defaults to an
+  in-memory metadata store (`METADATA_STORE=memory`); sessions/accounts
+  don't survive restarts. For durable state set `METADATA_STORE=postgres`
+  (migrations run automatically at boot) — see
+  [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ### Setup
 
@@ -193,20 +209,24 @@ All API config is validated at startup via Zod (`apps/api/src/env.ts`) — a bad
 or missing value fails fast. See [`infra/.env.example`](infra/.env.example) for
 the full annotated list. Key variables:
 
-| Variable                                             | Default                                                        | Purpose                                               |
-| ---------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| `LLM_PROVIDER`                                       | `mock`                                                         | `mock` · `anthropic` · `openai_compatible` · `ollama` |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`              | — / `claude-sonnet-4-6`                                        | Anthropic provider                                    |
-| `OPENAI_COMPATIBLE_API_KEY` / `_BASE_URL` / `_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini`                | OpenAI-compatible provider                            |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL`                   | `http://localhost:11434` / `llama3.1`                          | Local model, zero data egress                         |
-| `DATABASE_URL`                                       | `postgresql://querypilot:querypilot@localhost:5432/querypilot` | App metadata DB                                       |
-| `SQL_ENGINE_URL`                                     | `http://localhost:4100`                                        | Internal sql-engine URL                               |
-| `SESSION_SIGNING_SECRET`                             | dev placeholder                                                | **Must** be set for `NODE_ENV=production`             |
-| `CORS_ALLOWED_ORIGINS`                               | `http://localhost:5173`                                        | Comma-separated allowed origins                       |
-| `QUERY_MAX_ROW_LIMIT` / `QUERY_TIMEOUT_MS`           | `1000` / `10000`                                               | Execution guardrails                                  |
-| `RATE_LIMIT_*_PER_MINUTE`                            | `20`/`20`/`30`                                                 | generate / execute / upload limits                    |
-| `MAX_CONCURRENT_DB_CONNECTIONS`                      | `20`                                                           | Cap on live remote connections per API process        |
-| `DB_CONNECTION_IDLE_TIMEOUT_MINUTES`                 | `30`                                                           | Idle remote connections are closed after this         |
+| Variable                                             | Default                                                        | Purpose                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
+| `LLM_PROVIDER`                                       | `mock`                                                         | `mock` · `anthropic` · `openai_compatible` · `ollama`     |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`              | — / `claude-sonnet-4-6`                                        | Anthropic provider                                        |
+| `OPENAI_COMPATIBLE_API_KEY` / `_BASE_URL` / `_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini`                | OpenAI-compatible provider                                |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL`                   | `http://localhost:11434` / `llama3.1`                          | Local model, zero data egress                             |
+| `DATABASE_URL`                                       | `postgresql://querypilot:querypilot@localhost:5432/querypilot` | App metadata DB (used when `METADATA_STORE=postgres`)     |
+| `METADATA_STORE`                                     | `memory`                                                       | `memory` · `postgres` — durable sessions/accounts/history |
+| `AUTH_ACCOUNTS_ENABLED`                              | `false`                                                        | Enables `/api/auth/*` register/login/logout/me            |
+| `TRUST_PROXY`                                        | private ranges                                                 | Proxy IPs/CIDRs trusted for `X-Forwarded-For`             |
+| `API_BODY_LIMIT_BYTES`                               | `1048576`                                                      | Max request body size                                     |
+| `SQL_ENGINE_URL`                                     | `http://localhost:4100`                                        | Internal sql-engine URL                                   |
+| `SESSION_SIGNING_SECRET`                             | dev placeholder                                                | **Must** be set for `NODE_ENV=production`                 |
+| `CORS_ALLOWED_ORIGINS`                               | `http://localhost:5173`                                        | Comma-separated allowed origins                           |
+| `QUERY_MAX_ROW_LIMIT` / `QUERY_TIMEOUT_MS`           | `1000` / `10000`                                               | Execution guardrails                                      |
+| `RATE_LIMIT_*_PER_MINUTE`                            | `20`/`20`/`30`                                                 | generate / execute / upload limits                        |
+| `MAX_CONCURRENT_DB_CONNECTIONS`                      | `20`                                                           | Cap on live remote connections per API process            |
+| `DB_CONNECTION_IDLE_TIMEOUT_MINUTES`                 | `30`                                                           | Idle remote connections are closed after this             |
 
 With `LLM_PROVIDER=mock` (the default) the app works end-to-end with **no API
 keys** — the mock deterministically answers a defined set of question patterns
@@ -236,25 +256,27 @@ Try it with the bundled demo data: `sample-data/demo.sqlite`
 Base URL `http://localhost:4000`. Full contract in
 [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
-| Method         | Endpoint                                           | Purpose                                          |
-| -------------- | -------------------------------------------------- | ------------------------------------------------ |
-| `GET`          | `/health`, `/ready`                                | Liveness / readiness (dependency checks)         |
-| `POST`         | `/api/sessions` · `GET`/`DELETE /api/sessions/:id` | Session lifecycle + workspace cleanup            |
-| `POST`         | `/api/schema/parse`                                | Schema from DDL text or manual table entry       |
-| `POST`         | `/api/schema/upload`                               | Upload SQLite / CSV / JSON (magic-byte detected) |
-| `POST`         | `/api/schema/:schemaId/approve`                    | Commit a pending CSV/JSON import                 |
-| `GET`          | `/api/schema/:sessionId`                           | Fetch active schema snapshot                     |
-| `POST`         | `/api/query/generate`                              | NL question → validated query + explanation      |
-| `POST`         | `/api/query/validate`                              | Validate an edited query string                  |
-| `POST`         | `/api/query/execute`                               | Execute (requires `confirm: true`, read-only)    |
-| `POST`         | `/api/query/follow-up`                             | Context-aware follow-up question                 |
-| `POST`         | `/api/connections/test`                            | Test remote DB credentials (no session needed)   |
-| `POST`         | `/api/connections`                                 | Open a session-scoped remote connection          |
-| `GET`/`DELETE` | `/api/connections/:sessionId`                      | Connection status / disconnect                   |
-| `GET`          | `/api/connections/:sessionId/objects`              | Browse schemas/tables/collections                |
-| `POST`         | `/api/connections/:sessionId/schema`               | Introspect live DB → schema snapshot             |
-| `GET`/`POST`   | `/api/history` · `DELETE /api/history/:id`         | Opt-in query history                             |
-| `GET`/`PATCH`  | `/api/settings`                                    | Per-session privacy + app settings               |
+| Method         | Endpoint                                           | Purpose                                           |
+| -------------- | -------------------------------------------------- | ------------------------------------------------- |
+| `GET`          | `/health`, `/ready`                                | Liveness / readiness (dependency checks)          |
+| `POST`         | `/api/auth/register` · `/login` · `/logout`        | Optional accounts (flag: `AUTH_ACCOUNTS_ENABLED`) |
+| `GET`          | `/api/auth/me`                                     | Current account from signed `qp_auth` cookie      |
+| `POST`         | `/api/sessions` · `GET`/`DELETE /api/sessions/:id` | Session lifecycle + workspace cleanup             |
+| `POST`         | `/api/schema/parse`                                | Schema from DDL text or manual table entry        |
+| `POST`         | `/api/schema/upload`                               | Upload SQLite / CSV / JSON (magic-byte detected)  |
+| `POST`         | `/api/schema/:schemaId/approve`                    | Commit a pending CSV/JSON import                  |
+| `GET`          | `/api/schema/:sessionId`                           | Fetch active schema snapshot                      |
+| `POST`         | `/api/query/generate`                              | NL question → validated query + explanation       |
+| `POST`         | `/api/query/validate`                              | Validate an edited query string                   |
+| `POST`         | `/api/query/execute`                               | Execute (requires `confirm: true`, read-only)     |
+| `POST`         | `/api/query/follow-up`                             | Context-aware follow-up question                  |
+| `POST`         | `/api/connections/test`                            | Test remote DB credentials (no session needed)    |
+| `POST`         | `/api/connections`                                 | Open a session-scoped remote connection           |
+| `GET`/`DELETE` | `/api/connections/:sessionId`                      | Connection status / disconnect                    |
+| `GET`          | `/api/connections/:sessionId/objects`              | Browse schemas/tables/collections                 |
+| `POST`         | `/api/connections/:sessionId/schema`               | Introspect live DB → schema snapshot              |
+| `GET`/`POST`   | `/api/history` · `DELETE /api/history/:id`         | Opt-in query history                              |
+| `GET`/`PATCH`  | `/api/settings`                                    | Per-session privacy + app settings                |
 
 The `sql-engine` exposes only internal endpoints (`/internal/sql/validate`,
 `/internal/sql/format`, `/internal/sql/parse-ddl`, `/health`) and is never
@@ -291,11 +313,10 @@ pytest
 Query generation + validation ships for all six dialects, and live read-only
 execution works for **SQLite uploads** and **remote connections** to PostgreSQL,
 MySQL, Oracle, SQL Server, and MongoDB (session-scoped, idle-reaped, credentials
-held in memory only). Live integration against real database instances is
-covered by optional Docker-based integration tests — see
-[`docs/TODO.md`](docs/TODO.md) for the phased roadmap and
-[`docs/REMAINING_IMPLEMENTATION_AUDIT.md`](docs/REMAINING_IMPLEMENTATION_AUDIT.md)
-for a detailed gap analysis.
+held in memory only). Durable metadata persistence (Postgres) and optional
+account auth are implemented and verified against a production container build.
+See [`docs/TODO.md`](docs/TODO.md) for the phased roadmap and
+[`docs/FULL_PROJECT_AUDIT.md`](docs/FULL_PROJECT_AUDIT.md) for the project audit.
 
 ---
 
@@ -304,6 +325,11 @@ for a detailed gap analysis.
 - [Architecture](docs/ARCHITECTURE.md) — system design, data flows, tech decisions
 - [API contract](docs/API_CONTRACT.md) — request/response schemas
 - [Threat model](docs/THREAT_MODEL.md) — security controls T1–T19
+- [Security guide](docs/SECURITY.md) — operational security reference
+- [Deployment](docs/DEPLOYMENT.md) — production runbook, backups, rollback
+- [Environment](docs/ENVIRONMENT.md) — full env-var reference
+- [Contributing](docs/CONTRIBUTING.md) — setup, checks, conventions
+- [Dialect compatibility](docs/DIALECT_COMPATIBILITY.md) · [Security audit](docs/SECURITY_AUDIT.md)
 - [Test plan](docs/TEST_PLAN.md) · [TODO](docs/TODO.md)
 - [Full project audit](docs/FULL_PROJECT_AUDIT.md) · [Bug tracker](docs/BUG_TRACKER.md)
 

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createSessionRequestSchema } from "@querypilot/shared";
 import type { FastifyPluginAsync } from "fastify";
 
+import { getAuthUser } from "../lib/auth.js";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { ok } from "../lib/response.js";
 import { requireActiveSession } from "../lib/session-guard.js";
@@ -22,8 +23,11 @@ const sessionRoutes: FastifyPluginAsync = async (app) => {
     const now = new Date();
     const expires = new Date(now.getTime() + app.config.SESSION_TTL_HOURS * 60 * 60 * 1000);
 
+    const authUser = await getAuthUser(app, request);
+
     const session: SessionRecord = {
       sessionId: randomUUID(),
+      userId: authUser?.userId ?? null,
       locale: parsed.data.locale,
       dialect: null,
       schemaId: null,
@@ -40,24 +44,24 @@ const sessionRoutes: FastifyPluginAsync = async (app) => {
       workspaceDir: null
     };
 
-    app.store.createSession(session);
+    await app.store.createSession(session);
     reply.status(201).send(ok(request.requestId, toSessionView(session)));
   });
 
   app.get<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
-    const session = requireActiveSession(app, request.params.id);
+    const session = await requireActiveSession(app, request.params.id);
     reply.send(ok(request.requestId, toSessionView(session)));
   });
 
   app.delete<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
-    const session = requireActiveSession(app, request.params.id);
+    const session = await requireActiveSession(app, request.params.id);
 
-    app.store.deleteGeneratedQueriesForSession(session.sessionId);
-    app.store.deleteSchemaForSession(session.sessionId);
-    app.store.deletePendingSchemasForSession(session.sessionId);
-    app.store.deleteSensitiveApprovalsForSession(session.sessionId);
-    app.store.deleteHistoryForSession(session.sessionId);
-    app.store.deleteSession(session.sessionId);
+    await app.store.deleteGeneratedQueriesForSession(session.sessionId);
+    await app.store.deleteSchemaForSession(session.sessionId);
+    await app.store.deletePendingSchemasForSession(session.sessionId);
+    await app.store.deleteSensitiveApprovalsForSession(session.sessionId);
+    await app.store.deleteHistoryForSession(session.sessionId);
+    await app.store.deleteSession(session.sessionId);
     await app.workspace.deleteSessionWorkspace(session.sessionId);
     await app.connections.disconnect(session.sessionId);
 
@@ -68,6 +72,7 @@ const sessionRoutes: FastifyPluginAsync = async (app) => {
 function toSessionView(session: SessionRecord) {
   return {
     sessionId: session.sessionId,
+    userId: session.userId ?? null,
     mode: computeMode(session),
     dialect: session.dialect,
     databaseConnected: session.executionAllowed,

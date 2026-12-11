@@ -5,13 +5,16 @@ import type { SchemaSnapshotRecord, SessionRecord } from "../store/metadata-stor
 import { AppError, ErrorCode } from "./errors.js";
 import { purgeSessionMetadata } from "./session-reaper.js";
 
-export function requireActiveSession(app: FastifyInstance, sessionId: string): SessionRecord {
-  const session = app.store.getSession(sessionId);
+export async function requireActiveSession(
+  app: FastifyInstance,
+  sessionId: string
+): Promise<SessionRecord> {
+  const session = await app.store.getSession(sessionId);
   if (!session) {
     throw new AppError(ErrorCode.SESSION_EXPIRED, "Session not found or has expired.");
   }
   if (new Date(session.expiresAt).getTime() <= Date.now()) {
-    purgeSessionMetadata(app, session.sessionId);
+    await purgeSessionMetadata(app, session.sessionId);
     void app.workspace.deleteSessionWorkspace(session.sessionId).catch((err: unknown) => {
       app.log.error(
         { err, sessionId: session.sessionId },
@@ -23,12 +26,12 @@ export function requireActiveSession(app: FastifyInstance, sessionId: string): S
   return session;
 }
 
-export function requireSchemaSnapshot(
+export async function requireSchemaSnapshot(
   app: FastifyInstance,
   schemaId: string,
   sessionId: string
-): SchemaSnapshotRecord {
-  const snapshot = app.store.getSchemaSnapshot(schemaId);
+): Promise<SchemaSnapshotRecord> {
+  const snapshot = await app.store.getSchemaSnapshot(schemaId);
   if (!snapshot || snapshot.sessionId !== sessionId) {
     throw new AppError(ErrorCode.SCHEMA_NOT_FOUND, "No schema has been provided for this session.");
   }

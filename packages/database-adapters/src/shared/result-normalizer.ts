@@ -1,4 +1,27 @@
-export function normalizeValue(value: unknown): unknown {
+const TZ_AWARE_DATE_TYPES = new Set([
+  "timestamp with time zone",
+  "timestamptz",
+  "timestamp with local time zone",
+  "datetimeoffset"
+]);
+const LOCAL_TEMPORAL_TYPE = /^(date|datetime2?|smalldatetime|timestamp)/i;
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function localTemporalString(d: Date): string {
+  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const hasTime =
+    d.getHours() !== 0 || d.getMinutes() !== 0 || d.getSeconds() !== 0 || d.getMilliseconds() !== 0;
+  if (!hasTime) return date;
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  return d.getMilliseconds() === 0
+    ? `${date}T${time}`
+    : `${date}T${time}.${String(d.getMilliseconds()).padStart(3, "0")}`;
+}
+
+export function normalizeValue(value: unknown, typeHint?: string): unknown {
   if (value === null || value === undefined) return null;
 
   if (typeof value === "object") {
@@ -8,7 +31,13 @@ export function normalizeValue(value: unknown): unknown {
         return (v.toHexString as () => string)();
       } catch {}
     }
-    if (value instanceof Date) return value.toISOString();
+    if (value instanceof Date) {
+      const t = typeHint?.toLowerCase();
+      if (!t || TZ_AWARE_DATE_TYPES.has(t) || !LOCAL_TEMPORAL_TYPE.test(t)) {
+        return value.toISOString();
+      }
+      return localTemporalString(value);
+    }
     if (typeof Buffer !== "undefined" && Buffer.isBuffer(value)) {
       return { $binary: (value as Buffer).toString("base64") };
     }
@@ -25,7 +54,7 @@ export function normalizeValue(value: unknown): unknown {
     if (ctor === "Decimal" || ctor === "Decimal128") {
       return String(value);
     }
-    if (Array.isArray(value)) return value.map(normalizeValue);
+    if (Array.isArray(value)) return value.map((v) => normalizeValue(v));
     if (ctor === "Object" || ctor === "Document") {
       const out: Record<string, unknown> = {};
       for (const [k, val] of Object.entries(value as Record<string, unknown>)) {
@@ -64,7 +93,7 @@ export function rowsToColumnsAndCells(
     type: declaredColumns?.find((c) => c.name === name)?.type ?? inferColumnType(records, name)
   }));
 
-  const rows = records.map((r) => names.map((n) => normalizeValue(r[n])));
+  const rows = records.map((r) => names.map((n, i) => normalizeValue(r[n], columns[i]?.type)));
   return { columns, rows };
 }
 

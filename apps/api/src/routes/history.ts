@@ -21,9 +21,9 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
       throw new AppError(ErrorCode.VALIDATION_ERROR, "Invalid history query parameters.");
     }
     const { sessionId, page, pageSize } = parsed.data;
-    requireActiveSession(app, sessionId);
+    await requireActiveSession(app, sessionId);
 
-    const { entries, total } = app.store.listHistoryForSession(sessionId, page, pageSize);
+    const { entries, total } = await app.store.listHistoryForSession(sessionId, page, pageSize);
     reply.send(ok(request.requestId, { entries, total, page, pageSize }));
   });
 
@@ -38,7 +38,7 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
       throw new AppError(ErrorCode.VALIDATION_ERROR, "sessionId and queryId are required.");
     }
     const { sessionId, queryId } = parsed.data;
-    const session = requireActiveSession(app, sessionId);
+    const session = await requireActiveSession(app, sessionId);
 
     if (!session.privacy.saveQueryHistory) {
       throw new AppError(
@@ -47,7 +47,7 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
       );
     }
 
-    const generated = app.store.getGeneratedQuery(queryId);
+    const generated = await app.store.getGeneratedQuery(queryId);
     if (!generated || generated.sessionId !== sessionId) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
@@ -71,7 +71,7 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
       explanation: generated.result.explanation,
       createdAt: new Date().toISOString()
     };
-    app.store.saveHistoryEntry(entry);
+    await app.store.saveHistoryEntry(entry);
 
     reply.status(201).send(ok(request.requestId, entry));
   });
@@ -83,16 +83,16 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
       if (!sessionId) {
         throw new AppError(ErrorCode.VALIDATION_ERROR, "A sessionId query parameter is required.");
       }
-      requireActiveSession(app, sessionId);
+      await requireActiveSession(app, sessionId);
 
-      const entry = app.store.getHistoryEntry(request.params.id);
+      const entry = await app.store.getHistoryEntry(request.params.id);
       if (!entry || entry.sessionId !== sessionId) {
         throw new AppError(
           ErrorCode.NOT_FOUND,
           "No history entry found with that ID for this session."
         );
       }
-      app.store.deleteHistoryEntry(request.params.id);
+      await app.store.deleteHistoryEntry(request.params.id);
 
       reply.status(204).send();
     }

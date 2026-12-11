@@ -1,22 +1,42 @@
+import type { SemanticIR } from "@querypilot/shared";
+
 import type { GenerationRequest } from "./types.js";
+
+// Schema identifiers come from user-supplied schemas or remote databases and
+// are interpolated into the prompt. Strip control characters (newlines could
+// smuggle instructions) and cap length so a hostile identifier cannot reshape
+// the prompt. The post-generation validator remains the authoritative check.
+function promptSafeIdent(raw: string): string {
+  const cleaned = raw
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length > 128 ? `${cleaned.slice(0, 128)}…` : cleaned;
+}
 
 export function buildSystemPrompt(request: GenerationRequest): string {
   const tableDescriptions = request.schema.tables
     .map((t) => {
       const cols = t.columns
-        .map((c) => `${c.name} (${c.type}${c.primaryKey ? ", primary key" : ""})`)
+        .map(
+          (c) =>
+            `${promptSafeIdent(c.name)} (${promptSafeIdent(c.type)}${c.primaryKey ? ", primary key" : ""})`
+        )
         .join(", ");
       const fks = t.foreignKeys
-        .map((fk) => `${fk.column} -> ${fk.referencesTable}.${fk.referencesColumn}`)
+        .map(
+          (fk) =>
+            `${promptSafeIdent(fk.column)} -> ${promptSafeIdent(fk.referencesTable)}.${promptSafeIdent(fk.referencesColumn)}`
+        )
         .join(", ");
-      return `- ${t.name}: ${cols}${fks ? ` | foreign keys: ${fks}` : ""}`;
+      return `- ${promptSafeIdent(t.name)}: ${cols}${fks ? ` | foreign keys: ${fks}` : ""}`;
     })
     .join("\n");
 
   const excluded =
     request.schema.excludedSensitiveColumns.length > 0
       ? `\nThe following columns were withheld from you because they look sensitive and are excluded by default: ${request.schema.excludedSensitiveColumns
-          .map((e) => `${e.table}.${e.column}`)
+          .map((e) => `${promptSafeIdent(e.table)}.${promptSafeIdent(e.column)}`)
           .join(
             ", "
           )}. If the question requires one of these, ask for clarification instead of guessing.`
@@ -45,9 +65,58 @@ export function buildSystemPrompt(request: GenerationRequest): string {
   ].join("\n");
 }
 
+function summarizePlan(ir: SemanticIR): string {
+  const parts: string[] = [];
+  if (ir.intent && ir.intent !== "unknown") parts.push(`intent=${ir.intent}`);
+  if (ir.entity) parts.push(`entity=${promptSafeIdent(ir.entity)}`);
+  if (ir.metric) parts.push(`metric=${promptSafeIdent(ir.metric)}`);
+  if (ir.filters.length > 0)
+    parts.push(
+      `filters=${ir.filters.map((f) => `${promptSafeIdent(f.column)}${f.op}${f.value}`).join(",")}`
+    );
+  if (ir.groupBy.length > 0) parts.push(`groupBy=${ir.groupBy.map(promptSafeIdent).join(",")}`);
+  if (ir.having?.length)
+    parts.push(
+      `having=${ir.having.map((h) => `${promptSafeIdent(h.column)}${h.op}${h.value}`).join(",")}`
+    );
+  if (ir.joins?.length)
+    parts.push(
+      `joins=${ir.joins.map((j) => `${j.kind} ${promptSafeIdent(j.table)} ON ${promptSafeIdent(j.on)}`).join("; ")}`
+    );
+  if (ir.orderBy?.length)
+    parts.push(
+      `orderBy=${ir.orderBy.map((o) => `${promptSafeIdent(o.expr)} ${o.direction}`).join(",")}`
+    );
+  else if (ir.sortDirection) parts.push(`sort=${ir.sortDirection}`);
+  if (ir.limit !== null && ir.limit !== undefined) parts.push(`limit=${ir.limit}`);
+  if (ir.offset !== null && ir.offset !== undefined) parts.push(`offset=${ir.offset}`);
+  if (ir.distinct || ir.intent === "distinct") parts.push("distinct=true");
+  if (ir.windows?.length)
+    parts.push(
+      `windows=${ir.windows.map((w) => `${w.fn}(${w.column ? promptSafeIdent(w.column) : "*"})`).join(",")}`
+    );
+  if (ir.setOps?.length) parts.push(`setOps=${ir.setOps.join(",")}`);
+  if (ir.subqueries?.length)
+    parts.push(
+      `subqueries=${ir.subqueries.map((s) => `${s.kind}:${promptSafeIdent(s.table)}`).join(",")}`
+    );
+  if (ir.caseExprs?.length) parts.push(`caseExprs=${ir.caseExprs.length}`);
+  if (ir.dateRange) parts.push(`dateRange=${promptSafeIdent(ir.dateRange.column)}`);
+  if (ir.aggFn) parts.push(`aggFn=${ir.aggFn}`);
+  if (ir.complexity) parts.push(`complexity=${ir.complexity}`);
+  return parts.join("; ");
+}
+
 export function buildUserPrompt(request: GenerationRequest): string {
   const followUpNote = request.priorIr
     ? `\nThis is a follow-up to a prior question; the previous interpretation was: ${JSON.stringify(request.priorIr)}. Regenerate the complete query from scratch incorporating the new constraint — do not just append text.`
     : "";
-  return `Question (${request.inputLanguage}): ${request.question}\nRespond in ${request.outputLanguage} for the explanation text.${followUpNote}`;
+  const planNote = request.planHint
+    ? `\nDetected semantic query plan (authoritative — preserve every element): ${summarizePlan(request.planHint)}.`
+    : "";
+  const correctionNote =
+    request.correctionContext && request.correctionContext.length > 0
+      ? `\nA previous attempt failed semantic validation. Fix exactly these problems and preserve everything else: ${request.correctionContext.join("; ")}.`
+      : "";
+  return `Question (${request.inputLanguage}): ${request.question}\nRespond in ${request.outputLanguage} for the explanation text.${followUpNote}${planNote}${correctionNote}`;
 }

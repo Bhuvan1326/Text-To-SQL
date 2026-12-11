@@ -1,0 +1,185 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: 9
+  NODE_VERSION: 22
+
+jobs:
+  checks:
+    name: Format · Lint · Typecheck · Unit · Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+
+  python:
+    name: sql-engine (pytest + ruff)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sql-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/sql-engine/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check app tests
+
+      - name: Tests (pytest)
+        run: pytest -q
+
+  integration:
+    name: Integration + execution eval
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: querypilot
+          POSTGRES_PASSWORD: querypilot
+          POSTGRES_DB: querypilot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U querypilot -d querypilot"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: appdb
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -uroot -proot"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+    env:
+      # Exec-eval remote dialects point at the service containers.
+      QP_EVAL_PG_HOST: localhost
+      QP_EVAL_PG_PORT: "5432"
+      QP_EVAL_PG_DB: querypilot
+      QP_EVAL_PG_USER: querypilot
+      QP_EVAL_PG_PASSWORD: querypilot
+      QP_EVAL_MYSQL_HOST: localhost
+      QP_EVAL_MYSQL_PORT: "3306"
+      QP_EVAL_MYSQL_DB: appdb
+      QP_EVAL_MYSQL_USER: root
+      QP_EVAL_MYSQL_PASSWORD: root
+      QP_EVAL_MONGO_URI: mongodb://localhost:27017
+      QP_EVAL_MONGO_DB: querypilot_eval
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/sql-engine/requirements.txt
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace (required by api imports)
+        run: pnpm build
+
+      - name: Install sql-engine
+        run: pip install -r apps/sql-engine/requirements.txt
+        working-directory: apps/sql-engine
+
+      - name: Start sql-engine
+        run: |
+          cd apps/sql-engine
+          uvicorn app.main:app --host 127.0.0.1 --port 4100 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4100/health && exit 0
+            sleep 1
+          done
+          echo "sql-engine failed to start" && exit 1
+
+      - name: Integration tests (incl. sqlite/pg/mysql/mongo exec eval)
+        run: pnpm test:integration
+
+      - name: Migration validation
+        # Metadata tables (users/sessions/...) share the eval database — names
+        # do not collide with seeded eval tables, and migrations are idempotent.
+        run: pnpm --filter @querypilot/api migrate
+        env:
+          DATABASE_URL: postgresql://querypilot:querypilot@localhost:5432/querypilot
+
+  docker:
+    name: Docker builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build api image
+        run: docker build -f infra/docker/api.Dockerfile -t querypilot-api:ci .
+
+      - name: Build web image
+        run: docker build -f infra/docker/web.Dockerfile -t querypilot-web:ci .
+
+      - name: Build sql-engine image
+        run: docker build -f infra/docker/sql-engine.Dockerfile -t querypilot-sql-engine:ci .
+
+      - name: Verify api image ships migrations + boots
+        run: |
+          docker run --rm --entrypoint ls querypilot-api:ci -la /app/dist/db/migrations

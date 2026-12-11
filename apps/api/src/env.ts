@@ -20,10 +20,16 @@ const envSchema = z.object({
   SESSION_TTL_HOURS: z.coerce.number().positive().default(12),
 
   AUTH_ACCOUNTS_ENABLED: z.coerce.boolean().default(false),
+  AUTH_COOKIE_NAME: z.string().default("qp_auth"),
+  AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().positive().default(10),
+
+  METADATA_STORE: z.enum(["memory", "postgres"]).default("memory"),
 
   SQL_ENGINE_URL: z.string().url().default("http://localhost:4100"),
 
   DATABASE_URL: z.string().default("postgresql://querypilot:querypilot@localhost:5432/querypilot"),
+
+  API_BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
 
   UPLOAD_MAX_FILE_SIZE_MB: z.coerce.number().positive().default(25),
   UPLOAD_MAX_ROWS: z.coerce.number().positive().default(200_000),
@@ -41,6 +47,16 @@ const envSchema = z.object({
   RATE_LIMIT_GENERATE_PER_MINUTE: z.coerce.number().positive().default(20),
   RATE_LIMIT_EXECUTE_PER_MINUTE: z.coerce.number().positive().default(20),
   RATE_LIMIT_UPLOAD_PER_MINUTE: z.coerce.number().positive().default(30),
+
+  TRUST_PROXY: z
+    .string()
+    .default("loopback,linklocal,uniquelocal,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
+    .transform((val) =>
+      val
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    ),
 
   LLM_PROVIDER: z.enum(["anthropic", "openai_compatible", "ollama", "mock"]).default("mock"),
   ANTHROPIC_API_KEY: z.string().optional(),

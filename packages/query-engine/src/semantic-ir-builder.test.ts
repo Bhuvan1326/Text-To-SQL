@@ -33,7 +33,7 @@ describe("buildSemanticIr — English", () => {
     const { ir } = buildSemanticIr("Show average salary by department.", sampleSchema, "sqlite");
     expect(ir.intent).toBe("avg_min_max");
     expect(ir.metric).toBe("salary");
-    expect(ir.groupBy).toEqual(["department_id"]);
+    expect(ir.groupBy).toEqual(["departments.name"]);
   });
 
   it("grounds a numeric filter question", () => {

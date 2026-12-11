@@ -86,6 +86,14 @@ export interface Dictionary {
     execute: string;
     followUp: string;
     followUpPlaceholder: string;
+    complexity: string;
+    complexityEasy: string;
+    complexityMedium: string;
+    complexityHard: string;
+    complexityExpert: string;
+    semanticValidation: string;
+    semanticVerified: string;
+    executionNotEligible: string;
   };
   clarification: {
     title: string;
@@ -240,7 +248,16 @@ const en: Dictionary = {
     validate: "Re-validate",
     execute: "Execute",
     followUp: "Ask a follow-up",
-    followUpPlaceholder: "Only from the Pune department."
+    followUpPlaceholder: "Only from the Pune department.",
+    complexity: "Complexity",
+    complexityEasy: "Easy",
+    complexityMedium: "Medium",
+    complexityHard: "Hard",
+    complexityExpert: "Expert",
+    semanticValidation: "Semantic validation",
+    semanticVerified: "All requested clauses are present in the generated query.",
+    executionNotEligible:
+      "This query is not eligible for execution — identifiers or relationships could not be fully verified."
   },
   clarification: {
     title: "One more detail",
@@ -398,7 +415,16 @@ const hi: Dictionary = {
     validate: "पुनः सत्यापित करें",
     execute: "निष्पादित करें",
     followUp: "फॉलो-अप पूछें",
-    followUpPlaceholder: "केवल पुणे विभाग से।"
+    followUpPlaceholder: "केवल पुणे विभाग से।",
+    complexity: "जटिलता",
+    complexityEasy: "सरल",
+    complexityMedium: "मध्यम",
+    complexityHard: "कठिन",
+    complexityExpert: "विशेषज्ञ",
+    semanticValidation: "सिमेंटिक सत्यापन",
+    semanticVerified: "अनुरोधित सभी क्लॉज़ जनरेट की गई क्वेरी में मौजूद हैं।",
+    executionNotEligible:
+      "यह क्वेरी निष्पादन के लिए योग्य नहीं है — पहचानकर्ता या संबंध पूरी तरह सत्यापित नहीं हो सके।"
   },
   clarification: {
     title: "एक और जानकारी चाहिए",
@@ -556,7 +582,16 @@ const mr: Dictionary = {
     validate: "पुन्हा पडताळा",
     execute: "अंमलात आणा",
     followUp: "पुढील प्रश्न विचारा",
-    followUpPlaceholder: "फक्त पुणे विभागातील."
+    followUpPlaceholder: "फक्त पुणे विभागातील.",
+    complexity: "गुंतागुंत",
+    complexityEasy: "सोपे",
+    complexityMedium: "मध्यम",
+    complexityHard: "कठीण",
+    complexityExpert: "तज्ज्ञ",
+    semanticValidation: "सिमेंटिक पडताळणी",
+    semanticVerified: "विनंती केलेले सर्व खंड तयार केलेल्या क्वेरीमध्ये आहेत.",
+    executionNotEligible:
+      "ही क्वेरी अंमलबजावणीसाठी पात्र नाही — ओळखी किंवा संबंध पूर्णपणे पडताळता आले नाहीत."
   },
   clarification: {
     title: "आणखी एक तपशील हवा",

@@ -1,3 +1,5 @@
+import { pathToFileURL } from "node:url";
+
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
@@ -8,13 +10,16 @@ import { loadEnv } from "./env.js";
 import { reapExpiredSessions } from "./lib/session-reaper.js";
 import configPlugin from "./plugins/config.js";
 import errorHandlerPlugin from "./plugins/error-handler.js";
+import metricsPlugin from "./plugins/metrics.js";
 import postgresPlugin from "./plugins/postgres.js";
 import requestIdPlugin from "./plugins/request-id.js";
 import servicesPlugin from "./plugins/services.js";
 import storePlugin from "./plugins/store.js";
+import authRoutes from "./routes/auth.js";
 import connectionRoutes from "./routes/connections.js";
 import healthRoutes from "./routes/health.js";
 import historyRoutes from "./routes/history.js";
+import metricsRoutes from "./routes/metrics.js";
 import queryRoutes from "./routes/query.js";
 import schemaRoutes from "./routes/schema.js";
 import sessionRoutes from "./routes/sessions.js";
@@ -42,7 +47,8 @@ export async function buildServer() {
         censor: "[redacted]"
       }
     },
-    trustProxy: true
+    bodyLimit: env.API_BODY_LIMIT_BYTES,
+    trustProxy: env.TRUST_PROXY
   });
 
   await app.register(requestIdPlugin);
@@ -72,14 +78,19 @@ export async function buildServer() {
   await app.register(postgresPlugin);
   await app.register(storePlugin);
   await app.register(servicesPlugin);
+  await app.register(metricsPlugin);
 
   await app.register(healthRoutes);
+  await app.register(metricsRoutes);
   await app.register(sessionRoutes);
   await app.register(schemaRoutes);
   await app.register(connectionRoutes);
   await app.register(queryRoutes);
   await app.register(historyRoutes);
   await app.register(settingsRoutes);
+  if (env.AUTH_ACCOUNTS_ENABLED) {
+    await app.register(authRoutes);
+  }
 
   const runReaper = () => {
     reapExpiredSessions(app).catch((err: unknown) => {
@@ -118,6 +129,6 @@ async function main() {
   process.on("SIGINT", () => void shutdown("SIGINT"));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   void main();
 }

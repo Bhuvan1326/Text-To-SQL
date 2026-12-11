@@ -1,0 +1,82 @@
+/* eslint-disable no-console -- CLI tooling: stdout is the output channel */
+
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { SqliteAdapter } from "@querypilot/database-adapters";
+import { getRemoteAdapter } from "@querypilot/database-adapters";
+
+import type { ExpectedResult } from "./compare.js";
+import { EXEC_CASES, type ExpectedResultsFile } from "./exec-cases.js";
+import { defaultExecConfigs, seedDialect } from "./seed-dialects.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_PATH = path.join(__dirname, "expected-results.json");
+
+const EXEC_OPTS = { timeoutMs: 15000, maxRows: 5000, maxResultBytes: 4 * 1024 * 1024 };
+
+async function main(): Promise<void> {
+  const configs = defaultExecConfigs();
+  const sqliteCfg = configs.find((c) => c.dialect === "sqlite")!;
+  const mongoCfg = configs.find((c) => c.dialect === "mongodb")!;
+
+  console.log("Seeding SQLite eval database…");
+  await seedDialect(sqliteCfg);
+
+  const cases: Record<string, ExpectedResult> = {};
+  const sqlite = new SqliteAdapter();
+
+  for (const evalCase of EXEC_CASES) {
+    if (evalCase.mongo || evalCase.expectStatus === "needs_clarification" || !evalCase.goldSql) {
+      continue;
+    }
+    const res = await sqlite.executeReadOnly(sqliteCfg.sqlitePath!, evalCase.goldSql, EXEC_OPTS);
+    cases[evalCase.id] = {
+      columns: res.columns.map((c) => c.name),
+      rows: res.rows,
+      ordered: evalCase.ordered
+    };
+    console.log(`  ${evalCase.id}: ${res.rows.length} rows × ${res.columns.length} cols`);
+  }
+
+  try {
+    const adapter = getRemoteAdapter("mongodb");
+    const conn = await adapter.connect(mongoCfg.config as never);
+    try {
+      await seedDialect(mongoCfg);
+      for (const evalCase of EXEC_CASES.filter((c) => c.mongo)) {
+        if (!evalCase.mongoSpec) continue;
+        const spec = JSON.stringify(evalCase.mongoSpec);
+        const res = await adapter.executeReadOnly(conn, spec, EXEC_OPTS);
+        cases[evalCase.id] = {
+          columns: res.columns.map((c) => c.name),
+          rows: res.rows,
+          ordered: evalCase.ordered
+        };
+        console.log(
+          `  ${evalCase.id}: ${res.rows.length} rows × ${res.columns.length} cols (mongo)`
+        );
+      }
+    } finally {
+      await adapter.disconnect(conn);
+    }
+  } catch (err) {
+    console.log(
+      `  (mongo unreachable — mongo expected results skipped: ${(err as Error).message})`
+    );
+  }
+
+  const out: ExpectedResultsFile = {
+    generatedAt: new Date().toISOString(),
+    goldSqliteVersion: "node:sqlite",
+    cases
+  };
+  writeFileSync(OUT_PATH, JSON.stringify(out, null, 2) + "\n");
+  console.log(`Wrote ${Object.keys(cases).length} expected results → ${OUT_PATH}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

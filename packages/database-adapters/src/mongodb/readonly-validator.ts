@@ -51,7 +51,8 @@ const ALLOWED_AGGREGATION_STAGES = new Set([
   "$bucket",
   "$bucketAuto",
   "$facet",
-  "$redact"
+  "$redact",
+  "$lookup"
 ]);
 
 const DANGEROUS_OPERATORS = new Set([
@@ -60,7 +61,6 @@ const DANGEROUS_OPERATORS = new Set([
   "$accumulator",
   "$out",
   "$merge",
-  "$lookup",
   "$graphLookup",
   "$unionWith",
   "$currentOp",
@@ -123,6 +123,9 @@ function validateFind(
   }
   if (spec.limit !== undefined && (!Number.isInteger(spec.limit) || spec.limit < 1)) {
     issues.push("limit must be a positive integer.");
+  }
+  if (spec.skip !== undefined && (!Number.isInteger(spec.skip) || spec.skip < 0)) {
+    issues.push("skip must be a non-negative integer.");
   }
 }
 
@@ -334,6 +337,78 @@ function validateStageBody(
             local.push(`${path}.output entries must be {_id, default?} objects.`);
           }
         }
+      }
+      break;
+    }
+
+    case "$lookup": {
+      if (!isPlainObject(body)) {
+        local.push(`${path} must be an object.`);
+        break;
+      }
+      const b = body as Record<string, unknown>;
+      const keys = Object.keys(b);
+      const hasJoin = typeof b.localField === "string" && typeof b.foreignField === "string";
+      const hasPipeline = Array.isArray(b.pipeline);
+      if (typeof b.from !== "string" || !/^[A-Za-z_][A-Za-z0-9_.]*$/.test(b.from)) {
+        local.push(`${path}.from must be a collection name.`);
+      }
+      if (typeof b.as !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(b.as)) {
+        local.push(`${path}.as must be a valid output field name.`);
+      }
+      if (hasJoin && hasPipeline) {
+        local.push(`${path} cannot combine localField/foreignField with pipeline.`);
+      } else if (hasJoin) {
+        for (const f of ["localField", "foreignField"] as const) {
+          const v = b[f];
+          if (
+            typeof v !== "string" ||
+            !/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(v)
+          ) {
+            local.push(`${path}.${f} must be a field path.`);
+          }
+        }
+        const extra = keys.filter((k) => !["from", "localField", "foreignField", "as"].includes(k));
+        if (extra.length > 0) {
+          local.push(`${path} has unsupported options: ${extra.join(",")}.`);
+        }
+      } else if (hasPipeline) {
+        const extra = keys.filter((k) => !["from", "as", "let", "pipeline"].includes(k));
+        if (extra.length > 0) {
+          local.push(`${path} has unsupported options: ${extra.join(",")}.`);
+        }
+        if (b.let !== undefined && !isPlainObject(b.let)) {
+          local.push(`${path}.let must be an object of variable definitions.`);
+        }
+        const pipe = b.pipeline as unknown[];
+        if (pipe.length === 0) local.push(`${path}.pipeline must not be empty.`);
+        if (pipe.length > MAX_PIPELINE_STAGES) {
+          local.push(`${path}.pipeline exceeds ${MAX_PIPELINE_STAGES} stages.`);
+        }
+        pipe.forEach((subStage, j) => {
+          if (!isPlainObject(subStage)) {
+            local.push(`${path}.pipeline[${j}] must be an object.`);
+            return;
+          }
+          for (const subName of Object.keys(subStage)) {
+            if (!ALLOWED_AGGREGATION_STAGES.has(subName)) {
+              local.push(`Disallowed aggregation stage in lookup pipeline: ${subName}`);
+              continue;
+            }
+            local.push(
+              ...validateStageBody(
+                subName,
+                (subStage as Record<string, unknown>)[subName],
+                j,
+                local,
+                budget,
+                depth + 1
+              )
+            );
+          }
+        });
+      } else {
+        local.push(`${path} requires either localField+foreignField or a pipeline.`);
       }
       break;
     }

@@ -105,11 +105,47 @@ describe("validateMongoQuery — aggregate", () => {
     expect(result.validated).toBe(false);
   });
 
-  it("rejects $lookup (cross-collection access)", () => {
+  it("allows restricted equality-form $lookup", () => {
     const result = validateMongoQuery({
       operation: "aggregate",
       collection: "employees",
       pipeline: [{ $lookup: { from: "salaries", localField: "id", foreignField: "emp", as: "s" } }]
+    });
+    expect(result.validated).toBe(true);
+  });
+
+  it("rejects $lookup with disallowed options", () => {
+    const result = validateMongoQuery({
+      operation: "aggregate",
+      collection: "employees",
+      pipeline: [
+        {
+          $lookup: {
+            from: "salaries",
+            localField: "id",
+            foreignField: "emp",
+            as: "s",
+            pipeline: [{ $match: {} }]
+          }
+        }
+      ]
+    });
+    expect(result.validated).toBe(false);
+  });
+
+  it("rejects $lookup pipelines containing write stages", () => {
+    const result = validateMongoQuery({
+      operation: "aggregate",
+      collection: "employees",
+      pipeline: [
+        {
+          $lookup: {
+            from: "salaries",
+            as: "s",
+            pipeline: [{ $out: "exfil" }]
+          }
+        }
+      ]
     });
     expect(result.validated).toBe(false);
   });

@@ -47,3 +47,7 @@ Thumbs.db
 
 # Docker
 .docker/
+
+# Eval artifacts (reports are regenerable; fixtures are committed)
+packages/query-engine/eval/reports/
+!packages/query-engine/eval/fixtures/

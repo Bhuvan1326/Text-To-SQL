@@ -101,6 +101,9 @@ export interface GeneratedQueryResult {
   approvalRequest?: SensitiveColumnApprovalRequest | null;
   schemaContext?: "none" | "provided";
   inferredIdentifiers?: string[];
+  complexity?: "easy" | "medium" | "hard" | "expert";
+  semanticValidation?: { passed: boolean; issues: string[] } | null;
+  executionEligible?: boolean;
 }
 
 export interface SafetyReport {
@@ -131,9 +134,84 @@ export interface SemanticIR {
   metric: string | null;
   sortDirection: "ascending" | "descending" | null;
   limit: number | null;
-  filters: Array<{ column: string; op: string; value: string }>;
+  filters: Array<{ column: string; op: string; value: string; inferred?: boolean }>;
   groupBy: string[];
-  dateRange: { column: string; from: string | null; to: string | null } | null;
+  dateRange: {
+    column: string;
+    from: string | null;
+    to: string | null;
+    kind?:
+      | "year"
+      | "month"
+      | "before_year"
+      | "after_year"
+      | "current_month"
+      | "past_days"
+      | "today"
+      | "yesterday"
+      | null;
+    days?: number | null;
+  } | null;
+  joins?: Array<{
+    table: string;
+    kind: "inner" | "left" | "right" | "full";
+    on: string;
+    inferred?: boolean;
+  }>;
+  having?: Array<{ column: string; op: string; value: string }>;
+  orderBy?: Array<{ expr: string; direction: "asc" | "desc" }>;
+  offset?: number | null;
+  distinct?: boolean;
+  windows?: Array<{
+    fn:
+      | "ROW_NUMBER"
+      | "RANK"
+      | "DENSE_RANK"
+      | "SUM"
+      | "AVG"
+      | "LAG"
+      | "LEAD"
+      | "NTILE"
+      | "FIRST_VALUE"
+      | "LAST_VALUE"
+      | "PERCENT_RANK"
+      | "CUME_DIST";
+    partitionBy?: string[];
+    orderBy?: string;
+    column?: string;
+    alias?: string;
+    offset?: number;
+    frame?: { preceding: number } | "unbounded_both";
+  }>;
+  extraAggs?: Array<{ fn: "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"; alias: string }>;
+  ctes?: Array<{
+    name: string;
+    kind: "group_lookup" | "ranked_rows";
+    table: string;
+    groupBy?: string[];
+    aggs?: Array<{
+      fn: "AVG" | "SUM" | "COUNT" | "MIN" | "MAX";
+      column?: string;
+      alias: string;
+    }>;
+    windows?: NonNullable<SemanticIR["windows"]>;
+    innerFilters?: Array<{ column: string; op: string; value: string }>;
+    innerDateRange?: SemanticIR["dateRange"];
+    joinOn?: string;
+    outerWhere?: Array<{ column: string; op: string; value: string }>;
+  }>;
+  analyticalCols?: Array<{
+    kind: "pct_of_total" | "diff_prev" | "diff_next" | "running_share";
+    column: string;
+    alias: string;
+    partitionBy?: string[];
+    orderBy?: string;
+  }>;
+  setOps?: Array<"UNION" | "INTERSECT" | "EXCEPT">;
+  subqueries?: Array<{ kind: "exists" | "scalar" | "in"; table: string; description: string }>;
+  caseExprs?: Array<{ condition: string; thenValue: string }>;
+  aggFn?: "SUM" | "AVG" | "MIN" | "MAX" | "COUNT" | null;
+  complexity?: "easy" | "medium" | "hard" | "expert";
 }
 
 export interface ExecutionResult {

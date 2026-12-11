@@ -17,8 +17,10 @@ import type {
   RemoteConnection,
   RemoteDatabaseAdapter
 } from "../adapter-interface.js";
+import { assertSingleStatement } from "../shared/sql-guard.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { assertHostAllowed } from "../shared/host-guard.js";
+import { guardPoolErrors } from "../shared/pool-guard.js";
 import { enforceResultByteCap, rowsToColumnsAndCells } from "../shared/result-normalizer.js";
 
 const POOL_CONNECTION_LIMIT = 4;
@@ -182,6 +184,7 @@ export class MysqlAdapter implements RemoteDatabaseAdapter<MysqlConnectionConfig
     query: string,
     options: ExecuteReadOnlyOptions
   ): Promise<ExecuteReadOnlyResult> {
+    assertSingleStatement(query);
     const start = performance.now();
     const conn: PoolConnection = await connection.client.getConnection();
     const timeout = setTimeout(() => {
@@ -253,12 +256,14 @@ export class MysqlAdapter implements RemoteDatabaseAdapter<MysqlConnectionConfig
     let pool: Pool | undefined;
     try {
       pool = mysql.createPool(base);
+      guardPoolErrors(pool, "mysql");
       await pool.query("SELECT 1");
       return pool;
     } catch (err) {
       await pool?.end().catch(() => undefined);
       if (config.ssl === "prefer" && isSslFallbackError(err)) {
         const pool2 = mysql.createPool({ ...base, ssl: undefined, allowPublicKeyRetrieval: true });
+        guardPoolErrors(pool2, "mysql");
         try {
           await pool2.query("SELECT 1");
           return pool2;

@@ -10,6 +10,7 @@ import type {
 
 export interface SessionRecord {
   sessionId: string;
+  userId?: string | null;
   locale: string;
   dialect: DialectId | null;
   schemaId: string | null;
@@ -51,6 +52,13 @@ export interface SensitiveApprovalGrant {
   expiresAt: string;
 }
 
+export interface UserRecord {
+  userId: string;
+  email: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
 export interface QueryHistoryRecord {
   historyId: string;
   sessionId: string;
@@ -71,39 +79,43 @@ export function computeMode(
 }
 
 export interface MetadataStore {
-  createSession(record: SessionRecord): SessionRecord;
-  getSession(sessionId: string): SessionRecord | null;
-  listSessions(): SessionRecord[];
-  updateSession(sessionId: string, patch: Partial<SessionRecord>): SessionRecord | null;
-  deleteSession(sessionId: string): boolean;
+  createSession(record: SessionRecord): Promise<SessionRecord>;
+  getSession(sessionId: string): Promise<SessionRecord | null>;
+  listSessions(): Promise<SessionRecord[]>;
+  updateSession(sessionId: string, patch: Partial<SessionRecord>): Promise<SessionRecord | null>;
+  deleteSession(sessionId: string): Promise<boolean>;
 
-  saveSchemaSnapshot(record: SchemaSnapshotRecord): SchemaSnapshotRecord;
-  getSchemaSnapshot(schemaId: string): SchemaSnapshotRecord | null;
-  getLatestSchemaForSession(sessionId: string): SchemaSnapshotRecord | null;
-  deleteSchemaForSession(sessionId: string): void;
+  saveSchemaSnapshot(record: SchemaSnapshotRecord): Promise<SchemaSnapshotRecord>;
+  getSchemaSnapshot(schemaId: string): Promise<SchemaSnapshotRecord | null>;
+  getLatestSchemaForSession(sessionId: string): Promise<SchemaSnapshotRecord | null>;
+  deleteSchemaForSession(sessionId: string): Promise<void>;
 
-  savePendingSchema(record: SchemaSnapshotRecord): SchemaSnapshotRecord;
-  getPendingSchema(schemaId: string): SchemaSnapshotRecord | null;
-  approvePendingSchema(schemaId: string): SchemaSnapshotRecord | null;
-  deletePendingSchemasForSession(sessionId: string): void;
+  savePendingSchema(record: SchemaSnapshotRecord): Promise<SchemaSnapshotRecord>;
+  getPendingSchema(schemaId: string): Promise<SchemaSnapshotRecord | null>;
+  approvePendingSchema(schemaId: string): Promise<SchemaSnapshotRecord | null>;
+  deletePendingSchemasForSession(sessionId: string): Promise<void>;
 
-  saveGeneratedQuery(record: GeneratedQueryRecord): GeneratedQueryRecord;
-  getGeneratedQuery(queryId: string): GeneratedQueryRecord | null;
-  deleteGeneratedQueriesForSession(sessionId: string): void;
+  saveGeneratedQuery(record: GeneratedQueryRecord): Promise<GeneratedQueryRecord>;
+  getGeneratedQuery(queryId: string): Promise<GeneratedQueryRecord | null>;
+  deleteGeneratedQueriesForSession(sessionId: string): Promise<void>;
 
-  saveSensitiveApproval(record: SensitiveApprovalGrant): SensitiveApprovalGrant;
-  getSensitiveApproval(approvalId: string): SensitiveApprovalGrant | null;
-  deleteSensitiveApprovalsForSession(sessionId: string): void;
+  saveSensitiveApproval(record: SensitiveApprovalGrant): Promise<SensitiveApprovalGrant>;
+  getSensitiveApproval(approvalId: string): Promise<SensitiveApprovalGrant | null>;
+  deleteSensitiveApprovalsForSession(sessionId: string): Promise<void>;
 
-  saveHistoryEntry(record: QueryHistoryRecord): QueryHistoryRecord;
+  saveHistoryEntry(record: QueryHistoryRecord): Promise<QueryHistoryRecord>;
   listHistoryForSession(
     sessionId: string,
     page: number,
     pageSize: number
-  ): { entries: QueryHistoryRecord[]; total: number };
-  getHistoryEntry(historyId: string): QueryHistoryRecord | null;
-  deleteHistoryEntry(historyId: string): boolean;
-  deleteHistoryForSession(sessionId: string): void;
+  ): Promise<{ entries: QueryHistoryRecord[]; total: number }>;
+  getHistoryEntry(historyId: string): Promise<QueryHistoryRecord | null>;
+  deleteHistoryEntry(historyId: string): Promise<boolean>;
+  deleteHistoryForSession(sessionId: string): Promise<void>;
+
+  createUser(record: UserRecord): Promise<UserRecord>;
+  getUserByEmail(email: string): Promise<UserRecord | null>;
+  getUserById(userId: string): Promise<UserRecord | null>;
 }
 
 export class InMemoryMetadataStore implements MetadataStore {
@@ -113,21 +125,26 @@ export class InMemoryMetadataStore implements MetadataStore {
   private readonly queries = new Map<string, GeneratedQueryRecord>();
   private readonly sensitiveApprovals = new Map<string, SensitiveApprovalGrant>();
   private readonly history = new Map<string, QueryHistoryRecord>();
+  private readonly users = new Map<string, UserRecord>();
+  private readonly usersByEmail = new Map<string, string>();
 
-  createSession(record: SessionRecord): SessionRecord {
+  async createSession(record: SessionRecord): Promise<SessionRecord> {
     this.sessions.set(record.sessionId, record);
     return record;
   }
 
-  listSessions(): SessionRecord[] {
+  async listSessions(): Promise<SessionRecord[]> {
     return [...this.sessions.values()];
   }
 
-  getSession(sessionId: string): SessionRecord | null {
+  async getSession(sessionId: string): Promise<SessionRecord | null> {
     return this.sessions.get(sessionId) ?? null;
   }
 
-  updateSession(sessionId: string, patch: Partial<SessionRecord>): SessionRecord | null {
+  async updateSession(
+    sessionId: string,
+    patch: Partial<SessionRecord>
+  ): Promise<SessionRecord | null> {
     const existing = this.sessions.get(sessionId);
     if (!existing) return null;
     const updated = { ...existing, ...patch };
@@ -135,20 +152,20 @@ export class InMemoryMetadataStore implements MetadataStore {
     return updated;
   }
 
-  deleteSession(sessionId: string): boolean {
+  async deleteSession(sessionId: string): Promise<boolean> {
     return this.sessions.delete(sessionId);
   }
 
-  saveSchemaSnapshot(record: SchemaSnapshotRecord): SchemaSnapshotRecord {
+  async saveSchemaSnapshot(record: SchemaSnapshotRecord): Promise<SchemaSnapshotRecord> {
     this.schemas.set(record.schemaId, record);
     return record;
   }
 
-  getSchemaSnapshot(schemaId: string): SchemaSnapshotRecord | null {
+  async getSchemaSnapshot(schemaId: string): Promise<SchemaSnapshotRecord | null> {
     return this.schemas.get(schemaId) ?? null;
   }
 
-  getLatestSchemaForSession(sessionId: string): SchemaSnapshotRecord | null {
+  async getLatestSchemaForSession(sessionId: string): Promise<SchemaSnapshotRecord | null> {
     let latest: SchemaSnapshotRecord | null = null;
     for (const snapshot of this.schemas.values()) {
       if (snapshot.sessionId !== sessionId) continue;
@@ -157,22 +174,22 @@ export class InMemoryMetadataStore implements MetadataStore {
     return latest;
   }
 
-  deleteSchemaForSession(sessionId: string): void {
+  async deleteSchemaForSession(sessionId: string): Promise<void> {
     for (const [id, snapshot] of this.schemas.entries()) {
       if (snapshot.sessionId === sessionId) this.schemas.delete(id);
     }
   }
 
-  savePendingSchema(record: SchemaSnapshotRecord): SchemaSnapshotRecord {
+  async savePendingSchema(record: SchemaSnapshotRecord): Promise<SchemaSnapshotRecord> {
     this.pendingSchemas.set(record.schemaId, record);
     return record;
   }
 
-  getPendingSchema(schemaId: string): SchemaSnapshotRecord | null {
+  async getPendingSchema(schemaId: string): Promise<SchemaSnapshotRecord | null> {
     return this.pendingSchemas.get(schemaId) ?? null;
   }
 
-  approvePendingSchema(schemaId: string): SchemaSnapshotRecord | null {
+  async approvePendingSchema(schemaId: string): Promise<SchemaSnapshotRecord | null> {
     const record = this.pendingSchemas.get(schemaId);
     if (!record) return null;
     this.pendingSchemas.delete(schemaId);
@@ -180,52 +197,52 @@ export class InMemoryMetadataStore implements MetadataStore {
     return record;
   }
 
-  deletePendingSchemasForSession(sessionId: string): void {
+  async deletePendingSchemasForSession(sessionId: string): Promise<void> {
     for (const [id, snapshot] of this.pendingSchemas.entries()) {
       if (snapshot.sessionId === sessionId) this.pendingSchemas.delete(id);
     }
   }
 
-  saveGeneratedQuery(record: GeneratedQueryRecord): GeneratedQueryRecord {
+  async saveGeneratedQuery(record: GeneratedQueryRecord): Promise<GeneratedQueryRecord> {
     this.queries.set(record.queryId, record);
     return record;
   }
 
-  getGeneratedQuery(queryId: string): GeneratedQueryRecord | null {
+  async getGeneratedQuery(queryId: string): Promise<GeneratedQueryRecord | null> {
     return this.queries.get(queryId) ?? null;
   }
 
-  deleteGeneratedQueriesForSession(sessionId: string): void {
+  async deleteGeneratedQueriesForSession(sessionId: string): Promise<void> {
     for (const [id, query] of this.queries.entries()) {
       if (query.sessionId === sessionId) this.queries.delete(id);
     }
   }
 
-  saveSensitiveApproval(record: SensitiveApprovalGrant): SensitiveApprovalGrant {
+  async saveSensitiveApproval(record: SensitiveApprovalGrant): Promise<SensitiveApprovalGrant> {
     this.sensitiveApprovals.set(record.approvalId, record);
     return record;
   }
 
-  getSensitiveApproval(approvalId: string): SensitiveApprovalGrant | null {
+  async getSensitiveApproval(approvalId: string): Promise<SensitiveApprovalGrant | null> {
     return this.sensitiveApprovals.get(approvalId) ?? null;
   }
 
-  deleteSensitiveApprovalsForSession(sessionId: string): void {
+  async deleteSensitiveApprovalsForSession(sessionId: string): Promise<void> {
     for (const [id, grant] of this.sensitiveApprovals.entries()) {
       if (grant.sessionId === sessionId) this.sensitiveApprovals.delete(id);
     }
   }
 
-  saveHistoryEntry(record: QueryHistoryRecord): QueryHistoryRecord {
+  async saveHistoryEntry(record: QueryHistoryRecord): Promise<QueryHistoryRecord> {
     this.history.set(record.historyId, record);
     return record;
   }
 
-  listHistoryForSession(
+  async listHistoryForSession(
     sessionId: string,
     page: number,
     pageSize: number
-  ): { entries: QueryHistoryRecord[]; total: number } {
+  ): Promise<{ entries: QueryHistoryRecord[]; total: number }> {
     const all = [...this.history.values()]
       .filter((h) => h.sessionId === sessionId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -233,17 +250,32 @@ export class InMemoryMetadataStore implements MetadataStore {
     return { entries: all.slice(start, start + pageSize), total: all.length };
   }
 
-  getHistoryEntry(historyId: string): QueryHistoryRecord | null {
+  async getHistoryEntry(historyId: string): Promise<QueryHistoryRecord | null> {
     return this.history.get(historyId) ?? null;
   }
 
-  deleteHistoryEntry(historyId: string): boolean {
+  async deleteHistoryEntry(historyId: string): Promise<boolean> {
     return this.history.delete(historyId);
   }
 
-  deleteHistoryForSession(sessionId: string): void {
+  async deleteHistoryForSession(sessionId: string): Promise<void> {
     for (const [id, entry] of this.history.entries()) {
       if (entry.sessionId === sessionId) this.history.delete(id);
     }
+  }
+
+  async createUser(record: UserRecord): Promise<UserRecord> {
+    this.users.set(record.userId, record);
+    this.usersByEmail.set(record.email, record.userId);
+    return record;
+  }
+
+  async getUserByEmail(email: string): Promise<UserRecord | null> {
+    const userId = this.usersByEmail.get(email);
+    return userId ? (this.users.get(userId) ?? null) : null;
+  }
+
+  async getUserById(userId: string): Promise<UserRecord | null> {
+    return this.users.get(userId) ?? null;
   }
 }

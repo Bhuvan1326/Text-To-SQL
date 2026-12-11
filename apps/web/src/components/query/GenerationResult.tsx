@@ -47,8 +47,23 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
   const canExecute =
     Boolean(session.data?.executionAllowed) &&
     result.safety?.validated &&
-    result.schemaContext !== "none";
+    result.schemaContext !== "none" &&
+    result.executionEligible !== false;
   const syntaxOnly = result.safety?.identifierScope === "syntax_only";
+  const complexityLabel = result.complexity
+    ? {
+        easy: t.result.complexityEasy,
+        medium: t.result.complexityMedium,
+        hard: t.result.complexityHard,
+        expert: t.result.complexityExpert
+      }[result.complexity]
+    : null;
+  const complexityClass = {
+    easy: "bg-seal-soft text-seal-dark dark:bg-seal-dark/20 dark:text-seal",
+    medium: "bg-slate-soft text-slate-dark dark:bg-slate-dark/30 dark:text-slate",
+    hard: "bg-ochre-soft text-ochre-dark dark:bg-ochre-dark/20 dark:text-ochre",
+    expert: "bg-brick-soft text-brick-dark dark:bg-brick-dark/20 dark:text-brick"
+  }[result.complexity ?? "easy"];
 
   const handleFollowUp = () => {
     if (!followUpText.trim()) return;
@@ -74,6 +89,14 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
           {result.schemaContext === "none" && (
             <span className="rounded-md bg-ochre-soft px-2 py-0.5 text-xs font-medium text-ochre-dark dark:bg-ochre-dark/20 dark:text-ochre">
               {t.result.noSchemaBadge}
+            </span>
+          )}
+          {complexityLabel && (
+            <span
+              className={`rounded-md px-2 py-0.5 text-xs font-medium ${complexityClass}`}
+              title={`${t.result.complexity}: ${complexityLabel}`}
+            >
+              {complexityLabel}
             </span>
           )}
         </div>
@@ -113,6 +136,41 @@ export function GenerationResult({ onExecuted }: { onExecuted: () => void }) {
         language={result.queryLanguage === "mongodb_pipeline" ? "json" : "sql"}
         ariaLabel={t.result.generatedQuery}
       />
+
+      {result.semanticValidation && (
+        <div
+          className={`rounded-lg border p-3 ${
+            result.semanticValidation.passed
+              ? "border-seal/30 bg-seal-soft dark:border-seal/30 dark:bg-seal-dark/15"
+              : "border-ochre/40 bg-ochre-soft dark:border-ochre/30 dark:bg-ochre-dark/15"
+          }`}
+        >
+          <SectionLabel
+            className={
+              result.semanticValidation.passed
+                ? "text-seal-dark dark:text-seal"
+                : "text-ochre-dark dark:text-ochre"
+            }
+          >
+            {t.result.semanticValidation}
+          </SectionLabel>
+          {result.semanticValidation.passed ? (
+            <p className="text-sm text-seal-dark dark:text-seal">{t.result.semanticVerified}</p>
+          ) : (
+            <ul className="list-inside list-disc space-y-0.5 text-sm text-ochre-dark dark:text-ochre">
+              {result.semanticValidation.issues.map((issue, i) => (
+                <li key={i}>{issue}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {result.executionEligible === false && (
+        <p className="rounded-lg border border-ochre/40 bg-ochre-soft px-3 py-2 text-xs text-ochre-dark dark:border-ochre/30 dark:bg-ochre-dark/15 dark:text-ochre">
+          {t.result.executionNotEligible}
+        </p>
+      )}
 
       {result.explanation && (
         <div>
