@@ -157,6 +157,77 @@ describe("Auth accounts (enabled)", () => {
     expect(anon.json().data.userId).toBeNull();
   });
 
+  it("enforces session ownership: foreign users and anonymous callers get 401", async () => {
+    const aliceLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "alice@example.com", password: PASSWORD }
+    });
+    const aliceCookie = authCookieFrom(aliceLogin).split("=")[1]!;
+
+    const aliceSession = await app.inject({
+      method: "POST",
+      url: "/api/sessions",
+      cookies: { qp_auth: aliceCookie },
+      payload: { locale: "en" }
+    });
+    expect(aliceSession.statusCode).toBe(201);
+    const sessionId = aliceSession.json().data.sessionId as string;
+
+    // Owner can still use it.
+    const own = await app.inject({
+      method: "GET",
+      url: `/api/sessions/${sessionId}`,
+      cookies: { qp_auth: aliceCookie }
+    });
+    expect(own.statusCode).toBe(200);
+
+    // A different authenticated user cannot.
+    await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: { email: "carol@example.com", password: PASSWORD }
+    });
+    const carolLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "carol@example.com", password: PASSWORD }
+    });
+    const carolCookie = authCookieFrom(carolLogin).split("=")[1]!;
+    const foreign = await app.inject({
+      method: "GET",
+      url: `/api/sessions/${sessionId}`,
+      cookies: { qp_auth: carolCookie }
+    });
+    expect(foreign.statusCode).toBe(401);
+
+    // Neither can an anonymous caller holding only the UUID.
+    const anon = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
+    expect(anon.statusCode).toBe(401);
+
+    // History is equally protected.
+    const foreignHistory = await app.inject({
+      method: "GET",
+      url: `/api/history?sessionId=${sessionId}`,
+      cookies: { qp_auth: carolCookie }
+    });
+    expect(foreignHistory.statusCode).toBe(401);
+  });
+
+  it("keeps anonymous sessions on the capability-UUID model", async () => {
+    const anonSession = await app.inject({
+      method: "POST",
+      url: "/api/sessions",
+      payload: { locale: "en" }
+    });
+    expect(anonSession.statusCode).toBe(201);
+    const sessionId = anonSession.json().data.sessionId as string;
+    expect(anonSession.json().data.userId).toBeNull();
+
+    const read = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
+    expect(read.statusCode).toBe(200);
+  });
+
   it("logout clears the cookie", async () => {
     const login = await app.inject({
       method: "POST",

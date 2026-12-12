@@ -49,12 +49,12 @@ const sessionRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
-    const session = await requireActiveSession(app, request.params.id);
+    const session = await requireActiveSession(app, request.params.id, request);
     reply.send(ok(request.requestId, toSessionView(session)));
   });
 
   app.delete<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
-    const session = await requireActiveSession(app, request.params.id);
+    const session = await requireActiveSession(app, request.params.id, request);
 
     await app.store.deleteGeneratedQueriesForSession(session.sessionId);
     await app.store.deleteSchemaForSession(session.sessionId);

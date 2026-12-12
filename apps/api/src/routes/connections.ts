@@ -62,7 +62,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
       );
     }
     const { sessionId, config } = parsed.data;
-    await requireActiveSession(app, sessionId);
+    await requireActiveSession(app, sessionId, request);
 
     try {
       const status = await app.connections.connect(sessionId, config);
@@ -85,7 +85,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId",
     async (request, reply) => {
-      await requireActiveSession(app, request.params.sessionId);
+      await requireActiveSession(app, request.params.sessionId, request);
       const status = app.connections.status(request.params.sessionId);
       if (!status) {
         throw new AppError(ErrorCode.NOT_FOUND, "No active database connection for this session.");
@@ -97,7 +97,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
   app.delete<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId",
     async (request, reply) => {
-      const session = await requireActiveSession(app, request.params.sessionId);
+      const session = await requireActiveSession(app, request.params.sessionId, request);
       await app.connections.disconnect(session.sessionId);
 
       if (session.schemaId) {
@@ -113,7 +113,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { sessionId: string } }>(
     "/api/connections/:sessionId/objects",
     async (request, reply) => {
-      await requireActiveSession(app, request.params.sessionId);
+      await requireActiveSession(app, request.params.sessionId, request);
       const parsed = listConnectionObjectsQuerySchema.safeParse(request.query);
       if (!parsed.success) {
         throw new AppError(
@@ -143,7 +143,7 @@ const connectionRoutes: FastifyPluginAsync = async (app) => {
           parsed.error.flatten()
         );
       }
-      const session = await requireActiveSession(app, request.params.sessionId);
+      const session = await requireActiveSession(app, request.params.sessionId, request);
       const { schema, collection, database } = parsed.data;
 
       const managed = app.connections.get(session.sessionId);

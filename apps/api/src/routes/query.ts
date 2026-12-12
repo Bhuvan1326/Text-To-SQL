@@ -75,7 +75,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
         throw new AppError(ErrorCode.EMPTY_QUESTION, "The question cannot be empty.");
       }
 
-      const session = await requireActiveSession(app, sessionId);
+      const session = await requireActiveSession(app, sessionId, request);
       const snapshot = schemaId ? await requireSchemaSnapshot(app, schemaId, sessionId) : null;
       assertCloudAiPermitted(app, session);
 
@@ -166,7 +166,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
     }
     const { sessionId, schemaId, dialect, query } = parsed.data;
 
-    await requireActiveSession(app, sessionId);
+    await requireActiveSession(app, sessionId, request);
     const snapshot = schemaId ? await requireSchemaSnapshot(app, schemaId, sessionId) : null;
 
     if (dialect === "mongodb") {
@@ -229,7 +229,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
       }
       const { sessionId, queryId, query } = parsed.data;
 
-      const session = await requireActiveSession(app, sessionId);
+      const session = await requireActiveSession(app, sessionId, request);
       if (!session.executionAllowed || !session.schemaId) {
         throw new AppError(
           ErrorCode.EXECUTION_NOT_ALLOWED,
@@ -436,7 +436,7 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
         throw new AppError(ErrorCode.EMPTY_QUESTION, "The question cannot be empty.");
       }
 
-      const session = await requireActiveSession(app, sessionId);
+      const session = await requireActiveSession(app, sessionId, request);
       const priorRecord = await app.store.getGeneratedQuery(priorQueryId);
       if (!priorRecord || priorRecord.sessionId !== sessionId) {
         throw new AppError(

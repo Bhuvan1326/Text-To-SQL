@@ -416,11 +416,12 @@ describe("Production acceptance — authenticated user journey", () => {
     });
     expect(sessB.json().data.userId).toBe(userB);
 
-    // No endpoint enumerates other users' sessions/history — history is only
-    // reachable with the owning sessionId (capability UUID).
+    // Authenticated sessions are owner-scoped (Phase 21): history requires
+    // the owning account's cookie — the bare session UUID no longer suffices.
     const histB = await app.inject({
       method: "GET",
-      url: `/api/history?sessionId=${sessB.json().data.sessionId}`
+      url: `/api/history?sessionId=${sessB.json().data.sessionId}`,
+      cookies: { qp_auth: cookieB }
     });
     expect(histB.statusCode).toBe(200);
     expect(histB.json().data.total).toBe(0);

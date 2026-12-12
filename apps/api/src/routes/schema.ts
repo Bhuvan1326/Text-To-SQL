@@ -36,7 +36,7 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
     }
     const { sessionId, dialect, input } = parsed.data;
 
-    await requireActiveSession(app, sessionId);
+    await requireActiveSession(app, sessionId, request);
 
     let tables: SchemaTable[];
     let warnings: string[] = [];
@@ -135,7 +135,7 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
           "Missing required 'sessionId' field in the upload."
         );
       }
-      await requireActiveSession(app, sessionId);
+      await requireActiveSession(app, sessionId, request);
 
       const buffer = await file.toBuffer();
       const displayName = sanitizeDisplayFilename(file.filename);
@@ -283,7 +283,7 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
         );
       }
       const { sessionId } = parsedBody.data;
-      await requireActiveSession(app, sessionId);
+      await requireActiveSession(app, sessionId, request);
 
       const pending = await app.store.getPendingSchema(request.params.schemaId);
       if (!pending || pending.sessionId !== sessionId) {
@@ -313,7 +313,7 @@ const schemaRoutes: FastifyPluginAsync = async (app) => {
   );
 
   app.get<{ Params: { sessionId: string } }>("/api/schema/:sessionId", async (request, reply) => {
-    await requireActiveSession(app, request.params.sessionId);
+    await requireActiveSession(app, request.params.sessionId, request);
 
     const snapshot = await app.store.getLatestSchemaForSession(request.params.sessionId);
     if (!snapshot)

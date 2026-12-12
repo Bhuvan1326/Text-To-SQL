@@ -227,6 +227,29 @@ same ID. `/ready` reports per-dependency status (`database`,
 `sqlEngine`). Metric labels never contain credentials, session IDs,
 query text, or row data — safe to ship to a central Prometheus/Grafana.
 
+Access policy: `/api/metrics` is currently unauthenticated (it exposes
+only aggregate counters/histograms/gauges with bounded labels — no
+session, tenant, SQL, or row data). If the deployment requires it,
+deny the path at the reverse proxy and scrape from inside the compose
+network:
+
+```yaml
+# prometheus.yml — scrape inside the docker network
+scrape_configs:
+  - job_name: querypilot
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ["api:4000"] # compose service name, not the public URL
+```
+
+Verified behaviors (Phase 21): counters increment under load; histograms
+record real latencies; `/api/metrics` stays 200 during a Postgres outage
+while `/ready` correctly reports 503; label cardinality is bounded
+(method × route × status-class × dialect × schema-mode × result).
+
+Initial alert thresholds above are recommendations, not SLA guarantees —
+tune after a burn-in period.
+
 ## 10. Production release checklist
 
 - [ ] `SESSION_SIGNING_SECRET` and `POSTGRES_PASSWORD` are real secrets (not the examples).
