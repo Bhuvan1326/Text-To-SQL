@@ -18,6 +18,15 @@ export interface CompareOutcome {
   columnMap?: Record<string, string>;
 }
 
+export interface CompareOptions {
+  /**
+   * Oracle has no empty string — '' IS NULL. When set, empty strings are
+   * normalized to null before comparison (documented engine semantic, not a
+   * generation defect).
+   */
+  emptyStringIsNull?: boolean;
+}
+
 function normalizeColumnName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
@@ -114,9 +123,13 @@ function normalizeCell(value: unknown): unknown {
   return String(value);
 }
 
-function cellsEqual(a: unknown, b: unknown): boolean {
-  const na = normalizeCell(a);
-  const nb = normalizeCell(b);
+function cellsEqual(a: unknown, b: unknown, emptyStringIsNull = false): boolean {
+  let na = normalizeCell(a);
+  let nb = normalizeCell(b);
+  if (emptyStringIsNull) {
+    if (na === "") na = null;
+    if (nb === "") nb = null;
+  }
   if (na === null || nb === null) return na === nb;
   if (isNumericLike(na) && isNumericLike(nb)) {
     const fa = Number(na);
@@ -138,7 +151,8 @@ function serializeRow(cells: unknown[]): string {
 
 export function compareResults(
   actual: ExecuteReadOnlyResult,
-  expected: ExpectedResult
+  expected: ExpectedResult,
+  opts: CompareOptions = {}
 ): CompareOutcome {
   const { map, missing } = resolveColumns(actual, expected);
   if (missing.length > 0) {
@@ -173,7 +187,7 @@ export function compareResults(
       const a = actualRows[i]!;
       const e = expectedRows[i]!;
       for (let j = 0; j < canonOrder.length; j++) {
-        if (!cellsEqual(a[j], e[j])) {
+        if (!cellsEqual(a[j], e[j], opts.emptyStringIsNull)) {
           return {
             passed: false,
             detail: `row ${i + 1} col '${canonOrder[j]}': got ${JSON.stringify(normalizeCell(a[j]))}, expected ${JSON.stringify(normalizeCell(e[j]))}`,
@@ -187,14 +201,57 @@ export function compareResults(
 
   const actualSer = actualRows.map(serializeRow).sort();
   const expectedSer = expectedRows.map((r) => serializeRow(r)).sort();
+  let exactMismatch = -1;
   for (let i = 0; i < actualSer.length; i++) {
     if (actualSer[i] !== expectedSer[i]) {
-      return {
-        passed: false,
-        detail: `row multiset mismatch at sorted position ${i + 1}: got ${actualSer[i]}, expected ${expectedSer[i]}`,
-        columnMap: map
-      };
+      exactMismatch = i;
+      break;
     }
   }
-  return { passed: true, detail: `${actualRows.length} rows match (unordered)`, columnMap: map };
+  if (exactMismatch === -1) {
+    return { passed: true, detail: `${actualRows.length} rows match (unordered)`, columnMap: map };
+  }
+
+  // Serialized equality is exact — float columns legitimately differ by
+  // representation noise (e.g. 84.114285 vs 84.114286). Fall back to the same
+  // tolerant cell comparison the ordered path uses, applied as multiset
+  // matching so row order does not matter.
+  const emptyNull = opts.emptyStringIsNull === true;
+  const used = new Array<boolean>(actualRows.length).fill(false);
+  let firstUnmatched: unknown[] | null = null;
+  for (const e of expectedRows) {
+    let found = -1;
+    for (let i = 0; i < actualRows.length; i++) {
+      if (used[i]) continue;
+      const a = actualRows[i]!;
+      let ok = true;
+      for (let j = 0; j < canonOrder.length; j++) {
+        if (!cellsEqual(a[j], e[j], emptyNull)) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) {
+      firstUnmatched = e;
+      break;
+    }
+    used[found] = true;
+  }
+  if (firstUnmatched === null) {
+    return {
+      passed: true,
+      detail: `${actualRows.length} rows match (unordered, tolerance-applied)`,
+      columnMap: map
+    };
+  }
+  return {
+    passed: false,
+    detail: `row multiset mismatch at sorted position ${exactMismatch + 1}: got ${actualSer[exactMismatch]}, expected ${expectedSer[exactMismatch]}`,
+    columnMap: map
+  };
 }

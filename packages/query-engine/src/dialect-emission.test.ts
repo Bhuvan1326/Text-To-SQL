@@ -194,6 +194,32 @@ describe("dialect emission — windows and advanced features", () => {
   });
 });
 
+describe("dialect emission — mssql null ordering", () => {
+  it("emits CASE WHEN for null-ordering keys instead of boolean expressions", async () => {
+    // T-SQL has no boolean expression type: `ORDER BY (col IS NULL)` is a
+    // syntax error. The null-key must be a CASE expression.
+    for (const q of [
+      "Show the top 5 employees by salary.",
+      "Show the running total of salary by hire date."
+    ]) {
+      const r = await gen(q, "mssql");
+      expect(r.status).toBe("success");
+      expect(r.query).toMatch(/CASE WHEN \S+ IS NULL THEN 1 ELSE 0 END/);
+      expect(r.query).not.toMatch(/ORDER BY \([^)]*IS NULL\)|, \([^)]*IS NULL\)/);
+      expect(r.query).not.toMatch(/OVER \([^)]*\(\s*\w+ IS NULL\s*\)/);
+    }
+  });
+
+  it("keeps the portable (expr IS NULL) form on dialects that support it", async () => {
+    for (const d of ["sqlite", "postgresql", "mysql", "oracle"] as const) {
+      const r = await gen("Show the top 5 employees by salary.", d);
+      expect(r.status).toBe("success");
+      expect(r.query).toContain("IS NULL");
+      expect(r.query).not.toContain("CASE WHEN");
+    }
+  });
+});
+
 describe("dialect emission — mongodb", () => {
   it("emits find specs with sort/limit for top-N", async () => {
     const r = await gen("Show the top 5 employees by salary.", "mongodb");

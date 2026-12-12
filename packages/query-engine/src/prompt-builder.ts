@@ -51,6 +51,9 @@ export function buildSystemPrompt(request: GenerationRequest): string {
       : `Rules: use ONLY the tables and columns listed below — never invent identifiers.`,
     `Never generate INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE or any statement other than a single SELECT.`,
     `Always include a safe row limit. Never include credentials or secrets. You do not execute the query yourself.`,
+    request.dialect === "mssql"
+      ? `SQL Server note: prefix string literals containing non-ASCII characters with N (for example N'李明') — plain '...' literals are interpreted in the database code page and non-ASCII text is lost.`
+      : ``,
     schemaFree
       ? `If the request is too ambiguous to infer a reasonable table or column, ask a clarification question instead of guessing. List every identifier you inferred in the assumptions array.`
       : `If the request is ambiguous or cannot be answered with the given schema, ask a clarification question instead of guessing.`,

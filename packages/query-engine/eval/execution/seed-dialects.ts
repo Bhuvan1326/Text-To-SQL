@@ -155,7 +155,11 @@ function sqlLiteral(dialect: DialectId, value: unknown, isDate: boolean): string
   if (typeof value === "number") return String(value);
   if (typeof value === "bigint") return value.toString();
   if (typeof value === "boolean") return value ? "1" : "0";
-  return `'${String(value).replace(/'/g, "''")}'`;
+  const escaped = String(value).replace(/'/g, "''");
+  // T-SQL treats '...' literals as VARCHAR in the connection code page —
+  // non-ASCII text (CJK, Cyrillic) degrades to '?'. N'...' forces NVARCHAR.
+  if (dialect === "mssql") return `N'${escaped}'`;
+  return `'${escaped}'`;
 }
 
 export function buildSeedStatements(

@@ -307,8 +307,23 @@ function escapeMysqlLiterals(fragment: string): string {
   return out;
 }
 
+// T-SQL interprets '...' literals in the connection code page — non-ASCII
+// text degrades to '?'. Prefix literals containing non-ASCII with N so they
+// are sent as NVARCHAR. The opening quote must follow an operator/space/
+// start so apostrophes inside "..." identifiers and existing N'...' prefixes
+// are not mistaken for literal starts.
+export function escapeMssqlUnicodeLiterals(fragment: string): string {
+  return fragment.replace(
+    /(^|[\s(=<>!,])'((?:[^']|'')*)'/g,
+    (whole, pre: string, inner: string) =>
+      /[^\x00-\x7F]/.test(inner) ? `${pre}N'${inner}'` : whole
+  );
+}
+
 function literalSafe(fragment: string, dialect: DialectId): string {
-  return dialect === "mysql" ? escapeMysqlLiterals(fragment) : fragment;
+  if (dialect === "mysql") return escapeMysqlLiterals(fragment);
+  if (dialect === "mssql") return escapeMssqlUnicodeLiterals(fragment);
+  return fragment;
 }
 
 // Join conditions arrive as "a.b = c.d" fragments built from schema
@@ -326,11 +341,17 @@ function orderExprSql(dialect: DialectId, expr: string): string {
   return expr;
 }
 
-function portableOrderBy(part: string): string {
+function portableOrderBy(part: string, dialect?: DialectId): string {
   const m = /^(.*?)\s+(ASC|DESC)\s*$/i.exec(part.trim());
   const expr = m ? m[1]! : part.trim();
   const dir = (m?.[2] ?? "ASC").toUpperCase();
   const nullKeyDir = dir === "ASC" ? "DESC" : "ASC";
+  // T-SQL has no boolean expression type — `(expr IS NULL)` is a syntax error.
+  // CASE WHEN is valid in every supported dialect and preserves identical
+  // NULLS FIRST/LAST semantics (1 sorts before 0 under the same direction).
+  if (dialect === "mssql") {
+    return `CASE WHEN ${expr} IS NULL THEN 1 ELSE 0 END ${nullKeyDir}, ${expr} ${dir}`;
+  }
   return `(${expr} IS NULL) ${nullKeyDir}, ${expr} ${dir}`;
 }
 
@@ -812,7 +833,7 @@ function overClauseFrom(
     over.push(
       `ORDER BY ${orderBy
         .split(",")
-        .map((p) => portableOrderBy(p))
+        .map((p) => portableOrderBy(p, dialect))
         .join(", ")}`
     );
   }
@@ -881,7 +902,7 @@ function analyticalExpr(
       const ord = a.orderBy
         ? `ORDER BY ${a.orderBy
             .split(",")
-            .map((p) => portableOrderBy(p))
+            .map((p) => portableOrderBy(p, dialect))
             .join(", ")} ROWS UNBOUNDED PRECEDING`
         : "";
       const p = [
@@ -1041,7 +1062,8 @@ function buildAdvancedQuery(
     for (const o of ir.orderBy) {
       orderParts.push(
         portableOrderBy(
-          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`
+          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`,
+          dialect
         )
       );
     }
@@ -1052,13 +1074,15 @@ function buildAdvancedQuery(
   } else if (ir.metric && (ir.intent === "top_n" || ir.intent === "bottom_n")) {
     orderParts.push(
       portableOrderBy(
-        `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`
+        `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`,
+        dialect
       )
     );
   } else if (ir.metric && ir.sortDirection) {
     orderParts.push(
       portableOrderBy(
-        `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`
+        `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`,
+        dialect
       )
     );
   }
@@ -1144,7 +1168,8 @@ function buildRankedCteQuery(
     outer += ` ORDER BY ${ir.orderBy
       .map((o) =>
         portableOrderBy(
-          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`
+          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`,
+          dialect
         )
       )
       .join(", ")}`;
@@ -1257,13 +1282,15 @@ function buildQueryForDialect(
     sql += ` ORDER BY ${ir.orderBy
       .map((o) =>
         portableOrderBy(
-          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`
+          `${orderExprSql(dialect, o.expr)} ${o.direction === "desc" ? "DESC" : "ASC"}`,
+          dialect
         )
       )
       .join(", ")}`;
   } else if (ir.metric && (ir.intent === "top_n" || ir.intent === "bottom_n")) {
     sql += ` ORDER BY ${portableOrderBy(
-      `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`
+      `${orderExprSql(dialect, ir.metric)} ${ir.sortDirection === "descending" ? "DESC" : "ASC"}`,
+      dialect
     )}`;
   }
 

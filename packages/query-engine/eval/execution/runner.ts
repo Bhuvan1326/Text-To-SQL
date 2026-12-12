@@ -304,10 +304,16 @@ export async function runExecEval(opts: RunExecEvalOptions = {}): Promise<ExecEv
                   failureCategory = "missing_expected";
                 } else {
                   expectedSummary = `${expected.columns.length} cols, ${expected.rows.length} rows`;
-                  const cmp = compareResults(execResult, {
-                    ...expected,
-                    ordered: evalCase.ordered ?? expected.ordered
-                  });
+                  const cmp = compareResults(
+                    execResult,
+                    {
+                      ...expected,
+                      ordered: evalCase.ordered ?? expected.ordered
+                    },
+                    // Oracle has no empty string: '' IS NULL there. Normalize
+                    // rather than reporting engine-correct results as defects.
+                    { emptyStringIsNull: dialect === "oracle" }
+                  );
                   checks.push({
                     dimension: "comparison",
                     passed: cmp.passed,
