@@ -18,7 +18,6 @@ import type {
 import { assertSingleStatement } from "../shared/sql-guard.js";
 import { AdapterError, driverErrorCode } from "../shared/errors.js";
 import { assertHostAllowed } from "../shared/host-guard.js";
-import { guardPoolErrors } from "../shared/pool-guard.js";
 import { enforceResultByteCap, rowsToColumnsAndCells } from "../shared/result-normalizer.js";
 
 const POOL_MAX = 4;

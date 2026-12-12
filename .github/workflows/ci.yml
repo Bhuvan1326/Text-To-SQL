@@ -142,12 +142,11 @@ jobs:
         run: pnpm build
 
       - name: Install sql-engine
-        run: pip install -r apps/sql-engine/requirements.txt
+        run: pip install -r requirements.txt
         working-directory: apps/sql-engine
 
       - name: Start sql-engine
         run: |
-          cd apps/sql-engine
           uvicorn app.main:app --host 127.0.0.1 --port 4100 &
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:4100/health && exit 0
