@@ -133,8 +133,7 @@ export class MetricsRegistry {
         }
       } else {
         for (const [key, bucketCounts] of entry.counts) {
-          const withLe = (le: string) =>
-            `{${key ? `${key},` : ""}le="${le}"}`;
+          const withLe = (le: string) => `{${key ? `${key},` : ""}le="${le}"}`;
           const suffix = key ? `{${key}}` : "";
           let cumulative = 0;
           for (let i = 0; i < entry.buckets.length; i++) {

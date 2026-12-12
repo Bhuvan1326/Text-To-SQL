@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM node:22-slim AS base
-RUN corepack enable && corepack prepare pnpm@9 --activate
+RUN corepack enable && corepack prepare pnpm@12 --activate
 WORKDIR /repo
 
 FROM base AS deps

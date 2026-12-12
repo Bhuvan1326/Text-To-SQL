@@ -37,8 +37,12 @@ describe("GET /api/metrics", () => {
     await app.inject({ method: "GET", url: "/does-not-exist" });
 
     const body = (await app.inject({ method: "GET", url: "/api/metrics" })).body;
-    expect(body).toMatch(/qp_http_requests_total\{method="GET",route="\/health",status_class="2xx"\} [2-9]/);
-    expect(body).toMatch(/qp_http_requests_total\{method="GET",route="unmatched",status_class="4xx"\} [1-9]/);
+    expect(body).toMatch(
+      /qp_http_requests_total\{method="GET",route="\/health",status_class="2xx"\} [2-9]/
+    );
+    expect(body).toMatch(
+      /qp_http_requests_total\{method="GET",route="unmatched",status_class="4xx"\} [1-9]/
+    );
   });
 
   it("records error counters by AppError code", async () => {

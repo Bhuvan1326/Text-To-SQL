@@ -336,7 +336,11 @@ const queryRoutes: FastifyPluginAsync = async (app) => {
               "qp_query_execution_duration_seconds",
               { dialect: snapshot.dialect },
               () =>
-                adapter.executeReadOnly(remote.connection, validation.normalized_query!, execOptions)
+                adapter.executeReadOnly(
+                  remote.connection,
+                  validation.normalized_query!,
+                  execOptions
+                )
             );
           } else {
             result = await app.metrics.timed(
