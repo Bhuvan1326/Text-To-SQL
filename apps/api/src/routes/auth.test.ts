@@ -43,7 +43,7 @@ describe("Auth accounts (enabled)", () => {
     });
     expect(res.statusCode).toBe(201);
     const user = res.json().data;
-    expect(user.email).toBe("alice@example.com"); // normalized
+    expect(user.email).toBe("alice@example.com");
     expect(user.userId).toBeTruthy();
     expect(user.passwordHash).toBeUndefined();
 
@@ -101,7 +101,6 @@ describe("Auth accounts (enabled)", () => {
       payload: { email: "ghost@example.com", password: PASSWORD }
     });
     expect(unknown.statusCode).toBe(401);
-    // Same status/message for unknown email vs wrong password (no enumeration).
     expect(unknown.json().error.message).toBe(wrongPw.json().error.message);
   });
 
@@ -174,7 +173,6 @@ describe("Auth accounts (enabled)", () => {
     expect(aliceSession.statusCode).toBe(201);
     const sessionId = aliceSession.json().data.sessionId as string;
 
-    // Owner can still use it.
     const own = await app.inject({
       method: "GET",
       url: `/api/sessions/${sessionId}`,
@@ -182,7 +180,6 @@ describe("Auth accounts (enabled)", () => {
     });
     expect(own.statusCode).toBe(200);
 
-    // A different authenticated user cannot.
     await app.inject({
       method: "POST",
       url: "/api/auth/register",
@@ -201,11 +198,9 @@ describe("Auth accounts (enabled)", () => {
     });
     expect(foreign.statusCode).toBe(401);
 
-    // Neither can an anonymous caller holding only the UUID.
     const anon = await app.inject({ method: "GET", url: `/api/sessions/${sessionId}` });
     expect(anon.statusCode).toBe(401);
 
-    // History is equally protected.
     const foreignHistory = await app.inject({
       method: "GET",
       url: `/api/history?sessionId=${sessionId}`,

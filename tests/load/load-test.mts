@@ -1,27 +1,12 @@
 /* eslint-disable no-console -- CLI load-test tool: stdout is the report channel */
-// QueryPilot controlled load/concurrency test.
-//
-//   npx tsx tests/load/load-test.mts --base http://localhost --users 5 --duration 60
-//   npx tsx tests/load/load-test.mts --base http://localhost --scenario ratelimit --users 1 --requests 40
-//   npx tsx tests/load/load-test.mts --base http://localhost --scenario auth --users 10 --requests 30
-//
-// Scenarios:
-//   generate  — schema-free query generation (default; paced under the
-//               20 req/min per-session rate limit unless --flood)
-//   mixed     — sessions + generate + validate + history reads
-//   ratelimit — single session bursts past the per-session limit; counts 429s
-//   auth      — register/login/logout bursts against the 10/min auth limit
-//
-// Records throughput, latency percentiles, status histogram. Pair with
-// `docker stats` and GET /api/metrics for resource/pool evidence.
 
 interface Options {
   base: string;
   users: number;
-  duration: number; // seconds, generate/mixed
-  requests: number; // total per user for ratelimit/auth
+  duration: number;
+  requests: number;
   scenario: string;
-  flood: boolean; // ignore pacing (expect 429s)
+  flood: boolean;
 }
 
 function parseArgs(): Options {
@@ -71,7 +56,6 @@ async function call(
     try {
       json = await res.json();
     } catch {
-      /* non-json */
     }
     return { status: res.status, ms, json };
   } catch (err) {
@@ -110,11 +94,9 @@ async function scenarioGenerate(opts: Options) {
   }
   console.log(`sessions ready: ${sessions.length}`);
 
-  // Pace each virtual user just under the 20/min generate limit (~3.2s) unless flooding.
   const interval = opts.flood ? 0 : 3_200;
   const deadline = Date.now() + opts.duration * 1000;
   const workers = sessions.map(async (sid, idx) => {
-    // stagger starts
     await new Promise((r) => setTimeout(r, idx * 120));
     while (Date.now() < deadline) {
       const t0 = performance.now();
@@ -160,7 +142,7 @@ async function scenarioRatelimit(opts: Options) {
   const perUser = Math.ceil(opts.requests / opts.users);
   const workers = Array.from({ length: opts.users }, async () => {
     for (let i = 0; i < perUser; i++) {
-      record(await genOnce(opts.base, sid)); // same session → shared bucket
+      record(await genOnce(opts.base, sid));
       await new Promise((r) => setTimeout(r, 50));
     }
   });

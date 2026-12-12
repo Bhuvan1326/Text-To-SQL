@@ -75,7 +75,6 @@ const authRoutes: FastifyPluginAsync = async (app) => {
     const user = await app.store.getUserByEmail(email);
     const valid = user !== null && (await verifyPassword(parsed.data.password, user.passwordHash));
     if (!user || !valid) {
-      // Generic message — do not reveal whether the email exists.
       throw new AppError(ErrorCode.UNAUTHORIZED, "Invalid email or password.");
     }
 

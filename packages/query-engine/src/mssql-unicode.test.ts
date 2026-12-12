@@ -26,8 +26,6 @@ describe("escapeMssqlUnicodeLiterals", () => {
   });
 
   it("does not mistake apostrophes inside quoted identifiers for literals", () => {
-    // 's" inside a "..." identifier must not open a fake literal that would
-    // swallow the real '北京' literal that follows.
     const frag = `"it's" = '北京'`;
     const out = escapeMssqlUnicodeLiterals(frag);
     expect(out).toContain("N'北京'");

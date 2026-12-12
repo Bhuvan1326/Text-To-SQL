@@ -32,7 +32,6 @@ export class ConnectionManager {
     private readonly idleTimeoutMs: number
   ) {}
 
-  /** Live + in-flight connection count, for the /api/metrics gauge. */
   get activeCount(): number {
     return this.connections.size + this.pending.size;
   }

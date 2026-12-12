@@ -2,10 +2,6 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import type { UserRecord } from "../store/metadata-store.js";
 
-/**
- * Resolves the authenticated user from the signed auth cookie, or null when
- * the cookie is absent, unsigned/invalid, or references a deleted account.
- */
 export async function getAuthUser(
   app: FastifyInstance,
   request: FastifyRequest

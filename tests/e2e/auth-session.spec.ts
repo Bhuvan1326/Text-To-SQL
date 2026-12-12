@@ -1,10 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-/**
- * Auth + session lifecycle: register/login via the real API (the web app
- * has no auth UI — accounts are API-surface only), session expiry driven
- * by a real Postgres UPDATE against the scratch e2e database.
- */
 
 const API = "http://localhost:4101/api";
 
@@ -20,7 +15,6 @@ test.describe("auth & session lifecycle", () => {
     const regBody = await reg.json();
     expect(regBody.data.email).toBe(email);
     expect(regBody.data.userId).toBeTruthy();
-    // Auth cookie set.
     const cookies = await request.storageState();
     expect(JSON.stringify(cookies)).toContain("qp_auth");
 
@@ -28,7 +22,6 @@ test.describe("auth & session lifecycle", () => {
     expect(me.status()).toBe(200);
     expect((await me.json()).data.email).toBe(email);
 
-    // Wrong password → generic 401 (no enumeration).
     const bad = await request.post(`${API}/auth/login`, {
       data: { email, password: "wrong-password" }
     });
@@ -64,8 +57,6 @@ test.describe("auth & session lifecycle", () => {
     const res = await request.post(`${API}/sessions`, { data: { locale: "en" } });
     const { sessionId } = (await res.json()).data;
 
-    // Force expiry directly in the scratch Postgres store. sessionId is a
-    // server-issued UUID — this is test maintenance SQL, not the query path.
     const { execFileSync } = await import("node:child_process");
     // eslint-disable-next-line no-restricted-syntax
     const expirySql = `UPDATE sessions SET expires_at = now() - interval '1 hour' WHERE session_id = '${sessionId}'`;

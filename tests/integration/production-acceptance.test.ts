@@ -11,14 +11,6 @@ import { buildServer } from "../../apps/api/src/server.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const demoDbPath = path.join(__dirname, "../../sample-data/demo.sqlite");
 
-/**
- * Production acceptance suite — exercises the §12 checklist end-to-end through
- * the real Fastify stack (plugins, routes, store, sql-engine client) with the
- * deterministic mock LLM provider and the bundled demo.sqlite.
- *
- * Requires apps/sql-engine reachable at SQL_ENGINE_URL (default :4100), same as
- * the rest of tests/integration.
- */
 describe("Production acceptance — authenticated user journey", () => {
   let app: FastifyInstance;
   let authCookie: string;
@@ -222,7 +214,6 @@ describe("Production acceptance — authenticated user journey", () => {
       question
     };
 
-    // 9. generation requests sensitive-column approval instead of fabricating
     const first = await app.inject(
       authed({ method: "POST", url: "/api/query/generate", payload: base })
     );
@@ -230,7 +221,6 @@ describe("Production acceptance — authenticated user journey", () => {
     const approvalId = first.json().data.approvalRequest?.approvalId as string;
     expect(approvalId).toBeTruthy();
 
-    // 10. semantic validation of the approved query
     const approved = await app.inject(
       authed({
         method: "POST",
@@ -258,7 +248,6 @@ describe("Production acceptance — authenticated user journey", () => {
     expect(validate.statusCode).toBe(200);
     expect(validate.json().data.validated).toBe(true);
 
-    // 11. execution requires explicit confirmation
     const unconfirmed = await app.inject(
       authed({
         method: "POST",
@@ -339,7 +328,6 @@ describe("Production acceptance — authenticated user journey", () => {
     const gone = await app.inject(authed({ method: "GET", url: `/api/sessions/${sessionId}` }));
     expect(gone.statusCode).toBe(401);
 
-    // Reconnect: new session + re-upload the same database
     const res = await app.inject(
       authed({ method: "POST", url: "/api/sessions", payload: { locale: "en" } })
     );
@@ -416,8 +404,6 @@ describe("Production acceptance — authenticated user journey", () => {
     });
     expect(sessB.json().data.userId).toBe(userB);
 
-    // Authenticated sessions are owner-scoped (Phase 21): history requires
-    // the owning account's cookie — the bare session UUID no longer suffices.
     const histB = await app.inject({
       method: "GET",
       url: `/api/history?sessionId=${sessB.json().data.sessionId}`,
@@ -497,7 +483,6 @@ describe("Production acceptance — provider failure", () => {
     expect(gen.statusCode).toBe(502);
     expect(gen.json().error.code).toBe("PROVIDER_UNAVAILABLE");
 
-    // API remains healthy after the failure
     const health = await app.inject({ method: "GET", url: "/health" });
     expect(health.statusCode).toBe(200);
   });

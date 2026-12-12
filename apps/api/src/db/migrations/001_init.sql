@@ -1,6 +1,3 @@
--- QueryPilot metadata store schema (Phase 19 persistence).
--- Applied by apps/api/src/db/migrate.ts in filename order; each file runs once
--- inside a transaction and is recorded in schema_migrations.
 
 CREATE TABLE IF NOT EXISTS schema_migrations (
   name TEXT PRIMARY KEY,

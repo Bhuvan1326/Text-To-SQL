@@ -1,9 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-/**
- * Query history lifecycle against the real API + Postgres store:
- * opt-in privacy flag → generate → save → list → disabled-gate error.
- */
 
 const API = "http://localhost:4101/api";
 
@@ -12,14 +8,12 @@ test.describe("query history", () => {
     const sess = await request.post(`${API}/sessions`, { data: { locale: "en" } });
     const { sessionId } = (await sess.json()).data;
 
-    // Generate a query first so a queryId exists.
     const gen = await request.post(`${API}/query/generate`, {
       data: { sessionId, question: "Show all departments.", dialect: "sqlite" }
     });
     expect(gen.status()).toBe(200);
     const { queryId } = (await gen.json()).data;
 
-    // Saving history while the flag is off → HISTORY_DISABLED.
     const save = await request.post(`${API}/history`, {
       data: { sessionId, queryId }
     });
@@ -31,7 +25,6 @@ test.describe("query history", () => {
     const sess = await request.post(`${API}/sessions`, { data: { locale: "en" } });
     const { sessionId } = (await sess.json()).data;
 
-    // Opt in via the same settings endpoint the Privacy panel uses.
     const patch = await request.patch(`${API}/settings`, {
       data: { sessionId, privacy: { saveQueryHistory: true } }
     });

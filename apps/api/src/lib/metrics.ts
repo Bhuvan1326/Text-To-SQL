@@ -1,14 +1,6 @@
 import os from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 
-/**
- * Minimal in-process metrics registry (Phase 20 observability).
- *
- * Exposes Prometheus text exposition via GET /api/metrics. Labels are
- * restricted to low-cardinality operational dimensions (route pattern,
- * method, status class, dialect, provider name, result) — never session
- * IDs, user IDs, questions, SQL text, or row data.
- */
 
 type Labels = Record<string, string>;
 
@@ -96,8 +88,6 @@ export class MetricsRegistry {
       bucketCounts = new Array(entry.buckets.length + 1).fill(0);
       entry.counts.set(key, bucketCounts);
     }
-    // Prometheus `le` buckets are cumulative: record only into the smallest
-    // bucket >= value; exposition sums cumulatively. Last slot is +Inf.
     const idx = entry.buckets.findIndex((b) => seconds <= b);
     bucketCounts[idx === -1 ? entry.buckets.length : idx]!++;
     entry.sums.set(key, (entry.sums.get(key) ?? 0) + seconds);
@@ -109,7 +99,6 @@ export class MetricsRegistry {
     entry.values.set(labelsKey(labels), value);
   }
 
-  /** Time an async function into a histogram; rethrows unchanged. */
   async timed<T>(name: string, labels: Labels | undefined, fn: () => Promise<T>): Promise<T> {
     const start = process.hrtime.bigint();
     try {

@@ -96,7 +96,6 @@ describe("advanced — analytical columns", () => {
     expect(r.query).toMatch(
       /salary \* 100\.0 \/ NULLIF\(SUM\(salary\) OVER \(\), 0\) AS pct_of_total/i
     );
-    // Must NOT contain a stray bare aggregate — that would collapse rows.
     expect(r.query).not.toMatch(/SELECT\s+SUM\(salary\)\s+AS/i);
     expect(r.semanticValidation?.passed).toBe(true);
   });

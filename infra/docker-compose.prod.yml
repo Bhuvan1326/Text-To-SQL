@@ -1,19 +1,6 @@
-# Production overlay — apply on top of docker-compose.yml:
-#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d
-#
-# Required env (from .env or shell):
-#   SESSION_SIGNING_SECRET   — real random secret (openssl rand -hex 32); the API
-#                              refuses to boot in production without one.
-#   POSTGRES_PASSWORD        — should replace the dev default `querypilot`.
-# Optional:
-#   CORS_ALLOWED_ORIGINS     — public web origin(s), e.g. https://querypilot.example.com
-#   AUTH_ACCOUNTS_ENABLED    — "true" to expose /api/auth/* endpoints
-#   TRUST_PROXY              — comma-separated proxy IPs/CIDRs or "true"
 
 services:
   postgres:
-    # !reset clears the dev port mapping entirely — compose merges port
-    # sequences, so a plain `ports: []` would leave 5432 published.
     ports: !reset []
     restart: always
     environment:
@@ -24,8 +11,6 @@ services:
 
   api:
     restart: always
-    # Production exposes only the web tier; the API stays internal to the
-    # compose network (nginx proxies /api → api:4000).
     ports: !reset []
     environment:
       NODE_ENV: production
@@ -38,6 +23,5 @@ services:
 
   web:
     restart: always
-    # !override replaces the dev mapping (8081:80) instead of appending.
     ports: !override
       - "80:80"

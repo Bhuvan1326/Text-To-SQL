@@ -2,10 +2,6 @@ import type { SemanticIR } from "@querypilot/shared";
 
 import type { GenerationRequest } from "./types.js";
 
-// Schema identifiers come from user-supplied schemas or remote databases and
-// are interpolated into the prompt. Strip control characters (newlines could
-// smuggle instructions) and cap length so a hostile identifier cannot reshape
-// the prompt. The post-generation validator remains the authoritative check.
 function promptSafeIdent(raw: string): string {
   const cleaned = raw
     .replace(/[\u0000-\u001f\u007f]/g, " ")

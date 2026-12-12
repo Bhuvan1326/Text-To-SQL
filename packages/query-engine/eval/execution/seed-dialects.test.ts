@@ -8,8 +8,6 @@ describe("buildSeedStatements — mssql unicode literals", () => {
     const stringInserts = dml.filter((s) => /VALUES \(/.test(s) && /'/.test(s));
     expect(stringInserts.length).toBeGreaterThan(0);
     for (const stmt of stringInserts) {
-      // Non-ASCII literals must be N'...'-prefixed so they survive the T-SQL
-      // code page; ASCII literals (incl. dates) may stay plain '...'.
       const literals = [...stmt.matchAll(/'((?:[^']|'')*)'/g)];
       for (const m of literals) {
         const inner = m[1]!;
@@ -18,7 +16,6 @@ describe("buildSeedStatements — mssql unicode literals", () => {
         }
       }
     }
-    // Spot-check: university seed contains non-ASCII names.
     expect(dml.some((s) => /N'[^']*[^\x00-\x7F]/.test(s))).toBe(true);
   });
 

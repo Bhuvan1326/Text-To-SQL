@@ -46,7 +46,6 @@ describe("GET /api/metrics", () => {
   });
 
   it("records error counters by AppError code", async () => {
-    // 404 exercises the NOT_FOUND AppError path in the error handler.
     await app.inject({ method: "GET", url: "/missing-route" });
 
     const body = (await app.inject({ method: "GET", url: "/api/metrics" })).body;

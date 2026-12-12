@@ -15,11 +15,9 @@ function scryptAsync(
 
 const SALT_LENGTH = 16;
 const KEY_LENGTH = 64;
-// scrypt cost parameters (OWASP-recommended minimum for interactive logins).
 const N = 16384;
 const R = 8;
 const P = 1;
-// Reject absurd parameters if a stored hash is ever tampered with.
 const MAX_N = 1 << 20;
 
 export async function hashPassword(password: string): Promise<string> {

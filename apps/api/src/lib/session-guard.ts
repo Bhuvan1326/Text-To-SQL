@@ -25,10 +25,6 @@ export async function requireActiveSession(
     });
     throw new AppError(ErrorCode.SESSION_EXPIRED, "Session not found or has expired.");
   }
-  // Sessions created while authenticated are owned by that account: a valid
-  // session UUID alone must not grant access to another user. Foreign-owned
-  // sessions report as expired so their existence is not disclosed.
-  // Anonymous sessions (userId null) keep the capability-UUID model.
   if (session.userId !== null) {
     const authUser = await getAuthUser(app, request);
     if (authUser?.userId !== session.userId) {

@@ -1,20 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/**
- * Phase 20 E2E suite — real browser tests against a real API + Vite dev
- * server (no mocked API). Four processes are booted per run:
- *
- *   api-e2e        :4101  mock LLM, Postgres metadata store (scratch DB),
- *                         auth enabled — the "production-like" target
- *   api-e2e-badllm :4102  openai_compatible provider pointed at a dead
- *                         endpoint → genuine PROVIDER_UNAVAILABLE
- *   web-e2e        :5173  Vite dev server → api-e2e
- *   web-e2e-badllm :5174  Vite dev server → api-e2e-badllm
- *
- * Requires: sql-engine on :4100 (docker), eval Postgres on :15432 with a
- * `querypilot_e2e` database, and `pnpm build` having been run (packages
- * compile to dist/). Override the target with PLAYWRIGHT_BASE_URL.
- */
 
 const E2E_API_PORT = 4101;
 const E2E_BADLLM_PORT = 4102;

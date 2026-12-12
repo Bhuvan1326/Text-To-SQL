@@ -19,11 +19,6 @@ export interface CompareOutcome {
 }
 
 export interface CompareOptions {
-  /**
-   * Oracle has no empty string — '' IS NULL. When set, empty strings are
-   * normalized to null before comparison (documented engine semantic, not a
-   * generation defect).
-   */
   emptyStringIsNull?: boolean;
 }
 
@@ -212,10 +207,6 @@ export function compareResults(
     return { passed: true, detail: `${actualRows.length} rows match (unordered)`, columnMap: map };
   }
 
-  // Serialized equality is exact — float columns legitimately differ by
-  // representation noise (e.g. 84.114285 vs 84.114286). Fall back to the same
-  // tolerant cell comparison the ordered path uses, applied as multiset
-  // matching so row order does not matter.
   const emptyNull = opts.emptyStringIsNull === true;
   const used = new Array<boolean>(actualRows.length).fill(false);
   let firstUnmatched: unknown[] | null = null;

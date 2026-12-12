@@ -1,9 +1,5 @@
 import type { SchemaTable, SemanticIR } from "@querypilot/shared";
 
-// RAW SQL fragments (EXISTS subqueries, scalar comparisons) interpolate schema
-// identifiers without quoting because the IR is dialect-agnostic. Only names
-// in this charset are safe to interpolate; anything else degrades the feature
-// rather than producing malformed or injectable SQL.
 const SAFE_SQL_IDENT = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 function isSafeIdentChain(ref: string): boolean {
   return ref.split(".").every((p) => SAFE_SQL_IDENT.test(p));
@@ -978,8 +974,6 @@ function resolvePartitionCol(noun: string, table: SchemaTable, ir: SemanticIR): 
     });
     if (col) return col.name;
   }
-  // resolveWindowColumn falls back to ir.metric — a partition equal to the
-  // metric itself is meaningless (every row its own partition), so reject it.
   const viaWindow = resolveWindowColumn(noun, table, ir);
   return viaWindow === ir.metric ? null : viaWindow;
 }
@@ -1031,10 +1025,6 @@ function detectAnalytical(ir: SemanticIR, question: string, tables: readonly Sch
     }
   }
 
-  // FIRST_VALUE / LAST_VALUE per group — only for the "first AND last" pair,
-  // where two windows are the right tool. A single first/last-per-group is
-  // better expressed as a ranked_rows CTE (one row per partition) in
-  // detectCtes, which runs after this detector.
   const flM = question.match(FIRST_LAST_RE);
   const hasFirstWord = /\b(?:first|earliest|initial)\b/i.test(question);
   const hasLastWord = /\b(?:last|latest|most\s+recent|newest)\b/i.test(question);
@@ -1092,8 +1082,6 @@ function detectAnalytical(ir: SemanticIR, question: string, tables: readonly Sch
   const orderBy = orderCol ? windowOrderClause(orderCol, "", entityTable) : undefined;
   const has = (kind: NonNullable<SemanticIR["analyticalCols"]>[number]["kind"]) =>
     (ir.analyticalCols ?? []).some((a) => a.kind === kind && a.column === metric);
-  // pct_of_total is an unordered share of the grand total — an ORDER BY inside
-  // OVER() would silently turn it into a running cumulative share.
   const push = (
     kind: NonNullable<SemanticIR["analyticalCols"]>[number]["kind"],
     alias: string,
@@ -1137,10 +1125,6 @@ function detectAnalytical(ir: SemanticIR, question: string, tables: readonly Sch
   ensureRowLevelIntent(ir);
 }
 
-// "per department"-style phrases make detectJoins infer a dimension-table
-// JOIN that the CTE already expresses (partition key / lookup join). Prune
-// joins that only duplicate the partition relation so SQL and Mongo specs
-// stay consistent with the CTE plan.
 function prunePartitionJoins(
   ir: SemanticIR,
   entityTable: SchemaTable,
@@ -1197,7 +1181,6 @@ function applyRankedCte(
       outerWhere
     }
   ];
-  // The per-group cap replaces any global top-N limit.
   ir.limit = null;
   prunePartitionJoins(ir, entityTable, groupCol, groupNoun);
   ensureRowLevelIntent(ir);
@@ -1240,8 +1223,6 @@ function detectCtes(ir: SemanticIR, question: string, tables: readonly SchemaTab
     }
   }
 
-  // "first/last X per Y" → ranked_rows CTE + rn = 1 (single direction only;
-  // the first+last pair is handled by FIRST_VALUE/LAST_VALUE windows).
   const flM = question.match(FIRST_LAST_RE);
   const hasFirstWord = /\b(?:first|earliest|initial)\b/i.test(question);
   const hasLastWord = /\b(?:last|latest|most\s+recent|newest)\b/i.test(question);

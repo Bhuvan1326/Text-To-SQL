@@ -262,10 +262,6 @@ function asAlias(dialect: DialectId, alias: string): string {
   return dialect === "mysql" ? `\`${alias.replace(/`/g, "``")}\`` : alias;
 }
 
-// Quotes an identifier-shaped reference (name or a.b) for dialects that quote
-// in selectExpr; embedded quote chars are doubled per SQL rules. Anything that
-// is not a plain identifier chain (expressions, functions, '*') passes through
-// untouched, so this is safe to apply at any column/table position.
 const IDENT_REF = /^[A-Za-z_][A-Za-z0-9_$]*(\.[A-Za-z_][A-Za-z0-9_$]*)*$/;
 function identSql(dialect: DialectId, ref: string): string {
   const needsQuoting = dialect === "postgresql" || dialect === "mysql";
@@ -275,11 +271,6 @@ function identSql(dialect: DialectId, ref: string): string {
   return ref.split(".").map(esc).join(".");
 }
 
-// MySQL (unlike the other supported dialects) processes backslash escapes
-// inside string literals. IR filter values arrive pre-quoted with '' doubling
-// but raw backslashes, so 'a\b' would silently search for a<BS>b and a
-// trailing '\' would escape the closing quote and break the statement.
-// Escapes every backslash that sits inside a single-quoted region.
 function escapeMysqlLiterals(fragment: string): string {
   let out = "";
   let inStr = false;
@@ -307,11 +298,6 @@ function escapeMysqlLiterals(fragment: string): string {
   return out;
 }
 
-// T-SQL interprets '...' literals in the connection code page — non-ASCII
-// text degrades to '?'. Prefix literals containing non-ASCII with N so they
-// are sent as NVARCHAR. The opening quote must follow an operator/space/
-// start so apostrophes inside "..." identifiers and existing N'...' prefixes
-// are not mistaken for literal starts.
 export function escapeMssqlUnicodeLiterals(fragment: string): string {
   return fragment.replace(
     /(^|[\s(=<>!,])'((?:[^']|'')*)'/g,
@@ -326,9 +312,6 @@ function literalSafe(fragment: string, dialect: DialectId): string {
   return fragment;
 }
 
-// Join conditions arrive as "a.b = c.d" fragments built from schema
-// identifiers; quote each identifier operand for quoting dialects and leave
-// operators/whitespace untouched.
 function joinOnSql(dialect: DialectId, on: string): string {
   return on.replace(/[A-Za-z_][A-Za-z0-9_$]*(?:\.[A-Za-z_][A-Za-z0-9_$]*)*/g, (m) =>
     identSql(dialect, m)
@@ -346,9 +329,6 @@ function portableOrderBy(part: string, dialect?: DialectId): string {
   const expr = m ? m[1]! : part.trim();
   const dir = (m?.[2] ?? "ASC").toUpperCase();
   const nullKeyDir = dir === "ASC" ? "DESC" : "ASC";
-  // T-SQL has no boolean expression type — `(expr IS NULL)` is a syntax error.
-  // CASE WHEN is valid in every supported dialect and preserves identical
-  // NULLS FIRST/LAST semantics (1 sorts before 0 under the same direction).
   if (dialect === "mssql") {
     return `CASE WHEN ${expr} IS NULL THEN 1 ELSE 0 END ${nullKeyDir}, ${expr} ${dir}`;
   }
@@ -528,8 +508,6 @@ function referencedColumns(ir: SemanticIR, selected: string[]): string[] {
 
 function mongoSafeIr(ir: SemanticIR): SemanticIR {
   const dropped = ir.filters.some((f) => f.op === "RAW" || f.column === "_exists");
-  // CTEs cannot be expressed in a find/aggregate spec — degrade to a plain
-  // collection scan rather than emitting a misleading partial aggregation.
   const hasCte = (ir.ctes?.length ?? 0) > 0;
   const hasAnalytical = (ir.analyticalCols?.length ?? 0) > 0;
   return {
@@ -1134,7 +1112,6 @@ function buildCteInnerSql(
     ];
     return `SELECT ${parts.join(", ")} FROM ${identSql(dialect, cte.table)} GROUP BY ${groupCols.map((g) => identSql(dialect, g)).join(", ")}`;
   }
-  // ranked_rows: SELECT * plus window expressions over the entity table.
   const exprs = ["*"];
   (cte.windows ?? []).forEach((w, i) => exprs.push(windowExpr(w, ir, i, dialect)));
   let inner = `SELECT ${exprs.join(", ")} FROM ${identSql(dialect, cte.table)}`;
@@ -1151,8 +1128,6 @@ function buildRankedCteQuery(
   cte: NonNullable<SemanticIR["ctes"]>[number]
 ): string {
   const inner = buildCteInnerSql(dialect, cte, ir);
-  // The CTE exposes the entity's columns unqualified — basename any
-  // table-qualified display columns so they resolve against `FROM ranked`.
   const outerCols =
     columns.length > 0
       ? [...new Set(columns.map((c) => c.split(".").pop()!))]
@@ -1189,8 +1164,6 @@ function buildQueryForDialect(
     if (ranked) {
       return buildRankedCteQuery(dialect, columns, ir, ranked);
     }
-    // group_lookup: emit each CTE, then run the normal query path with a
-    // synthetic JOIN + comparison filters against the CTE columns.
     const withClause = ctes
       .map((c) => `${c.name} AS (${buildCteInnerSql(dialect, c, ir)})`)
       .join(", ");

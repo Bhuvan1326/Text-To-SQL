@@ -196,8 +196,6 @@ describe("dialect emission — windows and advanced features", () => {
 
 describe("dialect emission — mssql null ordering", () => {
   it("emits CASE WHEN for null-ordering keys instead of boolean expressions", async () => {
-    // T-SQL has no boolean expression type: `ORDER BY (col IS NULL)` is a
-    // syntax error. The null-key must be a CASE expression.
     for (const q of [
       "Show the top 5 employees by salary.",
       "Show the running total of salary by hire date."

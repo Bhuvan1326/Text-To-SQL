@@ -11,12 +11,6 @@ export interface MigrationResult {
   skipped: string[];
 }
 
-/**
- * Applies pending SQL migrations in filename order. Each migration file runs
- * inside its own transaction together with its schema_migrations bookkeeping
- * row, so a failure leaves the database at the last fully-applied version.
- * The caller owns the pool lifecycle.
- */
 export async function runMigrations(pool: Pool): Promise<MigrationResult> {
   const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
   const applied: string[] = [];
@@ -39,7 +33,6 @@ export async function runMigrations(pool: Pool): Promise<MigrationResult> {
     try {
       await client.query("BEGIN");
       await client.query(sql);
-      // 001_init.sql creates schema_migrations itself; later files rely on it.
       if (!hasTable) {
         hasTable = true;
       }

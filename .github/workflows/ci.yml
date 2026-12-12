@@ -104,7 +104,6 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
           --health-interval 10s --health-timeout 5s --health-retries 30
     env:
-      # Exec-eval remote dialects point at the service containers.
       QP_EVAL_PG_HOST: localhost
       QP_EVAL_PG_PORT: "5432"
       QP_EVAL_PG_DB: querypilot
@@ -158,8 +157,6 @@ jobs:
         run: pnpm test:integration
 
       - name: Migration validation
-        # Metadata tables (users/sessions/...) share the eval database — names
-        # do not collide with seeded eval tables, and migrations are idempotent.
         run: pnpm --filter @querypilot/api migrate
         env:
           DATABASE_URL: postgresql://querypilot:querypilot@localhost:5432/querypilot

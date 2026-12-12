@@ -1,13 +1,3 @@
-/**
- * Phase 18 performance benchmark.
- *
- * Measures end-to-end query-generation latency (Natural Language → SQL/IR)
- * and read-only execution latency against seeded eval databases.
- *
- * Usage:
- *   tsx eval/benchmark.ts [--iterations 20] [--exec-iterations 10] [--dialects sqlite,postgresql,mysql,mongodb]
- *   EVAL_NO_SEED=1 tsx eval/benchmark.ts   # reuse existing seeded databases
- */
 import { getRemoteAdapter, SqliteAdapter } from "@querypilot/database-adapters";
 import { isSensitiveColumnName } from "@querypilot/security";
 import type { DialectId, RemoteConnection, RemoteDialectId } from "@querypilot/shared";
@@ -62,7 +52,6 @@ const EXEC_ITERATIONS = Number(argValue("--exec-iterations") ?? 5);
 const dialectArg = argValue("--dialects");
 const wantedDialects = dialectArg ? dialectArg.split(",").map((s) => s.trim()) : null;
 
-// Representative spread: a few cases per difficulty that generate successfully.
 const BENCH_QUESTIONS: Array<{ difficulty: string; question: string; schema: ExecCase["schema"] }> =
   [
     { difficulty: "easy", question: "Show all employees.", schema: "hr" },
@@ -128,7 +117,6 @@ async function main() {
       }
     }
 
-    // Warm-up + timing: generation on sqlite dialect (engine cost is dialect-independent).
     let query: string | null = null;
     for (let i = 0; i < ITERATIONS; i++) {
       const t0 = performance.now();
@@ -153,7 +141,6 @@ async function main() {
     if (!query || !live.has("sqlite")) continue;
     generatedSqlite.push(query);
 
-    // Execution benchmark on each live SQL dialect that supports the query.
     for (const [dialect, l] of live) {
       if (dialect === "mongodb") continue;
       const samples = execSamplesByDialect.get(dialect) ?? [];
@@ -169,7 +156,6 @@ async function main() {
           }
           samples.push(performance.now() - t0);
         } catch {
-          // dialect-specific syntax failures are skipped, not timed
         }
       }
       execSamplesByDialect.set(dialect, samples);

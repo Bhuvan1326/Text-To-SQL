@@ -46,9 +46,6 @@ function countSelects(sql: string): number {
 
 function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): string[] {
   const issues: string[] = [];
-  // Quoting dialects emit "ident"/`ident`; identifier checks below match on
-  // the unquoted text. String literals use ' and are left intact so keyword
-  // and literal content still parses correctly.
   sql = sql.replace(/["'`]/g, "");
 
   for (const j of plan.joins ?? []) {

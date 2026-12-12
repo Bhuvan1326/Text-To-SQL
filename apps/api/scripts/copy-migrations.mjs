@@ -1,5 +1,3 @@
-// Copies SQL migration files into dist/ so the compiled server can find them
-// at runtime (tsc only emits .js). Runs as part of `pnpm build`.
 import { cpSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

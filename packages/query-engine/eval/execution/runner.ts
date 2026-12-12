@@ -310,8 +310,6 @@ export async function runExecEval(opts: RunExecEvalOptions = {}): Promise<ExecEv
                       ...expected,
                       ordered: evalCase.ordered ?? expected.ordered
                     },
-                    // Oracle has no empty string: '' IS NULL there. Normalize
-                    // rather than reporting engine-correct results as defects.
                     { emptyStringIsNull: dialect === "oracle" }
                   );
                   checks.push({

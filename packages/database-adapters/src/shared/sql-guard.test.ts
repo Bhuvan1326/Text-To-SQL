@@ -67,9 +67,6 @@ describe("assertSingleStatement", () => {
   });
 
   it("handles nested/unterminated comment edge cases without false rejection", () => {
-    // An unterminated block comment still counts as one statement — the
-    // statement-count check is about semicolons, not comment validity (the
-    // engine/driver rejects malformed SQL separately).
     expect(() => assertSingleStatement("SELECT 1 /* dangling")).not.toThrow();
     expect(() => assertSingleStatement("SELECT '--not-a-comment' FROM t")).not.toThrow();
   });

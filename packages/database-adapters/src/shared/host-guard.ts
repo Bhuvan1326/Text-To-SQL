@@ -15,9 +15,6 @@ function isLinkLocalIpv4(host: string): boolean {
   return a === 169 && b === 254;
 }
 
-// Extracts an IPv4 address embedded in an IPv6 literal, covering both the
-// dotted (::ffff:169.254.1.1) and hexadecimal (::ffff:a9fe:0101) mapped forms
-// plus IPv4-compatible (::169.254.1.1) addresses.
 function embeddedIpv4(host: string): string | null {
   const h = host.toLowerCase();
   const dotted = /^::(?:ffff:)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(h);
@@ -34,7 +31,6 @@ function embeddedIpv4(host: string): string | null {
 function isIpv6LinkLocalOrMetadata(host: string): boolean {
   const h = host.toLowerCase();
   if (h === "::1" || h === "fd00:ec2::254") return true;
-  // fe80::/10 link-local — first hextet ranges fe80 through febf.
   const first = /^[0-9a-f]{1,4}:/.exec(h)?.[0];
   if (first) {
     const v = parseInt(first.slice(0, -1), 16);

@@ -14,7 +14,6 @@ const metricsPlugin: FastifyPluginAsync = async (app) => {
 
   app.addHook("onResponse", (request, reply, done) => {
     const route = request.routeOptions?.url;
-    // Skip self-scrape noise; unmatched requests share one low-cardinality label.
     if (route === "/api/metrics") {
       done();
       return;

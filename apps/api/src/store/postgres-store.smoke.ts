@@ -1,6 +1,4 @@
 /* eslint-disable no-console -- manual smoke script: stdout is the interface. */
-// Smoke test for PostgresMetadataStore — run manually, not part of vitest.
-// Usage: DATABASE_URL=... pnpm tsx src/store/postgres-store.smoke.ts
 import assert from "node:assert/strict";
 
 import { Pool } from "pg";
@@ -43,7 +41,7 @@ try {
   });
   assert.equal(patched?.dialect, "mysql");
   assert.equal(patched?.executionAllowed, true);
-  assert.equal(patched?.locale, "en"); // untouched fields preserved
+  assert.equal(patched?.locale, "en");
 
   const snap: SchemaSnapshotRecord = {
     schemaId: "smoke-schema-1",
@@ -63,19 +61,17 @@ try {
   assert.equal((await store.getSchemaSnapshot("smoke-schema-1"))?.tables.length, 1);
   assert.equal((await store.getLatestSchemaForSession("smoke-sess-1"))?.schemaId, "smoke-schema-1");
 
-  // pending schema flow
   const pending = { ...snap, schemaId: "smoke-schema-pending", sourceType: "manual" as const };
   await store.savePendingSchema(pending);
   assert.equal(
     (await store.getPendingSchema("smoke-schema-pending"))?.schemaId,
     "smoke-schema-pending"
   );
-  assert.equal(await store.getSchemaSnapshot("smoke-schema-pending"), null); // not approved yet
+  assert.equal(await store.getSchemaSnapshot("smoke-schema-pending"), null);
   const approved = await store.approvePendingSchema("smoke-schema-pending");
   assert.equal(approved?.schemaId, "smoke-schema-pending");
-  assert.equal(await store.getPendingSchema("smoke-schema-pending"), null); // no longer pending
+  assert.equal(await store.getPendingSchema("smoke-schema-pending"), null);
 
-  // generated query + history
   await store.saveGeneratedQuery({
     queryId: "smoke-q1",
     sessionId: "smoke-sess-1",
@@ -101,7 +97,6 @@ try {
   assert.equal(hist.total, 1);
   assert.equal(hist.entries[0]?.historyId, "smoke-h1");
 
-  // session delete cascades schema snapshots
   assert.equal(await store.deleteSession("smoke-sess-1"), true);
   assert.equal(await store.getSession("smoke-sess-1"), null);
   assert.equal(await store.getSchemaSnapshot("smoke-schema-1"), null);
