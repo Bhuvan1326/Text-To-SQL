@@ -1,1 +1,1 @@
-export const PACKAGE_NAME = "@querypilot/ui";
+export const PACKAGE_NAME = "@text-to-sql/ui";

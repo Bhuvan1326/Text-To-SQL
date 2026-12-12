@@ -81,12 +81,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: querypilot
-          POSTGRES_PASSWORD: querypilot
-          POSTGRES_DB: querypilot
+          POSTGRES_USER: text_to_sql
+          POSTGRES_PASSWORD: text_to_sql
+          POSTGRES_DB: text_to_sql
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U querypilot -d querypilot"
+          --health-cmd "pg_isready -U text_to_sql -d text_to_sql"
           --health-interval 5s --health-timeout 3s --health-retries 20
       mysql:
         image: mysql:8
@@ -106,16 +106,16 @@ jobs:
     env:
       QP_EVAL_PG_HOST: localhost
       QP_EVAL_PG_PORT: "5432"
-      QP_EVAL_PG_DB: querypilot
-      QP_EVAL_PG_USER: querypilot
-      QP_EVAL_PG_PASSWORD: querypilot
+      QP_EVAL_PG_DB: text_to_sql
+      QP_EVAL_PG_USER: text_to_sql
+      QP_EVAL_PG_PASSWORD: text_to_sql
       QP_EVAL_MYSQL_HOST: localhost
       QP_EVAL_MYSQL_PORT: "3306"
       QP_EVAL_MYSQL_DB: appdb
       QP_EVAL_MYSQL_USER: root
       QP_EVAL_MYSQL_PASSWORD: root
       QP_EVAL_MONGO_URI: mongodb://localhost:27017
-      QP_EVAL_MONGO_DB: querypilot_eval
+      QP_EVAL_MONGO_DB: text_to_sql_eval
     steps:
       - uses: actions/checkout@v4
 
@@ -158,9 +158,9 @@ jobs:
         run: pnpm test:integration
 
       - name: Migration validation
-        run: pnpm --filter @querypilot/api migrate
+        run: pnpm --filter @text-to-sql/api migrate
         env:
-          DATABASE_URL: postgresql://querypilot:querypilot@localhost:5432/querypilot
+          DATABASE_URL: postgresql://text_to_sql:text_to_sql@localhost:5432/text_to_sql
 
   docker:
     name: Docker builds
@@ -169,14 +169,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build api image
-        run: docker build -f infra/docker/api.Dockerfile -t querypilot-api:ci .
+        run: docker build -f infra/docker/api.Dockerfile -t text-to-sql-api:ci .
 
       - name: Build web image
-        run: docker build -f infra/docker/web.Dockerfile -t querypilot-web:ci .
+        run: docker build -f infra/docker/web.Dockerfile -t text-to-sql-web:ci .
 
       - name: Build sql-engine image
-        run: docker build -f infra/docker/sql-engine.Dockerfile -t querypilot-sql-engine:ci .
+        run: docker build -f infra/docker/sql-engine.Dockerfile -t text-to-sql-sql-engine:ci .
 
       - name: Verify api image ships migrations + boots
         run: |
-          docker run --rm --entrypoint ls querypilot-api:ci -la /app/dist/db/migrations
+          docker run --rm --entrypoint ls text-to-sql-api:ci -la /app/dist/db/migrations

@@ -1,4 +1,4 @@
-import type { DialectId } from "@querypilot/shared";
+import type { DialectId } from "@text-to-sql/shared";
 
 import type { EvalDifficulty } from "../dataset.js";
 

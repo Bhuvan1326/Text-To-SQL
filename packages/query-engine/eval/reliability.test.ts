@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { SqliteAdapter } from "@querypilot/database-adapters";
-import type { SchemaTable } from "@querypilot/shared";
+import { SqliteAdapter } from "@text-to-sql/database-adapters";
+import type { SchemaTable } from "@text-to-sql/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { LLMProvider } from "../src/llm-provider.js";

@@ -1,12 +1,12 @@
-import { detectSensitiveColumns } from "@querypilot/security";
+import { detectSensitiveColumns } from "@text-to-sql/security";
 import type {
   PostgresConnectionConfig,
   RemoteDialectId,
   SchemaObjectInfo,
   SchemaTable,
   SslMode
-} from "@querypilot/shared";
-import type { SchemaColumn, ForeignKey } from "@querypilot/shared";
+} from "@text-to-sql/shared";
+import type { SchemaColumn, ForeignKey } from "@text-to-sql/shared";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 
 import type {

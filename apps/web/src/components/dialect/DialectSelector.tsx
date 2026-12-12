@@ -1,4 +1,4 @@
-import { SUPPORTED_DIALECTS, type DialectId } from "@querypilot/shared";
+import { SUPPORTED_DIALECTS, type DialectId } from "@text-to-sql/shared";
 import clsx from "clsx";
 
 import { useUiLanguage } from "../../context/UiLanguageContext.js";

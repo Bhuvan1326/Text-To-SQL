@@ -13,26 +13,26 @@ COPY packages/query-engine/package.json packages/query-engine/package.json
 COPY packages/database-adapters/package.json packages/database-adapters/package.json
 COPY packages/security/package.json packages/security/package.json
 COPY packages/ui/package.json packages/ui/package.json
-RUN pnpm install --frozen-lockfile --filter=@querypilot/api... || pnpm install --filter=@querypilot/api...
+RUN pnpm install --frozen-lockfile --filter=@text-to-sql/api... || pnpm install --filter=@text-to-sql/api...
 
 FROM deps AS build
 COPY tsconfig.base.json tsconfig.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
-RUN pnpm --filter=@querypilot/shared --filter=@querypilot/query-engine \
-      --filter=@querypilot/database-adapters --filter=@querypilot/security build
-RUN pnpm --filter=@querypilot/api build
-RUN pnpm --filter=@querypilot/api deploy --prod /out
+RUN pnpm --filter=@text-to-sql/shared --filter=@text-to-sql/query-engine \
+      --filter=@text-to-sql/database-adapters --filter=@text-to-sql/security build
+RUN pnpm --filter=@text-to-sql/api build
+RUN pnpm --filter=@text-to-sql/api deploy --prod /out
 
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production
-RUN groupadd -r querypilot && useradd -r -g querypilot querypilot
+RUN groupadd -r text-to-sql && useradd -r -g text-to-sql text-to-sql
 WORKDIR /app
 COPY --from=build /out/dist ./dist
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/package.json ./package.json
-RUN mkdir -p /tmp/querypilot-workspaces && chown -R querypilot:querypilot /app /tmp/querypilot-workspaces
-USER querypilot
+RUN mkdir -p /tmp/text-to-sql-workspaces && chown -R text-to-sql:text-to-sql /app /tmp/text-to-sql-workspaces
+USER text-to-sql
 
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=5 \

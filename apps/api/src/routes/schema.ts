@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-import { SqliteAdapter } from "@querypilot/database-adapters";
+import { SqliteAdapter } from "@text-to-sql/database-adapters";
 import {
   detectSensitiveColumns,
   sanitizeDisplayFilename,
   validateUpload
-} from "@querypilot/security";
-import { parseSchemaRequestSchema, type SchemaTable } from "@querypilot/shared";
+} from "@text-to-sql/security";
+import { parseSchemaRequestSchema, type SchemaTable } from "@text-to-sql/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 

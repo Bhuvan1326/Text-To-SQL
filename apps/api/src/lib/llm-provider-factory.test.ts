@@ -3,7 +3,7 @@ import {
   MockLLMProvider,
   OllamaProvider,
   OpenAiCompatibleProvider
-} from "@querypilot/query-engine";
+} from "@text-to-sql/query-engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { __resetEnvCacheForTests, loadEnv } from "../env.js";

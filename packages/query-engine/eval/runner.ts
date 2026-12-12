@@ -1,5 +1,5 @@
-import { isSensitiveColumnName } from "@querypilot/security";
-import type { DialectId, GeneratedQueryResult, SchemaTable } from "@querypilot/shared";
+import { isSensitiveColumnName } from "@text-to-sql/security";
+import type { DialectId, GeneratedQueryResult, SchemaTable } from "@text-to-sql/shared";
 
 import type { LLMProvider } from "../src/llm-provider.js";
 import { MockLLMProvider } from "../src/mock-llm-provider.js";

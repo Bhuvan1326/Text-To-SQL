@@ -1,5 +1,5 @@
 """
-QueryPilot sql-engine — internal FastAPI service wrapping SQLGlot for SQL
+Text-To-SQL sql-engine — internal FastAPI service wrapping SQLGlot for SQL
 parsing, dialect-aware formatting, and read-only safety validation.
 
 This service is the sole authority for "is this query safe to execute"
@@ -15,7 +15,7 @@ from app.routes.parse import router as parse_router
 from app.routes.validate import router as validate_router
 
 app = FastAPI(
-    title="QueryPilot sql-engine",
+    title="Text-To-SQL sql-engine",
     description="Internal SQLGlot-backed SQL parsing/validation service. Not for external use.",
     version="0.1.0",
     docs_url="/internal/docs",

@@ -6,7 +6,7 @@ import type {
   SchemaTable,
   SemanticIR,
   SensitiveColumnDependency
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 export interface SessionRecord {
   sessionId: string;

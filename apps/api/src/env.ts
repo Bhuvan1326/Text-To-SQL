@@ -27,7 +27,9 @@ const envSchema = z.object({
 
   SQL_ENGINE_URL: z.string().url().default("http://localhost:4100"),
 
-  DATABASE_URL: z.string().default("postgresql://querypilot:querypilot@localhost:5432/querypilot"),
+  DATABASE_URL: z
+    .string()
+    .default("postgresql://text_to_sql:text_to_sql@localhost:5432/text_to_sql"),
 
   API_BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
 
@@ -35,7 +37,7 @@ const envSchema = z.object({
   UPLOAD_MAX_ROWS: z.coerce.number().positive().default(200_000),
   UPLOAD_MAX_FILES_PER_SESSION: z.coerce.number().positive().default(5),
   WORKSPACE_TTL_HOURS: z.coerce.number().positive().default(6),
-  WORKSPACE_ROOT: z.string().default("/tmp/querypilot-workspaces"),
+  WORKSPACE_ROOT: z.string().default("/tmp/text-to-sql-workspaces"),
 
   QUERY_MAX_ROW_LIMIT: z.coerce.number().positive().default(1000),
   QUERY_TIMEOUT_MS: z.coerce.number().positive().default(10_000),

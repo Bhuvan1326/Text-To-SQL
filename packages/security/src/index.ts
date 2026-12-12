@@ -3,4 +3,4 @@ export * from "./filename-sanitizer.js";
 export * from "./mime-verifier.js";
 export * from "./rate-limiter.js";
 
-export const PACKAGE_NAME = "@querypilot/security";
+export const PACKAGE_NAME = "@text-to-sql/security";

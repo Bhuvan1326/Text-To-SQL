@@ -1,4 +1,4 @@
-import { SUPPORTED_LANGUAGES, type LanguageCode } from "@querypilot/shared";
+import { SUPPORTED_LANGUAGES, type LanguageCode } from "@text-to-sql/shared";
 import clsx from "clsx";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";

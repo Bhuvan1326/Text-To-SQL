@@ -10,7 +10,7 @@ interface UiLanguageContextValue {
 
 const UiLanguageContext = createContext<UiLanguageContextValue | null>(null);
 
-const STORAGE_KEY = "querypilot:ui-language";
+const STORAGE_KEY = "text-to-sql:ui-language";
 
 function getInitial(): UiLanguage {
   if (typeof window === "undefined") return "en";

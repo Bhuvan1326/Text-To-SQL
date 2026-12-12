@@ -1,4 +1,4 @@
-import type { SchemaTable } from "@querypilot/shared";
+import type { SchemaTable } from "@text-to-sql/shared";
 import type { FastifyInstance } from "fastify";
 import { describe, expect, it } from "vitest";
 

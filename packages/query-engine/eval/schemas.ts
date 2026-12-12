@@ -1,4 +1,4 @@
-import type { SchemaTable } from "@querypilot/shared";
+import type { SchemaTable } from "@text-to-sql/shared";
 
 const col = (
   name: string,

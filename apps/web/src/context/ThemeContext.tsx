@@ -9,7 +9,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const STORAGE_KEY = "querypilot:theme";
+const STORAGE_KEY = "text-to-sql:theme";
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";

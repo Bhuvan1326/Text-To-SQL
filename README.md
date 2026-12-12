@@ -1,4 +1,4 @@
-# QueryPilot
+# Text-To-SQL
 
 **Privacy-first, multilingual natural-language-to-database-query assistant.**
 
@@ -158,7 +158,7 @@ docker compose --profile testdb up -d
 
 This starts `test-mysql` (MySQL 8, `appdb`/`root`), `test-mongo` (MongoDB 7,
 no auth), `test-mssql` (SQL Server 2022, `sa`), and `test-oracle`
-(Oracle 23c Free, `querypilot` app user). Seed data and connection examples
+(Oracle 23c Free, `text-to-sql` app user). Seed data and connection examples
 are in `docs/TEST_PLAN.md`. Stop them with
 `docker compose --profile testdb stop test-mysql test-mongo test-mssql test-oracle`.
 
@@ -199,8 +199,8 @@ uvicorn app.main:app --host 127.0.0.1 --port 4100
 Open **http://localhost:5173**. The web app calls the API at
 `http://localhost:4000/api` by default (override with `VITE_API_BASE_URL`).
 
-> `WORKSPACE_ROOT` defaults to `/tmp/querypilot-workspaces`. On Windows this
-> becomes `C:\tmp\querypilot-workspaces` — set `WORKSPACE_ROOT` in `.env` to
+> `WORKSPACE_ROOT` defaults to `/tmp/text-to-sql-workspaces`. On Windows this
+> becomes `C:\tmp\text-to-sql-workspaces` — set `WORKSPACE_ROOT` in `.env` to
 > change it.
 
 ### Configuration
@@ -209,24 +209,24 @@ All API config is validated at startup via Zod (`apps/api/src/env.ts`) — a bad
 or missing value fails fast. See [`infra/.env.example`](infra/.env.example) for
 the full annotated list. Key variables:
 
-| Variable                                             | Default                                                        | Purpose                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
-| `LLM_PROVIDER`                                       | `mock`                                                         | `mock` · `anthropic` · `openai_compatible` · `ollama`     |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`              | — / `claude-sonnet-4-6`                                        | Anthropic provider                                        |
-| `OPENAI_COMPATIBLE_API_KEY` / `_BASE_URL` / `_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini`                | OpenAI-compatible provider                                |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL`                   | `http://localhost:11434` / `llama3.1`                          | Local model, zero data egress                             |
-| `DATABASE_URL`                                       | `postgresql://querypilot:querypilot@localhost:5432/querypilot` | App metadata DB (used when `METADATA_STORE=postgres`)     |
-| `METADATA_STORE`                                     | `memory`                                                       | `memory` · `postgres` — durable sessions/accounts/history |
-| `AUTH_ACCOUNTS_ENABLED`                              | `false`                                                        | Enables `/api/auth/*` register/login/logout/me            |
-| `TRUST_PROXY`                                        | private ranges                                                 | Proxy IPs/CIDRs trusted for `X-Forwarded-For`             |
-| `API_BODY_LIMIT_BYTES`                               | `1048576`                                                      | Max request body size                                     |
-| `SQL_ENGINE_URL`                                     | `http://localhost:4100`                                        | Internal sql-engine URL                                   |
-| `SESSION_SIGNING_SECRET`                             | dev placeholder                                                | **Must** be set for `NODE_ENV=production`                 |
-| `CORS_ALLOWED_ORIGINS`                               | `http://localhost:5173`                                        | Comma-separated allowed origins                           |
-| `QUERY_MAX_ROW_LIMIT` / `QUERY_TIMEOUT_MS`           | `1000` / `10000`                                               | Execution guardrails                                      |
-| `RATE_LIMIT_*_PER_MINUTE`                            | `20`/`20`/`30`                                                 | generate / execute / upload limits                        |
-| `MAX_CONCURRENT_DB_CONNECTIONS`                      | `20`                                                           | Cap on live remote connections per API process            |
-| `DB_CONNECTION_IDLE_TIMEOUT_MINUTES`                 | `30`                                                           | Idle remote connections are closed after this             |
+| Variable                                             | Default                                                           | Purpose                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| `LLM_PROVIDER`                                       | `mock`                                                            | `mock` · `anthropic` · `openai_compatible` · `ollama`     |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`              | — / `claude-sonnet-4-6`                                           | Anthropic provider                                        |
+| `OPENAI_COMPATIBLE_API_KEY` / `_BASE_URL` / `_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini`                   | OpenAI-compatible provider                                |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL`                   | `http://localhost:11434` / `llama3.1`                             | Local model, zero data egress                             |
+| `DATABASE_URL`                                       | `postgresql://text_to_sql:text_to_sql@localhost:5432/text-to-sql` | App metadata DB (used when `METADATA_STORE=postgres`)     |
+| `METADATA_STORE`                                     | `memory`                                                          | `memory` · `postgres` — durable sessions/accounts/history |
+| `AUTH_ACCOUNTS_ENABLED`                              | `false`                                                           | Enables `/api/auth/*` register/login/logout/me            |
+| `TRUST_PROXY`                                        | private ranges                                                    | Proxy IPs/CIDRs trusted for `X-Forwarded-For`             |
+| `API_BODY_LIMIT_BYTES`                               | `1048576`                                                         | Max request body size                                     |
+| `SQL_ENGINE_URL`                                     | `http://localhost:4100`                                           | Internal sql-engine URL                                   |
+| `SESSION_SIGNING_SECRET`                             | dev placeholder                                                   | **Must** be set for `NODE_ENV=production`                 |
+| `CORS_ALLOWED_ORIGINS`                               | `http://localhost:5173`                                           | Comma-separated allowed origins                           |
+| `QUERY_MAX_ROW_LIMIT` / `QUERY_TIMEOUT_MS`           | `1000` / `10000`                                                  | Execution guardrails                                      |
+| `RATE_LIMIT_*_PER_MINUTE`                            | `20`/`20`/`30`                                                    | generate / execute / upload limits                        |
+| `MAX_CONCURRENT_DB_CONNECTIONS`                      | `20`                                                              | Cap on live remote connections per API process            |
+| `DB_CONNECTION_IDLE_TIMEOUT_MINUTES`                 | `30`                                                              | Idle remote connections are closed after this             |
 
 With `LLM_PROVIDER=mock` (the default) the app works end-to-end with **no API
 keys** — the mock deterministically answers a defined set of question patterns

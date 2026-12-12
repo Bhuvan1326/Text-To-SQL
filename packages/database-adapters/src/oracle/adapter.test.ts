@@ -1,4 +1,4 @@
-import type { OracleConnectionConfig } from "@querypilot/shared";
+import type { OracleConnectionConfig } from "@text-to-sql/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { OracleAdapter, type OracleConnection } from "./adapter.js";

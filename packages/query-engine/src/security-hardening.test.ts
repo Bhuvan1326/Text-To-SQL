@@ -1,5 +1,5 @@
-import { isBlockedHost } from "@querypilot/database-adapters";
-import type { DialectId } from "@querypilot/shared";
+import { isBlockedHost } from "@text-to-sql/database-adapters";
+import type { DialectId } from "@text-to-sql/shared";
 import { describe, expect, it } from "vitest";
 
 import { MockLLMProvider } from "./mock-llm-provider.js";

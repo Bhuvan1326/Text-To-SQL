@@ -1,5 +1,5 @@
 {
-  "name": "@querypilot/query-engine",
+  "name": "@text-to-sql/query-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,11 +12,11 @@
     "eval": "vitest run --config ../../vitest.config.ts eval"
   },
   "dependencies": {
-    "@querypilot/security": "workspace:*",
-    "@querypilot/shared": "workspace:*"
+    "@text-to-sql/security": "workspace:*",
+    "@text-to-sql/shared": "workspace:*"
   },
   "devDependencies": {
-    "@querypilot/database-adapters": "workspace:*",
+    "@text-to-sql/database-adapters": "workspace:*",
     "@types/node": "^22.5.0",
     "typescript": "^5.5.0",
     "vitest": "^4.1.12"

@@ -1,10 +1,10 @@
-import type { RemoteConnectionConfig } from "@querypilot/shared";
+import type { RemoteConnectionConfig } from "@text-to-sql/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const connectDeferreds: Array<() => void> = [];
 const disconnectCalls: string[] = [];
 
-vi.mock("@querypilot/database-adapters", () => ({
+vi.mock("@text-to-sql/database-adapters", () => ({
   getRemoteAdapter: () => ({
     connect: () =>
       new Promise((resolve) => {

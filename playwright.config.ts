@@ -13,10 +13,10 @@ const baseEnv = {
   METADATA_STORE: "postgres",
   DATABASE_URL:
     process.env.E2E_DATABASE_URL ??
-    "postgresql://querypilot:querypilot@localhost:15432/querypilot_e2e",
+    "postgresql://text_to_sql:text_to_sql@localhost:15432/text_to_sql_e2e",
   AUTH_ACCOUNTS_ENABLED: "true",
   SESSION_TTL_HOURS: "12",
-  WORKSPACE_ROOT: "C:/tmp/querypilot-e2e-workspaces",
+  WORKSPACE_ROOT: "C:/tmp/text-to-sql-e2e-workspaces",
   CORS_ALLOWED_ORIGINS: `http://localhost:${E2E_WEB_PORT},http://localhost:${E2E_BADLLM_WEB_PORT}`,
   RATE_LIMIT_GENERATE_PER_MINUTE: "1000",
   RATE_LIMIT_EXECUTE_PER_MINUTE: "1000",
@@ -43,14 +43,14 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "pnpm --filter @querypilot/api exec tsx src/server.ts",
+      command: "pnpm --filter @text-to-sql/api exec tsx src/server.ts",
       url: `http://localhost:${E2E_API_PORT}/health`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: { ...baseEnv, API_PORT: String(E2E_API_PORT), API_HOST: "127.0.0.1" }
     },
     {
-      command: "pnpm --filter @querypilot/api exec tsx src/server.ts",
+      command: "pnpm --filter @text-to-sql/api exec tsx src/server.ts",
       url: `http://localhost:${E2E_BADLLM_PORT}/health`,
       reuseExistingServer: false,
       timeout: 60_000,
@@ -67,14 +67,14 @@ export default defineConfig({
       }
     },
     {
-      command: `pnpm --filter @querypilot/web exec vite --port ${E2E_WEB_PORT} --strictPort`,
+      command: `pnpm --filter @text-to-sql/web exec vite --port ${E2E_WEB_PORT} --strictPort`,
       url: `http://localhost:${E2E_WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: { ...baseEnv, VITE_API_BASE_URL: `http://localhost:${E2E_API_PORT}/api` }
     },
     {
-      command: `pnpm --filter @querypilot/web exec vite --port ${E2E_BADLLM_WEB_PORT} --strictPort`,
+      command: `pnpm --filter @text-to-sql/web exec vite --port ${E2E_BADLLM_WEB_PORT} --strictPort`,
       url: `http://localhost:${E2E_BADLLM_WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 60_000,

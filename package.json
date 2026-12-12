@@ -1,5 +1,5 @@
 {
-  "name": "querypilot",
+  "name": "text-to-sql",
   "private": true,
   "version": "0.1.0",
   "description": "Privacy-first multilingual natural-language-to-database-query assistant",
@@ -20,7 +20,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:all": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration && pnpm test:e2e",
-    "eval:run": "pnpm --filter @querypilot/query-engine eval",
+    "eval:run": "pnpm --filter @text-to-sql/query-engine eval",
     "eval:exec": "vitest run --config vitest.integration.config.ts tests/integration/execution-eval.test.ts"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ import {
   OllamaProvider,
   OpenAiCompatibleProvider,
   type LLMProvider
-} from "@querypilot/query-engine";
+} from "@text-to-sql/query-engine";
 
 import type { Env } from "../env.js";
 

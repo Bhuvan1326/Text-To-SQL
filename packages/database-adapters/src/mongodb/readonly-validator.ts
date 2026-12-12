@@ -1,4 +1,4 @@
-import type { MongoQuerySpec } from "@querypilot/shared";
+import type { MongoQuerySpec } from "@text-to-sql/shared";
 
 export type MongoValidationInput = MongoQuerySpec;
 

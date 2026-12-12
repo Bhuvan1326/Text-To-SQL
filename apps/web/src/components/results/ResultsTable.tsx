@@ -1,4 +1,4 @@
-import type { ExecutionResult } from "@querypilot/shared";
+import type { ExecutionResult } from "@text-to-sql/shared";
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 

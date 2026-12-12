@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { getRemoteAdapter, SqliteAdapter, validateMongoQuery } from "@querypilot/database-adapters";
+import {
+  getRemoteAdapter,
+  SqliteAdapter,
+  validateMongoQuery
+} from "@text-to-sql/database-adapters";
 import {
   generateQuery,
   ProviderConfigurationError,
   ProviderRequestError,
   ProviderResponseError,
   type LLMProvider
-} from "@querypilot/query-engine";
+} from "@text-to-sql/query-engine";
 import {
   executeQueryRequestSchema,
   followUpQueryRequestSchema,
@@ -15,7 +19,7 @@ import {
   mongoQuerySpecSchema,
   validateQueryRequestSchema,
   type GeneratedQueryResult
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 
 import { mapAdapterError } from "../connections/connection-manager.js";
@@ -720,7 +724,7 @@ async function callProviderOrMapError<T>(fn: () => Promise<T>): Promise<T> {
     if (err instanceof ProviderResponseError) {
       throw new AppError(
         ErrorCode.LLM_INVALID_RESPONSE,
-        "The AI provider returned a response QueryPilot could not understand."
+        "The AI provider returned a response Text-To-SQL could not understand."
       );
     }
     throw err;

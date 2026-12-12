@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { getRemoteAdapter, SqliteAdapter } from "@querypilot/database-adapters";
+import { getRemoteAdapter, SqliteAdapter } from "@text-to-sql/database-adapters";
 import type {
   ExecuteReadOnlyOptions,
   ExecuteReadOnlyResult,
   RemoteConnection,
   RemoteDialectId
-} from "@querypilot/database-adapters";
-import { isSensitiveColumnName } from "@querypilot/security";
-import type { DialectId, GeneratedQueryResult } from "@querypilot/shared";
+} from "@text-to-sql/database-adapters";
+import { isSensitiveColumnName } from "@text-to-sql/security";
+import type { DialectId, GeneratedQueryResult } from "@text-to-sql/shared";
 
 import type { LLMProvider } from "../../src/llm-provider.js";
 import { MockLLMProvider } from "../../src/mock-llm-provider.js";

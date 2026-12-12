@@ -122,7 +122,7 @@ export function SchemaInput() {
           {pendingImportApproval && schema.data && (
             <div className="mt-3 rounded-lg border border-ochre/40 bg-ochre-soft p-3 dark:border-ochre/30 dark:bg-ochre-dark/15">
               <p className="text-sm text-ochre-dark dark:text-ochre">
-                QueryPilot inferred a schema from your file — review it in the explorer below, then
+                Text-To-SQL inferred a schema from your file — review it in the explorer below, then
                 approve it to start generating queries against it.
               </p>
               <Button size="sm" onClick={handleApprove} disabled={schema.loading} className="mt-2">

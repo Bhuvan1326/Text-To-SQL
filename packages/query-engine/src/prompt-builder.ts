@@ -1,4 +1,4 @@
-import type { SemanticIR } from "@querypilot/shared";
+import type { SemanticIR } from "@text-to-sql/shared";
 
 import type { GenerationRequest } from "./types.js";
 
@@ -41,7 +41,7 @@ export function buildSystemPrompt(request: GenerationRequest): string {
   const schemaFree = request.schema.tables.length === 0;
 
   return [
-    `You are QueryPilot's query generation engine. Generate exactly one read-only ${request.dialect} query.`,
+    `You are Text-To-SQL's query generation engine. Generate exactly one read-only ${request.dialect} query.`,
     schemaFree
       ? `No schema was provided. Infer the most likely table/collection and column names from the question itself.`
       : `Rules: use ONLY the tables and columns listed below — never invent identifiers.`,

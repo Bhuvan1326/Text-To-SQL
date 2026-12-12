@@ -10,4 +10,4 @@ export * from "./llm-adapters/anthropic-provider.js";
 export * from "./llm-adapters/openai-compatible-provider.js";
 export * from "./llm-adapters/ollama-provider.js";
 
-export const PACKAGE_NAME = "@querypilot/query-engine";
+export const PACKAGE_NAME = "@text-to-sql/query-engine";

@@ -1,4 +1,4 @@
-import type { RemoteConnectionConfig, RemoteDialectId } from "@querypilot/shared";
+import type { RemoteConnectionConfig, RemoteDialectId } from "@text-to-sql/shared";
 import clsx from "clsx";
 import { Database, PlugZap, RefreshCw, Unplug } from "lucide-react";
 import { useState } from "react";

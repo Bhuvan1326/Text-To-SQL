@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { isSensitiveColumnName } from "@querypilot/security";
-import type { SensitiveColumnDependency } from "@querypilot/shared";
+import { isSensitiveColumnName } from "@text-to-sql/security";
+import type { SensitiveColumnDependency } from "@text-to-sql/shared";
 import type { FastifyInstance } from "fastify";
 
 import type { SchemaSnapshotRecord, SensitiveApprovalGrant } from "../store/metadata-store.js";

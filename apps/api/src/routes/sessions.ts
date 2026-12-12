@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { createSessionRequestSchema } from "@querypilot/shared";
+import { createSessionRequestSchema } from "@text-to-sql/shared";
 import type { FastifyPluginAsync } from "fastify";
 
 import { getAuthUser } from "../lib/auth.js";

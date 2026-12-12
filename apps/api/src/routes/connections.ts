@@ -5,7 +5,7 @@ import {
   createConnectionRequestSchema,
   listConnectionObjectsQuerySchema,
   testConnectionRequestSchema
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import type { FastifyPluginAsync } from "fastify";
 
 import { mapAdapterError } from "../connections/connection-manager.js";

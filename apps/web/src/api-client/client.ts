@@ -32,7 +32,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       requestId: "network",
       error: {
         code: "NETWORK_ERROR",
-        message: "Could not reach the QueryPilot server. Check your connection and try again.",
+        message: "Could not reach the Text-To-SQL server. Check your connection and try again.",
         details: null
       }
     });

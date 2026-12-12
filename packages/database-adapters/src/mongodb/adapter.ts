@@ -1,4 +1,4 @@
-import { detectSensitiveColumns } from "@querypilot/security";
+import { detectSensitiveColumns } from "@text-to-sql/security";
 import type {
   MongoConnectionConfig,
   MongoQuerySpec,
@@ -6,7 +6,7 @@ import type {
   SchemaColumn,
   SchemaObjectInfo,
   SchemaTable
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import { MongoClient, MongoServerError, ObjectId } from "mongodb";
 import type { Document, Sort } from "mongodb";
 
@@ -190,7 +190,7 @@ export class MongoAdapter implements RemoteDatabaseAdapter<MongoConnectionConfig
 
     const client = new MongoClient(config.uri, {
       serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
-      appName: "querypilot",
+      appName: "text-to-sql",
       ...(config.tls ? { tls: true } : {})
     });
     guardPoolErrors(client, "mongodb");

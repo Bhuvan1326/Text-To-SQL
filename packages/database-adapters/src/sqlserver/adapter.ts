@@ -1,4 +1,4 @@
-import { detectSensitiveColumns } from "@querypilot/security";
+import { detectSensitiveColumns } from "@text-to-sql/security";
 import type {
   ForeignKey,
   RemoteDialectId,
@@ -6,7 +6,7 @@ import type {
   SchemaObjectInfo,
   SchemaTable,
   SqlServerConnectionConfig
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import sql from "mssql";
 
 import type {

@@ -7,7 +7,7 @@ import type {
   RemoteConnectionConfig,
   SchemaObjectInfo,
   SchemaTable
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 export type AppMode = "query_generator" | "schema_only" | "private_execution";
 

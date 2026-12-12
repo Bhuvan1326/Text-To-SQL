@@ -1,4 +1,4 @@
-import { detectSensitiveColumns } from "@querypilot/security";
+import { detectSensitiveColumns } from "@text-to-sql/security";
 import type {
   ForeignKey,
   OracleConnectionConfig,
@@ -6,7 +6,7 @@ import type {
   SchemaColumn,
   SchemaObjectInfo,
   SchemaTable
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import oracledb from "oracledb";
 
 import type {

@@ -1,4 +1,4 @@
-import type { DialectId, LanguageCode, SensitiveColumnApprovalRequest } from "@querypilot/shared";
+import type { DialectId, LanguageCode, SensitiveColumnApprovalRequest } from "@text-to-sql/shared";
 import {
   createContext,
   useCallback,
@@ -36,7 +36,7 @@ import {
 
 import { useUiLanguage } from "./UiLanguageContext.js";
 
-const SESSION_STORAGE_KEY = "querypilot:session-id";
+const SESSION_STORAGE_KEY = "text-to-sql:session-id";
 
 interface AsyncSlice<T> {
   data: T | null;

@@ -1238,7 +1238,7 @@ function buildMultipartUpload(sessionId: string, filePath: string, filename: str
 }
 
 function buildMultipartUploadFromBuffer(sessionId: string, fileBuffer: Buffer, filename: string) {
-  const boundary = "----querypilottestboundary";
+  const boundary = "----text-to-sql-test-boundary";
   const parts: Buffer[] = [
     Buffer.from(
       `--${boundary}\r\nContent-Disposition: form-data; name="sessionId"\r\n\r\n${sessionId}\r\n`

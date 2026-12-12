@@ -18,7 +18,7 @@ services:
       SESSION_SIGNING_SECRET: ${SESSION_SIGNING_SECRET:?SESSION_SIGNING_SECRET must be set in production}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
       TRUST_PROXY: ${TRUST_PROXY:-loopback,linklocal,uniquelocal,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
-      DATABASE_URL: postgresql://querypilot:${POSTGRES_PASSWORD}@postgres:5432/querypilot
+      DATABASE_URL: postgresql://text_to_sql:${POSTGRES_PASSWORD}@postgres:5432/text_to_sql
 
   web:
     restart: always

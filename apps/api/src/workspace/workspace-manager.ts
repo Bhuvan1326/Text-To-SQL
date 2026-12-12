@@ -1,7 +1,7 @@
 import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { generateStorageFilename, isPathWithinRoot } from "@querypilot/security";
+import { generateStorageFilename, isPathWithinRoot } from "@text-to-sql/security";
 
 export class WorkspaceManager {
   constructor(private readonly root: string) {}

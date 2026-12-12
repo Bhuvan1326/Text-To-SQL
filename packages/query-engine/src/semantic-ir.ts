@@ -1,6 +1,6 @@
-import type { SemanticIR } from "@querypilot/shared";
+import type { SemanticIR } from "@text-to-sql/shared";
 
-export type { SemanticIR } from "@querypilot/shared";
+export type { SemanticIR } from "@text-to-sql/shared";
 
 export function emptyIr(): SemanticIR {
   return {

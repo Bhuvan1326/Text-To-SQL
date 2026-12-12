@@ -24,7 +24,7 @@ export function Header() {
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2">
           <SealMark size={26} />
-          <span className="font-display text-lg font-medium tracking-tight">QueryPilot</span>
+          <span className="font-display text-lg font-medium tracking-tight">Text-To-SQL</span>
         </Link>
 
         <nav className="flex items-center gap-3">

@@ -1,5 +1,5 @@
-import { setOpKeyword, setOpVersionNote } from "@querypilot/shared";
-import type { DialectId, MongoQuerySpec, SemanticIR } from "@querypilot/shared";
+import { setOpKeyword, setOpVersionNote } from "@text-to-sql/shared";
+import type { DialectId, MongoQuerySpec, SemanticIR } from "@text-to-sql/shared";
 
 import type { LLMProvider } from "./llm-provider.js";
 import { buildSchemaFreeIr, buildSemanticIr } from "./semantic-ir-builder.js";

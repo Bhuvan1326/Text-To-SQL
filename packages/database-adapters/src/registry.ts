@@ -1,4 +1,4 @@
-import type { RemoteConnectionConfig, RemoteDialectId } from "@querypilot/shared";
+import type { RemoteConnectionConfig, RemoteDialectId } from "@text-to-sql/shared";
 
 import type { RemoteDatabaseAdapter, RemoteConnection } from "./adapter-interface.js";
 import { MongoAdapter } from "./mongodb/adapter.js";

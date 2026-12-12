@@ -67,16 +67,16 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^6.1.5
         version: 6.1.5
-      '@querypilot/database-adapters':
+      '@text-to-sql/database-adapters':
         specifier: workspace:*
         version: link:../../packages/database-adapters
-      '@querypilot/query-engine':
+      '@text-to-sql/query-engine':
         specifier: workspace:*
         version: link:../../packages/query-engine
-      '@querypilot/security':
+      '@text-to-sql/security':
         specifier: workspace:*
         version: link:../../packages/security
-      '@querypilot/shared':
+      '@text-to-sql/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       fastify:
@@ -113,7 +113,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@querypilot/shared':
+      '@text-to-sql/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       clsx:
@@ -165,10 +165,10 @@ importers:
 
   packages/database-adapters:
     dependencies:
-      '@querypilot/security':
+      '@text-to-sql/security':
         specifier: workspace:*
         version: link:../security
-      '@querypilot/shared':
+      '@text-to-sql/shared':
         specifier: workspace:*
         version: link:../shared
       mongodb:
@@ -208,14 +208,14 @@ importers:
 
   packages/query-engine:
     dependencies:
-      '@querypilot/security':
+      '@text-to-sql/security':
         specifier: workspace:*
         version: link:../security
-      '@querypilot/shared':
+      '@text-to-sql/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
-      '@querypilot/database-adapters':
+      '@text-to-sql/database-adapters':
         specifier: workspace:*
         version: link:../database-adapters
       '@types/node':
@@ -230,7 +230,7 @@ importers:
 
   packages/security:
     dependencies:
-      '@querypilot/shared':
+      '@text-to-sql/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:

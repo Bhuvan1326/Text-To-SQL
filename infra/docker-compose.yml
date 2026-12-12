@@ -1,19 +1,19 @@
-name: querypilot
+name: text-to-sql
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: querypilot
-      POSTGRES_PASSWORD: querypilot
-      POSTGRES_DB: querypilot
+      POSTGRES_USER: text_to_sql
+      POSTGRES_PASSWORD: text_to_sql
+      POSTGRES_DB: text_to_sql
     ports:
       - "5432:5432"
     volumes:
-      - querypilot-postgres-data:/var/lib/postgresql/data
+      - text-to-sql-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot"]
+      test: ["CMD-SHELL", "pg_isready -U text_to_sql -d text_to_sql"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -48,13 +48,13 @@ services:
     env_file:
       - ../.env
     environment:
-      DATABASE_URL: postgresql://querypilot:querypilot@postgres:5432/querypilot
+      DATABASE_URL: postgresql://text_to_sql:text_to_sql@postgres:5432/text_to_sql
       SQL_ENGINE_URL: http://sql-engine:4100
       CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8080
     ports:
       - "4000:4000"
     volumes:
-      - querypilot-workspaces:/tmp/querypilot-workspaces
+      - text-to-sql-workspaces:/tmp/text-to-sql-workspaces
     healthcheck:
       test:
         [
@@ -134,8 +134,8 @@ services:
     profiles: ["testdb"]
     environment:
       ORACLE_PASSWORD: oracle
-      APP_USER: querypilot
-      APP_USER_PASSWORD: querypilot
+      APP_USER: text_to_sql
+      APP_USER_PASSWORD: text_to_sql
     expose:
       - "1521"
     healthcheck:
@@ -146,5 +146,5 @@ services:
       start_period: 120s
 
 volumes:
-  querypilot-postgres-data:
-  querypilot-workspaces:
+  text-to-sql-postgres-data:
+  text-to-sql-workspaces:

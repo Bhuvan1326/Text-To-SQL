@@ -1,4 +1,4 @@
-import type { ExecuteReadOnlyResult } from "@querypilot/database-adapters";
+import type { ExecuteReadOnlyResult } from "@text-to-sql/database-adapters";
 
 export interface ExpectedColumn {
   name: string;

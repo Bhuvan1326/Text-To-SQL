@@ -3,7 +3,7 @@ import {
   setOpKeyword,
   setOpVersionNote,
   type DialectId
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import { describe, expect, it } from "vitest";
 
 import { MockLLMProvider } from "./mock-llm-provider.js";

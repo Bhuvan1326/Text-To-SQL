@@ -1,5 +1,5 @@
 {
-  "name": "@querypilot/database-adapters",
+  "name": "@text-to-sql/database-adapters",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@querypilot/security": "workspace:*",
-    "@querypilot/shared": "workspace:*",
+    "@text-to-sql/security": "workspace:*",
+    "@text-to-sql/shared": "workspace:*",
     "mongodb": "^7.10.0",
     "mssql": "^11.0.1",
     "mysql2": "^3.11.0",

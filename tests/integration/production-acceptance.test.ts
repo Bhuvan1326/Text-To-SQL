@@ -490,7 +490,7 @@ describe("Production acceptance — provider failure", () => {
 
 function buildMultipartUpload(sessionId: string, filePath: string, filename: string) {
   const fileBuffer = readFileSync(filePath);
-  const boundary = "----querypilotacceptanceboundary";
+  const boundary = "----text-to-sql-acceptance-boundary";
   const parts: Buffer[] = [
     Buffer.from(
       `--${boundary}\r\nContent-Disposition: form-data; name="sessionId"\r\n\r\n${sessionId}\r\n`

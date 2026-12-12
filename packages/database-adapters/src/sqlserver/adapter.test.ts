@@ -1,4 +1,4 @@
-import type { SqlServerConnectionConfig } from "@querypilot/shared";
+import type { SqlServerConnectionConfig } from "@text-to-sql/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const txState = {

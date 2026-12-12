@@ -4,13 +4,13 @@ import path from "node:path";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
-import { getRemoteAdapter } from "@querypilot/database-adapters";
+import { getRemoteAdapter } from "@text-to-sql/database-adapters";
 import type {
   RemoteConnection,
   RemoteConnectionConfig,
   RemoteDialectId
-} from "@querypilot/database-adapters";
-import type { DialectId } from "@querypilot/shared";
+} from "@text-to-sql/database-adapters";
+import type { DialectId } from "@text-to-sql/shared";
 
 import { EVAL_SCHEMAS } from "../schemas.js";
 
@@ -25,7 +25,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const EVAL_DB_DIR = path.resolve(__dirname, "../../../../.tmp-eval-db");
 
-export const SQLITE_EVAL_PATH = path.join(EVAL_DB_DIR, "querypilot-eval.sqlite");
+export const SQLITE_EVAL_PATH = path.join(EVAL_DB_DIR, "text-to-sql-eval.sqlite");
 
 export interface ExecDialectConfig {
   dialect: DialectId;
@@ -49,9 +49,9 @@ export function defaultExecConfigs(): ExecDialectConfig[] {
         dialect: "postgresql",
         host: env.QP_EVAL_PG_HOST ?? "127.0.0.1",
         port: Number(env.QP_EVAL_PG_PORT ?? 15432),
-        database: env.QP_EVAL_PG_DB ?? "querypilot",
-        user: env.QP_EVAL_PG_USER ?? "querypilot",
-        password: env.QP_EVAL_PG_PASSWORD ?? "querypilot",
+        database: env.QP_EVAL_PG_DB ?? "text_to_sql",
+        user: env.QP_EVAL_PG_USER ?? "text_to_sql",
+        password: env.QP_EVAL_PG_PASSWORD ?? "text_to_sql",
         ssl: "disable"
       }
     },
@@ -90,8 +90,8 @@ export function defaultExecConfigs(): ExecDialectConfig[] {
         host: env.QP_EVAL_ORACLE_HOST ?? "127.0.0.1",
         port: Number(env.QP_EVAL_ORACLE_PORT ?? 11521),
         serviceName: env.QP_EVAL_ORACLE_SERVICE ?? "FREEPDB1",
-        user: env.QP_EVAL_ORACLE_USER ?? "querypilot",
-        password: env.QP_EVAL_ORACLE_PASSWORD ?? "querypilot"
+        user: env.QP_EVAL_ORACLE_USER ?? "text_to_sql",
+        password: env.QP_EVAL_ORACLE_PASSWORD ?? "text_to_sql"
       }
     },
     {
@@ -100,7 +100,7 @@ export function defaultExecConfigs(): ExecDialectConfig[] {
       config: {
         dialect: "mongodb",
         uri: env.QP_EVAL_MONGO_URI ?? "mongodb://127.0.0.1:27017",
-        database: env.QP_EVAL_MONGO_DB ?? "querypilot_eval",
+        database: env.QP_EVAL_MONGO_DB ?? "text_to_sql_eval",
         tls: false
       }
     }
@@ -306,7 +306,7 @@ async function seedMongo(connection: RemoteConnection, schemaKey: string): Promi
     databaseName?: string;
     config?: { database?: string };
   };
-  const dbName = connAny.databaseName ?? connAny.config?.database ?? "querypilot_eval";
+  const dbName = connAny.databaseName ?? connAny.config?.database ?? "text_to_sql_eval";
   const db = client.db(dbName);
   const seed = SEED_SCHEMAS[schemaKey];
   for (const table of seed.tables) {

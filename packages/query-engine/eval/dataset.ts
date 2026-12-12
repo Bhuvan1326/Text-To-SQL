@@ -1,4 +1,4 @@
-import type { DialectId } from "@querypilot/shared";
+import type { DialectId } from "@text-to-sql/shared";
 
 export type EvalDifficulty = "easy" | "medium" | "hard" | "expert";
 export type EvalMode = "schema" | "schema_free";

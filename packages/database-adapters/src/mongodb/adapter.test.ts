@@ -1,4 +1,4 @@
-import type { MongoConnectionConfig, MongoQuerySpec } from "@querypilot/shared";
+import type { MongoConnectionConfig, MongoQuerySpec } from "@text-to-sql/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdapterError } from "../shared/errors.js";

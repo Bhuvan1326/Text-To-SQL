@@ -61,7 +61,7 @@ test.describe("auth & session lifecycle", () => {
     const expirySql = `UPDATE sessions SET expires_at = now() - interval '1 hour' WHERE session_id = '${sessionId}'`;
     execFileSync(
       "docker",
-      ["exec", "qp-eval-pg", "psql", "-U", "querypilot", "-d", "querypilot_e2e", "-c", expirySql],
+      ["exec", "qp-eval-pg", "psql", "-U", "text_to_sql", "-d", "text_to_sql_e2e", "-c", expirySql],
       { stdio: "pipe" }
     );
 

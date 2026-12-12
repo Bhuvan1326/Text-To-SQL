@@ -1,4 +1,4 @@
-import type { MysqlConnectionConfig } from "@querypilot/shared";
+import type { MysqlConnectionConfig } from "@text-to-sql/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { MysqlAdapter, type MysqlConnection } from "./adapter.js";

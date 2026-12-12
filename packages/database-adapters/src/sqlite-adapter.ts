@@ -1,8 +1,8 @@
 import { createRequire } from "node:module";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 
-import { detectSensitiveColumns } from "@querypilot/security";
-import type { SchemaTable, ForeignKey, SchemaColumn } from "@querypilot/shared";
+import { detectSensitiveColumns } from "@text-to-sql/security";
+import type { SchemaTable, ForeignKey, SchemaColumn } from "@text-to-sql/shared";
 
 import type {
   DatabaseAdapter,

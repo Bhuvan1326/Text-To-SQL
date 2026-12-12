@@ -1,4 +1,4 @@
-import { EXECUTABLE_DIALECTS, SUPPORTED_DIALECTS, SUPPORTED_LANGUAGES } from "@querypilot/shared";
+import { EXECUTABLE_DIALECTS, SUPPORTED_DIALECTS, SUPPORTED_LANGUAGES } from "@text-to-sql/shared";
 import { ArrowRight, Database, FileText, Languages, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 

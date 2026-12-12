@@ -4,7 +4,7 @@ import type {
   RemoteDialectId,
   SchemaObjectInfo,
   SchemaTable
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 export interface ExecuteReadOnlyOptions {
   timeoutMs: number;

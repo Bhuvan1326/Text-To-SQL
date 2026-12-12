@@ -7,4 +7,4 @@ export * from "./schemas/api.js";
 export * from "./schemas/connections.js";
 export * from "./schemas/mongodb.js";
 
-export const PACKAGE_NAME = "@querypilot/shared";
+export const PACKAGE_NAME = "@text-to-sql/shared";

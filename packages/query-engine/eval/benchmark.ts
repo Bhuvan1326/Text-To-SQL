@@ -1,6 +1,6 @@
-import { getRemoteAdapter, SqliteAdapter } from "@querypilot/database-adapters";
-import { isSensitiveColumnName } from "@querypilot/security";
-import type { DialectId, RemoteConnection, RemoteDialectId } from "@querypilot/shared";
+import { getRemoteAdapter, SqliteAdapter } from "@text-to-sql/database-adapters";
+import { isSensitiveColumnName } from "@text-to-sql/security";
+import type { DialectId, RemoteConnection, RemoteDialectId } from "@text-to-sql/shared";
 
 import { MockLLMProvider } from "../src/mock-llm-provider.js";
 import { generateQuery } from "../src/query-generator.js";

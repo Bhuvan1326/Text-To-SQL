@@ -1,4 +1,4 @@
-import type { SchemaTable } from "@querypilot/shared";
+import type { SchemaTable } from "@text-to-sql/shared";
 import clsx from "clsx";
 import { Key, Link2, Table2 } from "lucide-react";
 import { useState } from "react";

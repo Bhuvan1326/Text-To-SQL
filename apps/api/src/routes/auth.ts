@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { credentialsSchema } from "@querypilot/shared";
+import { credentialsSchema } from "@text-to-sql/shared";
 import type {
   FastifyInstance,
   FastifyPluginAsync,

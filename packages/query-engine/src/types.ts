@@ -1,4 +1,4 @@
-import type { DialectId, LanguageCode, SemanticIR } from "@querypilot/shared";
+import type { DialectId, LanguageCode, SemanticIR } from "@text-to-sql/shared";
 
 export interface SchemaSlice {
   dialect: DialectId;

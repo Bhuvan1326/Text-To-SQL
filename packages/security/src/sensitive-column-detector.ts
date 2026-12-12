@@ -1,4 +1,4 @@
-import { SENSITIVE_COLUMN_PATTERNS } from "@querypilot/shared";
+import { SENSITIVE_COLUMN_PATTERNS } from "@text-to-sql/shared";
 
 export function isSensitiveColumnName(columnName: string): boolean {
   const normalized = columnName.toLowerCase().replace(/[^a-z0-9]/g, "");

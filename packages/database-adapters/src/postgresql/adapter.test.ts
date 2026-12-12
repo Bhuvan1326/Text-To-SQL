@@ -1,4 +1,4 @@
-import type { PostgresConnectionConfig } from "@querypilot/shared";
+import type { PostgresConnectionConfig } from "@text-to-sql/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdapterError } from "../shared/errors.js";

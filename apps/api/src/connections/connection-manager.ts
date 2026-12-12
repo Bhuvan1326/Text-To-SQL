@@ -2,13 +2,13 @@ import {
   getRemoteAdapter,
   type RemoteConnection,
   type RemoteDatabaseAdapter
-} from "@querypilot/database-adapters";
+} from "@text-to-sql/database-adapters";
 import type {
   ConnectionStatusView,
   RemoteConnectionConfig,
   RemoteDialectId,
   SchemaObjectInfo
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 import { AppError, ErrorCode } from "../lib/errors.js";
 

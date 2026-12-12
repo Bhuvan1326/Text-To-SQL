@@ -1,5 +1,5 @@
 {
-  "name": "@querypilot/shared",
+  "name": "@text-to-sql/shared",
   "version": "0.1.0",
   "private": true,
   "type": "module",

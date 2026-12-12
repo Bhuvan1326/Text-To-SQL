@@ -1,4 +1,4 @@
-import type { SemanticIR } from "@querypilot/shared";
+import type { SemanticIR } from "@text-to-sql/shared";
 
 export interface ConfidenceInput {
   schemaProvided: boolean;

@@ -1,5 +1,5 @@
 {
-  "name": "@querypilot/web",
+  "name": "@text-to-sql/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@querypilot/shared": "workspace:*",
+    "@text-to-sql/shared": "workspace:*",
     "clsx": "^2.1.1",
     "lucide-react": "^0.441.0",
     "react": "^18.3.0",

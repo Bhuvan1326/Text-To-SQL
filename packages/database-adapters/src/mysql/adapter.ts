@@ -1,4 +1,4 @@
-import { detectSensitiveColumns } from "@querypilot/security";
+import { detectSensitiveColumns } from "@text-to-sql/security";
 import type {
   ForeignKey,
   MysqlConnectionConfig,
@@ -7,7 +7,7 @@ import type {
   SchemaObjectInfo,
   SchemaTable,
   SslMode
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import mysql from "mysql2/promise";
 

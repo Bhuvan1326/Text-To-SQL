@@ -40,12 +40,12 @@ export function SettingsPanel() {
         <h3 className="text-sm font-medium text-ink dark:text-paper">AI provider</h3>
         <p className="mt-1 text-sm text-ink/60 dark:text-paper/60">
           {session.data?.cloudAiEnabled
-            ? "A cloud AI provider is configured by this QueryPilot deployment for query generation."
+            ? "A cloud AI provider is configured by this Text-To-SQL deployment for query generation."
             : "Cloud AI is disabled for this deployment."}
         </p>
         <p className="mt-2 text-xs text-ink/40 dark:text-paper/40">
           The specific provider (Anthropic, an OpenAI-compatible endpoint, or a local Ollama model)
-          is set by whoever deployed this QueryPilot instance via server configuration, not per
+          is set by whoever deployed this Text-To-SQL instance via server configuration, not per
           session.
         </p>
       </section>

@@ -13,7 +13,7 @@ COPY packages/query-engine/package.json packages/query-engine/package.json
 COPY packages/database-adapters/package.json packages/database-adapters/package.json
 COPY packages/security/package.json packages/security/package.json
 COPY packages/ui/package.json packages/ui/package.json
-RUN pnpm install --frozen-lockfile --filter=@querypilot/web... || pnpm install --filter=@querypilot/web...
+RUN pnpm install --frozen-lockfile --filter=@text-to-sql/web... || pnpm install --filter=@text-to-sql/web...
 
 FROM deps AS build
 ARG VITE_API_BASE_URL=/api
@@ -21,8 +21,8 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 COPY tsconfig.base.json tsconfig.json ./
 COPY packages ./packages
 COPY apps/web ./apps/web
-RUN pnpm --filter=@querypilot/shared --filter=@querypilot/ui build
-RUN pnpm --filter=@querypilot/web build
+RUN pnpm --filter=@text-to-sql/shared --filter=@text-to-sql/ui build
+RUN pnpm --filter=@text-to-sql/web build
 
 FROM nginx:1.27-alpine AS runtime
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

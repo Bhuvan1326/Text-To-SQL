@@ -1,4 +1,4 @@
-import type { DialectId, SchemaTable, SemanticIR } from "@querypilot/shared";
+import type { DialectId, SchemaTable, SemanticIR } from "@text-to-sql/shared";
 
 import {
   enrichQueryPlan,

@@ -12,4 +12,4 @@ export * from "./shared/host-guard.js";
 export * from "./shared/result-normalizer.js";
 export * from "./shared/sql-guard.js";
 
-export const PACKAGE_NAME = "@querypilot/database-adapters";
+export const PACKAGE_NAME = "@text-to-sql/database-adapters";

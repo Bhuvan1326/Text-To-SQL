@@ -4,8 +4,8 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SqliteAdapter } from "@querypilot/database-adapters";
-import { getRemoteAdapter } from "@querypilot/database-adapters";
+import { SqliteAdapter } from "@text-to-sql/database-adapters";
+import { getRemoteAdapter } from "@text-to-sql/database-adapters";
 
 import type { ExpectedResult } from "./compare.js";
 import { EXEC_CASES, type ExpectedResultsFile } from "./exec-cases.js";

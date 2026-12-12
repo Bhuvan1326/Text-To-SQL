@@ -163,12 +163,12 @@ const en: Dictionary = {
     eyebrow: "Privacy-first · multilingual · read-only by design",
     heroTitle: "Ask your data. In plain language.",
     heroSubtitle:
-      "QueryPilot turns a plain-language question into a database query — validated, explained, and sealed safe before anything ever runs.",
+      "Text-To-SQL turns a plain-language question into a database query — validated, explained, and sealed safe before anything ever runs.",
     heroNote: "You can generate queries without ever uploading a database.",
     ctaStart: "Start Workspace",
     ctaLearn: "See how validation works",
     modesTitle: "Three ways to work",
-    modesSubtitle: "Choose how much QueryPilot gets to see.",
+    modesSubtitle: "Choose how much Text-To-SQL gets to see.",
     securityTitle: "Nothing runs until it's sealed",
     securityBody:
       "Every generated query is parsed into a structure, checked against an allow-list of safe read-only operations, and stamped only if it passes. Destructive statements, multi-statement injections, and unauthorized tables are rejected before they ever reach a database.",
@@ -261,7 +261,7 @@ const en: Dictionary = {
   },
   clarification: {
     title: "One more detail",
-    body: "QueryPilot needs clarification before it can generate a safe query.",
+    body: "Text-To-SQL needs clarification before it can generate a safe query.",
     respond: "Send clarification"
   },
   sensitiveApproval: {
@@ -329,12 +329,12 @@ const hi: Dictionary = {
     eyebrow: "गोपनीयता-प्रथम · बहुभाषी · केवल-पठन डिज़ाइन",
     heroTitle: "अपने डेटा से पूछें। सामान्य भाषा में।",
     heroSubtitle:
-      "QueryPilot सामान्य भाषा के प्रश्न को डेटाबेस क्वेरी में बदलता है — चलाने से पहले सत्यापित, समझाया और सील किया जाता है।",
+      "Text-To-SQL सामान्य भाषा के प्रश्न को डेटाबेस क्वेरी में बदलता है — चलाने से पहले सत्यापित, समझाया और सील किया जाता है।",
     heroNote: "आप बिना कोई डेटाबेस अपलोड किए क्वेरी बना सकते हैं।",
     ctaStart: "वर्कस्पेस शुरू करें",
     ctaLearn: "सत्यापन कैसे काम करता है देखें",
     modesTitle: "काम करने के तीन तरीके",
-    modesSubtitle: "चुनें कि QueryPilot को कितना देखने दिया जाए।",
+    modesSubtitle: "चुनें कि Text-To-SQL को कितना देखने दिया जाए।",
     securityTitle: "सील होने तक कुछ नहीं चलता",
     securityBody:
       "हर जनरेट की गई क्वेरी को संरचना में पार्स किया जाता है, सुरक्षित केवल-पठन संचालन की अनुमति-सूची से जांचा जाता है, और पास होने पर ही सील की जाती है।",
@@ -428,7 +428,7 @@ const hi: Dictionary = {
   },
   clarification: {
     title: "एक और जानकारी चाहिए",
-    body: "सुरक्षित क्वेरी बनाने से पहले QueryPilot को स्पष्टीकरण चाहिए।",
+    body: "सुरक्षित क्वेरी बनाने से पहले Text-To-SQL को स्पष्टीकरण चाहिए।",
     respond: "स्पष्टीकरण भेजें"
   },
   sensitiveApproval: {
@@ -496,12 +496,12 @@ const mr: Dictionary = {
     eyebrow: "गोपनीयता-प्रथम · बहुभाषिक · फक्त-वाचनीय रचना",
     heroTitle: "तुमच्या डेटाला विचारा. साध्या भाषेत.",
     heroSubtitle:
-      "QueryPilot साध्या भाषेतील प्रश्नाचे डेटाबेस क्वेरीत रूपांतर करते — चालवण्याआधी पडताळणी, स्पष्टीकरण आणि शिक्का दिला जातो.",
+      "Text-To-SQL साध्या भाषेतील प्रश्नाचे डेटाबेस क्वेरीत रूपांतर करते — चालवण्याआधी पडताळणी, स्पष्टीकरण आणि शिक्का दिला जातो.",
     heroNote: "तुम्ही कोणताही डेटाबेस अपलोड न करता क्वेरी तयार करू शकता.",
     ctaStart: "वर्कस्पेस सुरू करा",
     ctaLearn: "पडताळणी कशी कार्य करते ते पहा",
     modesTitle: "काम करण्याचे तीन मार्ग",
-    modesSubtitle: "QueryPilot ला किती पाहू द्यायचे ते निवडा.",
+    modesSubtitle: "Text-To-SQL ला किती पाहू द्यायचे ते निवडा.",
     securityTitle: "शिक्का लागेपर्यंत काहीही चालत नाही",
     securityBody:
       "प्रत्येक तयार केलेली क्वेरी रचनेत विभागली जाते, सुरक्षित फक्त-वाचनीय कार्यांच्या यादीशी तपासली जाते, आणि उत्तीर्ण झाल्यासच शिक्का मिळतो.",
@@ -595,7 +595,7 @@ const mr: Dictionary = {
   },
   clarification: {
     title: "आणखी एक तपशील हवा",
-    body: "सुरक्षित क्वेरी तयार करण्यापूर्वी QueryPilot ला स्पष्टीकरण हवे आहे.",
+    body: "सुरक्षित क्वेरी तयार करण्यापूर्वी Text-To-SQL ला स्पष्टीकरण हवे आहे.",
     respond: "स्पष्टीकरण पाठवा"
   },
   sensitiveApproval: {

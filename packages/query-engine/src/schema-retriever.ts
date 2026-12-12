@@ -1,5 +1,5 @@
-import { detectSensitiveColumns, isSensitiveColumnName } from "@querypilot/security";
-import type { DialectId, SchemaColumn, SchemaTable } from "@querypilot/shared";
+import { detectSensitiveColumns, isSensitiveColumnName } from "@text-to-sql/security";
+import type { DialectId, SchemaColumn, SchemaTable } from "@text-to-sql/shared";
 
 import { METRIC_SYNONYMS, metricSynonymHit } from "./semantic-ir-builder.js";
 import type { SchemaSlice } from "./types.js";

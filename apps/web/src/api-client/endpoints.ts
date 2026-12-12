@@ -5,7 +5,7 @@ import type {
   RemoteConnectionConfig,
   SchemaObjectInfo,
   SchemaTable
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 import { api } from "./client.js";
 import type {

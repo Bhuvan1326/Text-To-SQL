@@ -8,7 +8,7 @@ import type {
   SchemaTable,
   SemanticIR,
   SensitiveColumnDependency
-} from "@querypilot/shared";
+} from "@text-to-sql/shared";
 
 import { computeConfidence } from "./confidence.js";
 import type { LLMProvider } from "./llm-provider.js";

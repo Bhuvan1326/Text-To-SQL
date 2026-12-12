@@ -1,4 +1,4 @@
-import type { ExecutionResult } from "@querypilot/shared";
+import type { ExecutionResult } from "@text-to-sql/shared";
 import { useState } from "react";
 import {
   Bar,

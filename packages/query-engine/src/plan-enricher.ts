@@ -1,4 +1,4 @@
-import type { SchemaTable, SemanticIR } from "@querypilot/shared";
+import type { SchemaTable, SemanticIR } from "@text-to-sql/shared";
 
 const SAFE_SQL_IDENT = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 function isSafeIdentChain(ref: string): boolean {

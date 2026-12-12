@@ -1,5 +1,5 @@
-import { setOpKeyword } from "@querypilot/shared";
-import type { DialectId, SemanticIR } from "@querypilot/shared";
+import { setOpKeyword } from "@text-to-sql/shared";
+import type { DialectId, SemanticIR } from "@text-to-sql/shared";
 
 export interface SemanticValidationResult {
   passed: boolean;
