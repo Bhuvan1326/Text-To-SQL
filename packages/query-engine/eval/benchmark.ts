@@ -155,8 +155,7 @@ async function main() {
             await adapter.executeReadOnly(l.connection!, query, EXEC_OPTS);
           }
           samples.push(performance.now() - t0);
-        } catch {
-        }
+        } catch {}
       }
       execSamplesByDialect.set(dialect, samples);
     }

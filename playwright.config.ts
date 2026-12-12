@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-
 const E2E_API_PORT = 4101;
 const E2E_BADLLM_PORT = 4102;
 const E2E_WEB_PORT = 5173;

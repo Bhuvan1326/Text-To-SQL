@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-
 const BADLLM = "http://localhost:5174";
 
 test.describe("provider outage", () => {
@@ -86,8 +85,7 @@ test.describe("database outage", () => {
     } finally {
       try {
         execSync("docker rm -f qp-e2e-outage-pg", { stdio: "pipe" });
-      } catch {
-      }
+      } catch {}
     }
   });
 });

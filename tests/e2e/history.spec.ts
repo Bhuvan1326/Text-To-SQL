@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-
 const API = "http://localhost:4101/api";
 
 test.describe("query history", () => {

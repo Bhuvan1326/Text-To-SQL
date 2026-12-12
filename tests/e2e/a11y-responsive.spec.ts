@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-
 test.describe("responsive & accessibility", () => {
   test("workspace is usable at mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

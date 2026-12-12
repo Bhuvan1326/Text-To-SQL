@@ -55,8 +55,7 @@ async function call(
     let json: any;
     try {
       json = await res.json();
-    } catch {
-    }
+    } catch {}
     return { status: res.status, ms, json };
   } catch (err) {
     return { status: 0, ms: performance.now() - t0 };
@@ -206,7 +205,9 @@ async function main() {
   console.log("\n=== RESULTS ===");
   console.log(`wall time:        ${(wallMs / 1000).toFixed(1)}s`);
   console.log(`requests:         ${samples.length} (${rps.toFixed(1)} req/s)`);
-  console.log(`2xx/3xx:          ${ok.length} (${((ok.length / samples.length) * 100).toFixed(1)}%)`);
+  console.log(
+    `2xx/3xx:          ${ok.length} (${((ok.length / samples.length) * 100).toFixed(1)}%)`
+  );
   console.log(`errors (4xx/5xx): ${samples.filter((s) => s.status >= 400).length}`);
   console.log(`network errors:  ${samples.filter((s) => s.status === 0).length}`);
   console.log(

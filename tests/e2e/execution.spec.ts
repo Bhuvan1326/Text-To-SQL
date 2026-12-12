@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-
 const DEMO_DB = path.resolve(__dirname, "../../sample-data/demo.sqlite");
 
 async function uploadDemoAndGenerate(page: Page) {

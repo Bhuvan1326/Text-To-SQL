@@ -16,16 +16,16 @@ Harness: `tests/load/load-test.mts` (virtual users, real HTTP, no mocks).
 
 ## Results
 
-| Scenario | Users | Requests | Wall | Req/s | 2xx/3xx | Errors | p50 | p95 | p99 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| generate (paced) | 1 | 15 | 48 s | 0.3 | 100% | 0 | 35 ms | 225 ms | 225 ms |
-| generate (paced) | 5 | 95 | 62 s | 1.5 | 100% | 0 | 33 ms | 111 ms | 890 ms |
-| generate (paced) | 10 | 190 | 62 s | 3.1 | 100% | 0 | 16 ms | 31 ms | 731 ms |
-| generate (paced) | 10 | 99 | 33 s | 3.0 | 100% | 0 | 33 ms | 158 ms | 487 ms |
-| mixed (sessions+generate+validate+history) | 10 | 1429 | 60 s | 23.7 | 88.8% | 160×429 | 8 ms | 18 ms | 28 ms |
-| generate FLOOD + `docker stop` api | 3 | 8803 | 25 s | 350 | 1.4%* | 1648×429, 7035×502, 1×503 | 4 ms | 16 ms | 38 ms |
-| ratelimit (single session, 30 req) | 1 | 30 | ~2 s | — | 66.7% | 10×429 | — | — | — |
-| auth register/login/logout | 5 | 40 | 1.3 s | 31 | 50% | 20×429 | 66 ms | 299 ms | 357 ms |
+| Scenario                                   | Users | Requests |  Wall | Req/s | 2xx/3xx |                    Errors |   p50 |    p95 |    p99 |
+| ------------------------------------------ | ----: | -------: | ----: | ----: | ------: | ------------------------: | ----: | -----: | -----: |
+| generate (paced)                           |     1 |       15 |  48 s |   0.3 |    100% |                         0 | 35 ms | 225 ms | 225 ms |
+| generate (paced)                           |     5 |       95 |  62 s |   1.5 |    100% |                         0 | 33 ms | 111 ms | 890 ms |
+| generate (paced)                           |    10 |      190 |  62 s |   3.1 |    100% |                         0 | 16 ms |  31 ms | 731 ms |
+| generate (paced)                           |    10 |       99 |  33 s |   3.0 |    100% |                         0 | 33 ms | 158 ms | 487 ms |
+| mixed (sessions+generate+validate+history) |    10 |     1429 |  60 s |  23.7 |   88.8% |                   160×429 |  8 ms |  18 ms |  28 ms |
+| generate FLOOD + `docker stop` api         |     3 |     8803 |  25 s |   350 |   1.4%* | 1648×429, 7035×502, 1×503 |  4 ms |  16 ms |  38 ms |
+| ratelimit (single session, 30 req)         |     1 |       30 |  ~2 s |     — |   66.7% |                    10×429 |     — |      — |      — |
+| auth register/login/logout                 |     5 |       40 | 1.3 s |    31 |     50% |                    20×429 | 66 ms | 299 ms | 357 ms |
 
 \* During the flood the API container was SIGTERM'd at ~8 s and booted ~20 s
 (migrations). nginx returned 502 while upstream was down — fail-fast, no hangs
@@ -34,31 +34,31 @@ enforcement, not failures.
 
 ## Resource utilization (10-user generate, sampled mid-run)
 
-| Container | CPU | Memory |
-|---|---:|---:|
-| qpstaging-api-1 | ~11% | 80 MiB |
-| qpstaging-postgres-1 | ~5% | 29 MiB |
-| qpstaging-web-1 (nginx) | ~2% | 13 MiB |
-| qpstaging-sql-engine-1 | ~4% | 68 MiB |
+| Container               |  CPU | Memory |
+| ----------------------- | ---: | -----: |
+| qpstaging-api-1         | ~11% | 80 MiB |
+| qpstaging-postgres-1    |  ~5% | 29 MiB |
+| qpstaging-web-1 (nginx) |  ~2% | 13 MiB |
+| qpstaging-sql-engine-1  |  ~4% | 68 MiB |
 
 Headroom is large; bottleneck at this scale is per-session rate limits, not CPU/RAM.
 
 ## Scenario verification
 
-| # | Scenario | Result |
-|---|---|---|
-| 1 | Multiple users generating | VERIFIED — 190 req @ 10 users, 0 errors |
-| 2 | Multiple users validating | VERIFIED (mixed scenario, 0 non-429 errors) |
-| 3 | Multiple users executing | PARTIAL — execute path covered by E2E/integration; not load-tested at volume (requires per-session private-execution setup) |
-| 4 | Concurrent remote DB connections | BOUNDED BY DESIGN — `MAX_CONCURRENT_DB_CONNECTIONS=20`, clean `CONNECTION_LIMIT` error beyond cap; per-adapter pool `max` applies underneath |
-| 5 | Concurrent schema introspection | PARTIAL — same connection-manager bound; not separately load-tested |
-| 6 | Simultaneous auth requests | VERIFIED — 40 req burst, 429s after the 10/min cap; no crashes |
-| 7 | Rate-limit enforcement under load | VERIFIED — exactly 20×200 + 10×429 on single-session flood; 160×429 in mixed run |
-| 8 | DB pool exhaustion | BOUNDED — pg pool `max` per connection + connection-manager cap; remote termination handled by `guardPoolErrors` (Phase 20 fix, E2E-verified) |
-| 9 | Remote DB termination during requests | VERIFIED (Phase 20 E2E) — API survives `terminating connection due to administrator command`; this phase re-verified Postgres-metadata outage below |
-| 10 | LLM provider slowdown | PARTIAL — mock provider is ~instant; provider-outage UX verified in E2E (`PROVIDER_UNAVAILABLE` clean error). Real-provider concurrency untested (see LLM eval doc) |
-| 11 | Graceful shutdown under load | VERIFIED — `docker stop` drained in 4.6 s; in-flight flood got fast 502s from nginx, no hung requests, clean restart |
-| 12 | Recovery after restart | VERIFIED — API healthy ~20 s post-stop (startup migrations), sessions persisted (Postgres store) |
+| #   | Scenario                              | Result                                                                                                                                                              |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Multiple users generating             | VERIFIED — 190 req @ 10 users, 0 errors                                                                                                                             |
+| 2   | Multiple users validating             | VERIFIED (mixed scenario, 0 non-429 errors)                                                                                                                         |
+| 3   | Multiple users executing              | PARTIAL — execute path covered by E2E/integration; not load-tested at volume (requires per-session private-execution setup)                                         |
+| 4   | Concurrent remote DB connections      | BOUNDED BY DESIGN — `MAX_CONCURRENT_DB_CONNECTIONS=20`, clean `CONNECTION_LIMIT` error beyond cap; per-adapter pool `max` applies underneath                        |
+| 5   | Concurrent schema introspection       | PARTIAL — same connection-manager bound; not separately load-tested                                                                                                 |
+| 6   | Simultaneous auth requests            | VERIFIED — 40 req burst, 429s after the 10/min cap; no crashes                                                                                                      |
+| 7   | Rate-limit enforcement under load     | VERIFIED — exactly 20×200 + 10×429 on single-session flood; 160×429 in mixed run                                                                                    |
+| 8   | DB pool exhaustion                    | BOUNDED — pg pool `max` per connection + connection-manager cap; remote termination handled by `guardPoolErrors` (Phase 20 fix, E2E-verified)                       |
+| 9   | Remote DB termination during requests | VERIFIED (Phase 20 E2E) — API survives `terminating connection due to administrator command`; this phase re-verified Postgres-metadata outage below                 |
+| 10  | LLM provider slowdown                 | PARTIAL — mock provider is ~instant; provider-outage UX verified in E2E (`PROVIDER_UNAVAILABLE` clean error). Real-provider concurrency untested (see LLM eval doc) |
+| 11  | Graceful shutdown under load          | VERIFIED — `docker stop` drained in 4.6 s; in-flight flood got fast 502s from nginx, no hung requests, clean restart                                                |
+| 12  | Recovery after restart                | VERIFIED — API healthy ~20 s post-stop (startup migrations), sessions persisted (Postgres store)                                                                    |
 
 ## Postgres metadata outage (additional check)
 

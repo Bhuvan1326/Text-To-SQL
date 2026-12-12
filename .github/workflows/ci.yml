@@ -145,6 +145,7 @@ jobs:
         working-directory: apps/sql-engine
 
       - name: Start sql-engine
+        working-directory: apps/sql-engine
         run: |
           uvicorn app.main:app --host 127.0.0.1 --port 4100 &
           for i in $(seq 1 30); do

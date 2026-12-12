@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-
 const DDL = `CREATE TABLE employees (
   id INTEGER PRIMARY KEY,
   name TEXT,

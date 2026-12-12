@@ -32,15 +32,13 @@ describe("assertSingleStatement", () => {
   });
 
   it("rejects stacked statements hiding behind comments and literals", () => {
-    expect(() =>
-      assertSingleStatement("SELECT 1 /* ; */ ; DROP TABLE t")
-    ).toThrow(MultiStatementError);
-    expect(() =>
-      assertSingleStatement("SELECT ';' ; DELETE FROM t")
-    ).toThrow(MultiStatementError);
-    expect(() =>
-      assertSingleStatement("SELECT `a;b` FROM t; UPDATE t SET a=1")
-    ).toThrow(MultiStatementError);
+    expect(() => assertSingleStatement("SELECT 1 /* ; */ ; DROP TABLE t")).toThrow(
+      MultiStatementError
+    );
+    expect(() => assertSingleStatement("SELECT ';' ; DELETE FROM t")).toThrow(MultiStatementError);
+    expect(() => assertSingleStatement("SELECT `a;b` FROM t; UPDATE t SET a=1")).toThrow(
+      MultiStatementError
+    );
   });
 
   it("rejects statement-terminating semicolons in every position", () => {

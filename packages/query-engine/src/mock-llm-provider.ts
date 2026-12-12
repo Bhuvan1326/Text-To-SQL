@@ -299,10 +299,8 @@ function escapeMysqlLiterals(fragment: string): string {
 }
 
 export function escapeMssqlUnicodeLiterals(fragment: string): string {
-  return fragment.replace(
-    /(^|[\s(=<>!,])'((?:[^']|'')*)'/g,
-    (whole, pre: string, inner: string) =>
-      /[^\x00-\x7F]/.test(inner) ? `${pre}N'${inner}'` : whole
+  return fragment.replace(/(^|[\s(=<>!,])'((?:[^']|'')*)'/g, (whole, pre: string, inner: string) =>
+    /[^\x00-\x7F]/.test(inner) ? `${pre}N'${inner}'` : whole
   );
 }
 

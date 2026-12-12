@@ -15,9 +15,7 @@ describe("escapeMssqlUnicodeLiterals", () => {
 
   it("leaves ASCII literals unchanged", () => {
     expect(escapeMssqlUnicodeLiterals("type = 'credit'")).toBe("type = 'credit'");
-    expect(escapeMssqlUnicodeLiterals("name <> 'Bob O''Brien'")).toBe(
-      "name <> 'Bob O''Brien'"
-    );
+    expect(escapeMssqlUnicodeLiterals("name <> 'Bob O''Brien'")).toBe("name <> 'Bob O''Brien'");
   });
 
   it("does not double-prefix existing N'...' literals", () => {
