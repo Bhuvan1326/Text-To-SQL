@@ -1,4 +1,23 @@
-# Security, Privacy & Performance Audit — Phase 18
+# Security, Privacy & Performance Audit — Phase 18 (+ Phase 21 addendum)
+
+## Phase 21 addendum — regression verification & new evidence
+
+| Area                                     | Phase 21 result                                                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session ownership                        | **Fixed gap**: `requireActiveSession` now enforces `session.userId` ↔ auth cookie on all 20 call sites; anonymous capability model preserved. Tests: `auth.test.ts` +2, acceptance step 19 updated |
+| SQL single-statement guard               | Expanded `sql-guard.test.ts` 5→9 tests: stacked statements behind comments/literals, leading/double semicolons, CTE/subquery/union/window acceptance, unterminated-comment edge                    |
+| MongoDB allowlist                        | Re-verified — 17 readonly-validator tests green ($where, $out/$merge/$function, nested ops, $lookup restrictions, $facet recursion)                                                                |
+| Sensitive approvals                      | Re-verified — 10 tests: cross-session reuse, question-modification reuse, TTL, out-of-set/non-sensitive/nonexistent columns                                                                        |
+| Session expiry                           | Re-verified — expired sessions rejected on read + schema ops; lazy expiry purges files                                                                                                             |
+| Auth                                     | Re-verified — scrypt hashing, signed httpOnly cookie, tamper rejection, generic login errors, logout invalidation                                                                                  |
+| Privacy invariant                        | Re-verified — generation prompts contain schema/question only; no DB rows or credentials reach providers (eval + code path unchanged)                                                              |
+| Metrics exposure                         | Verified — labels bounded (method/route/status/dialect/mode/result); no session IDs, SQL, rows, or credentials; survives Postgres outage                                                           |
+| Rate limiting                            | Verified under load — exactly 20×200/10×429 single-session generate flood; 10/min auth cap enforced                                                                                                |
+| Read-only execution                      | Re-verified — sql-engine AST validation + per-dialect DB enforcement (pg/mysql/oracle READ ONLY txn, sqlite readOnly file, mssql/sqlserver via validator + txn rollback, mongo allowlist)          |
+| SSRf/host guard, timeouts, row/byte caps | Unchanged; covered by existing adapter + acceptance tests                                                                                                                                          |
+
+New files: `docs/PHASE_21_AUDIT.md`, `docs/PHASE_21_LOAD_TEST_REPORT.md`,
+`tests/load/load-test.mts`, compare/seed/unicode regression tests.
 
 Audit of the QueryPilot monorepo against `docs/THREAT_MODEL.md` (T1–T24) plus the
 "not audited" items from `docs/FULL_PROJECT_AUDIT.md`: prompt injection via
@@ -87,9 +106,13 @@ production. Run: `tsx eval/benchmark.ts --iterations 25 --exec-iterations 5`.
 - **Metadata store**: `METADATA_STORE=memory` remains single-process and
   loses state on restart; production deployments must use
   `METADATA_STORE=postgres` (Phase 19 `PostgresMetadataStore` + migrations).
-- **Session model**: bearer sessionId capability URLs remain the access
-  model; Phase 19 added optional account auth (`AUTH_ACCOUNTS_ENABLED`)
-  which stamps `session.userId` but does not gate session resources.
+- **Session model**: anonymous sessions remain bearer sessionId capability
+  URLs by design. Authenticated sessions (`AUTH_ACCOUNTS_ENABLED=true`)
+  are now owner-scoped — Phase 21 enforces that the signed auth cookie
+  matches `session.userId` on every session-scoped route; foreign or
+  anonymous access returns `SESSION_EXPIRED` without disclosing the
+  session's existence. Verified by `auth.test.ts` ("enforces session
+  ownership") and acceptance step 19.
 - **MSSQL/Oracle**: see Phase 20 release-status doc for current
   live-verification status.
 - **`mock-llm-provider.ts`** retains a small number of benign eslint

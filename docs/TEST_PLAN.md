@@ -135,10 +135,17 @@ thresholds in `eval.test.ts` as a release blocker.
 - `execution/gen-expected.ts` — regenerates `expected-results.json` by
   running gold SQL (never engine output) against the seeded SQLite DB.
 
-Current baseline: **424/424 case-dialect pairs (100%)** — 136/136 each on
-sqlite, postgresql and mysql, and 16/16 on mongodb (mongo cases run only on
-the mongodb dialect by design). SQL Server and Oracle are supported by the
-harness via `QP_EVAL_MSSQL_*` / `QP_EVAL_ORACLE_*` and are reported as
+Current baseline (Phase 21, live containers, mock provider):
+**695/696 case-dialect pairs (99.9%)** — 136/136 each on sqlite,
+postgresql, mysql, oracle; **135/136 on mssql** (sole failure:
+`uni-med-11` AVG(int) precision — T-SQL returns `3` vs expected `3.5`,
+a documented dialect-semantic limitation); 16/16 on mongodb (mongo cases
+run only on the mongodb dialect by design). Phase 20 baselines were
+oracle 133/136 and mssql 105/136; Phase 21 fixed boolean `ORDER BY`
+emission, `N''` unicode literals, float-comparator tolerance, and Oracle
+empty-string semantics — see `docs/PHASE_21_AUDIT.md` and
+`docs/PHASE_21_FINAL_REPORT.md`. SQL Server and Oracle are supported by
+the harness via `QP_EVAL_MSSQL_*` / `QP_EVAL_ORACLE_*` and are reported as
 skipped when those databases are unreachable — never counted as passed. MongoDB
 joins use the validator's restricted equality-`$lookup` form; pipelines
 containing write stages or disallowed operators are still rejected.
@@ -247,7 +254,7 @@ pnpm test:integration
 # sql-engine (Python)
 cd apps/sql-engine && pytest
 
-# End-to-end (Playwright — suite scaffolded, not yet populated)
+# End-to-end (Playwright — 20 tests, real API + Vite + Postgres store)
 pnpm test:e2e
 
 # Evaluation harness — structural/record-replay (Mock provider, CI-safe)
