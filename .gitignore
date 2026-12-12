@@ -7,6 +7,7 @@ dist/
 build/
 *.tsbuildinfo
 
+
 # Env files (never commit real secrets)
 .env
 .env.*
