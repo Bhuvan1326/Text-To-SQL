@@ -2,9 +2,9 @@ packages:
   - "apps/web"
   - "apps/api"
   - "packages/*"
-onlyBuiltDependencies:
-  - esbuild
-  - oracledb
+allowBuilds:
+  esbuild: true
+  oracledb: true
 minimumReleaseAgeExclude:
   - "@fastify/swagger@9.10.0"
 overrides:
