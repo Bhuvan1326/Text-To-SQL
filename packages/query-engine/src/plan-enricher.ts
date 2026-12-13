@@ -6,7 +6,7 @@ function isSafeIdentChain(ref: string): boolean {
 }
 
 const JOIN_PATTERN =
-  /\b(?:join|along with|together with|and their|and its|with their|with its|plus their|including their|including the|and the|with the)\s+(?:the\s+|their\s+|its\s+)?([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+  /\b(?:join|joined\s+with|joined|combined\s+with|merged\s+with|paired\s+with|along\s+with|together\s+with|along with|and their|and its|with their|with its|plus their|including their|including the|and the|with the)\s+(?:the\s+|their\s+|its\s+|with\s+)?([a-zA-Z_][a-zA-Z0-9_]*)/gi;
 
 const PAGE_PATTERN = /\bpage\s+(\d+)\b/i;
 const OFFSET_PATTERN = /\boffset\s+(\d+)\b|\bskip\s+(\d+)\b/i;
@@ -19,8 +19,39 @@ const BELOW_AVERAGE =
   /\b(?:below|under|less than|lower than|fewer than|worse than)\s+(?:the\s+)?average\b/i;
 const MULTI_ORDER_PATTERN = /\b(?:order by|sort by|sorted by|rank by|ranked by)\s+(.+)$/i;
 
-const TOP_PER_GROUP_RE =
-  /\b(?:(?:top|best|highest|lowest|first|latest)\s+(\d+)|(\d+)\s+(?:highest|lowest|top|best|earliest|latest))\s+(?:paid\s+|selling\s+|rated\s+)?([a-z]+)[\s\S]{0,60}?\b(?:in|per|for\s+each|within\s+each|of\s+each|across)\s+(?:each\s+|every\s+|the\s+)*([a-z]+)/i;
+const TOP_N_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20
+};
+const TOP_N_TOKEN = String.raw`\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty`;
+
+function parseTopNCount(raw: string | undefined): number {
+  if (!raw) return Number.NaN;
+  return TOP_N_WORDS[raw.toLowerCase()] ?? Number(raw);
+}
+
+const TOP_PER_GROUP_RE = new RegExp(
+  String.raw`\b(?:(?:top|best|highest|lowest|first|latest)\s+(${TOP_N_TOKEN})|(${TOP_N_TOKEN})\s+(?:highest|lowest|top|best|earliest|latest))\s+(?:paid\s+|selling\s+|rated\s+)?([a-z]+)[\s\S]{0,60}?\b(?:in|per|for\s+each|within\s+each|of\s+each|across)\s+(?:each\s+|every\s+|the\s+)*([a-z]+)`,
+  "i"
+);
 const GROUP_AVG_DIR_RE =
   /\b(above|over|higher\s+than|greater\s+than|more\s+than|exceeding|exceeds|better\s+than|below|under|less\s+than|lower\s+than|fewer\s+than|worse\s+than)\s+(?:the\s+|their\s+|its\s+|each\s+|every\s+)?(?!the\b|a\b|an\b|this\b|that\b|their\b|its\b|his\b|her\b|our\b|your\b|my\b|average\b|avg\b|mean\b)([a-z]+)'?s?\s+(?:average|avg|mean)\b/i;
 const AVG_EACH_RE =
@@ -238,6 +269,15 @@ function findJoinCondition(
     }
   }
   const targetSingular = singular(target);
+  const entitySingular = singular(entity);
+  const hasCol = (t: SchemaTable | undefined, col: string) =>
+    !!t?.columns.some((c) => c.name.toLowerCase() === col.toLowerCase());
+  if (hasCol(entityTable, `${targetSingular}_id`)) {
+    return { on: `${entity}.${targetSingular}_id = ${target}.id`, inferred: true };
+  }
+  if (hasCol(targetTable, `${entitySingular}_id`)) {
+    return { on: `${target}.${entitySingular}_id = ${entity}.id`, inferred: true };
+  }
   return {
     on: `${entity}.${targetSingular}_id = ${target}.id`,
     inferred: true
@@ -286,6 +326,15 @@ function detectJoins(ir: SemanticIR, question: string, tables: readonly SchemaTa
     if (entityHasMatchingColumn(entityTable, candidate)) continue;
     if (ir.joins?.some((j) => j.table.toLowerCase() === candidate)) continue;
     const { on, inferred } = findJoinCondition(ir.entity, candidate, tables);
+    if (inferred && tables.length > 0) {
+      const targetSingular = singular(candidate);
+      const entitySingular = singular(ir.entity);
+      const targetTable = tables.find((t) => t.name.toLowerCase() === candidate);
+      const viable =
+        !!entityTable?.columns.some((c) => c.name.toLowerCase() === `${targetSingular}_id`) ||
+        !!targetTable?.columns.some((c) => c.name.toLowerCase() === `${entitySingular}_id`);
+      if (!viable) continue;
+    }
     ir.joins = [
       ...(ir.joins ?? []),
       { table: candidate, kind: detectJoinKind(question), on, inferred }
@@ -345,7 +394,7 @@ const AGG_CUE_RE =
   /\b(?:avg|average|mean|total|sum|count|how many|number of|min|max|highest|lowest|top|bottom|most|least)\b/i;
 
 function wantsGrouping(question: string): boolean {
-  if (/\bgroup\s+by\b|\bper\b/i.test(question)) return true;
+  if (/\bgroup(?:ed|ing)?\s+by\b|\bper\b/i.test(question)) return true;
   return AGG_CUE_RE.test(question) && /\b(?:by|each|every)\b/i.test(question);
 }
 
@@ -368,7 +417,16 @@ function detectImplicitGroupBy(
   );
   const hit = m ?? poss;
   if (!hit) return;
-  const before = question.slice(0, hit.index).toLowerCase();
+  const hitIndex = hit.index ?? 0;
+  const afterHit = question.slice(hitIndex + hit[0].length);
+  if (
+    /^\s+(?:highest\s+to\s+lowest|lowest\s+to\s+highest|ascending|descending|asc|desc|a\s+to\s+z|z\s+to\s+a|alphabetical(?:ly)?|reverse\s+alphabetical)\b/i.test(
+      afterHit
+    )
+  ) {
+    return;
+  }
+  const before = question.slice(0, hitIndex).toLowerCase();
   if (/(?:order|sort|rank|ranked|sorted|arrange|arranged)\s*$/.test(before)) return;
   const candidates = [
     hit[1]!.toLowerCase(),
@@ -540,16 +598,29 @@ function detectPresenceFilters(
   }
 }
 
-function detectHaving(ir: SemanticIR, question: string): void {
+function detectHaving(ir: SemanticIR, question: string, tables: readonly SchemaTable[]): void {
   if (ir.having && ir.having.length > 0) return;
+  const havingNum = question.match(/\bhaving\b[^0-9]{0,60}?(\d[\d,]*)/i);
   const num = question.match(/(\d+)/);
   if (!num) return;
-  const value = num[1]!;
+  const value = (havingNum?.[1] ?? num[1]!).replace(/,/g, "");
   if (/\bhaving\b/i.test(question)) {
     ir.having = [{ column: ir.metric ?? "count", op: ">", value }];
     return;
   }
+  const rowLevelCmp = question.match(
+    /\b([a-z_]+)\s+(?:more than|greater than|at least|over|above)\s+\d[\d,]*/i
+  );
+  const cmpCol = rowLevelCmp?.[1]?.toLowerCase();
+  const entityTable = ir.entity
+    ? tables.find((t) => t.name.toLowerCase() === ir.entity!.toLowerCase())
+    : undefined;
+  const cmpIsColumn =
+    !!cmpCol && !!entityTable?.columns.some((c) => c.name.toLowerCase() === cmpCol);
+  const consumedByFilter = ir.filters.some((f) => f.value.includes(value));
   if (
+    !cmpIsColumn &&
+    !consumedByFilter &&
     (ir.intent === "group" || ir.intent === "group_comparison" || ir.groupBy.length > 0) &&
     /\b(?:more than|greater than|at least|over|above)\s+\d+\b/i.test(question)
   ) {
@@ -557,12 +628,70 @@ function detectHaving(ir: SemanticIR, question: string): void {
   }
 }
 
+const BARE_SORT_DIRECTION_RES: Array<{ re: RegExp; dir: "asc" | "desc" }> = [
+  {
+    re: /\b(?:in\s+|by\s+|sort(?:ed)?\s+(?:it\s+)?(?:in\s+)?|order(?:ed)?\s+(?:it\s+)?(?:in\s+)?)?(?:descending|desc)\s+(?:order|sort)\b|\b(?:in|by|sort(?:ed)?|order(?:ed)?)\s+descending\b|\bdescending\s*[.?!]?\s*$/i,
+    dir: "desc"
+  },
+  {
+    re: /\b(?:in\s+|by\s+|sort(?:ed)?\s+(?:it\s+)?(?:in\s+)?|order(?:ed)?\s+(?:it\s+)?(?:in\s+)?)?(?:ascending|asc)\s+(?:order|sort)\b|\b(?:in|by|sort(?:ed)?|order(?:ed)?)\s+ascending\b|\bascending\s*[.?!]?\s*$/i,
+    dir: "asc"
+  },
+  {
+    re: /\b(?:highest|largest|biggest|maximum|max|top)\s+to\s+(?:lowest|smallest|least|minimum|min|bottom)\b/i,
+    dir: "desc"
+  },
+  {
+    re: /\b(?:lowest|smallest|least|minimum|min|bottom)\s+to\s+(?:highest|largest|biggest|maximum|max|top)\b/i,
+    dir: "asc"
+  },
+  { re: /\breverse\s+alphabetical\b|\bz\s+to\s+a\b/i, dir: "desc" },
+  { re: /\balphabetical(?:ly)?\b|\ba\s+to\s+z\b|\bfrom\s+a\s+to\s+z\b/i, dir: "asc" }
+];
+
+const TRAILING_DIRECTION_RE =
+  /\s*\b(?:(?:in|by|sort(?:ed)?|order(?:ed)?)\s+)?(?:ascending|descending|asc|desc|highest\s+to\s+lowest|lowest\s+to\s+highest|a\s+to\s+z|z\s+to\s+a|reverse\s+alphabetical|alphabetical(?:ly)?)\b\s*[.?!]?\s*$/i;
+
+function bareSortDirection(question: string): "asc" | "desc" | null {
+  for (const p of BARE_SORT_DIRECTION_RES) {
+    if (p.re.test(question)) return p.dir;
+  }
+  return null;
+}
+
+function columnMentionPattern(colName: string): RegExp {
+  const base = escapeRegExp(colName.toLowerCase().replace(/_/g, "[\\s_]+"));
+  let stem = base;
+  if (/y$/.test(colName.toLowerCase())) stem = `${base.slice(0, -1)}(?:y|ies)`;
+  else if (/[^aeiou]s$/.test(colName.toLowerCase())) stem = `${base}(?:s|es)?`;
+  else stem = `${base}(?:s|es)?`;
+  return new RegExp(`\\b${stem}\\b`, "i");
+}
+
+function mentionedOrderColumn(
+  question: string,
+  entityTable: SchemaTable | undefined
+): string | null {
+  if (!entityTable) return null;
+  const lowerQ = question.toLowerCase();
+  for (const c of entityTable.columns) {
+    if (c.primaryKey) continue;
+    if (columnMentionPattern(c.name).test(lowerQ)) return c.name;
+  }
+  return null;
+}
+
 function detectOrderBy(ir: SemanticIR, question: string, tables: readonly SchemaTable[]): void {
   if (ir.orderBy && ir.orderBy.length > 0) return;
-  const multi = question.match(MULTI_ORDER_PATTERN);
+  const direction = bareSortDirection(question);
+  const orderQuestion = direction ? question.replace(TRAILING_DIRECTION_RE, "") : question;
+  const entityTable = ir.entity
+    ? tables.find((t) => t.name.toLowerCase() === ir.entity!.toLowerCase())
+    : undefined;
+  const multi = orderQuestion.match(MULTI_ORDER_PATTERN);
   const single =
     !multi && (ir.intent === "top_n" || ir.intent === "bottom_n" || isPresent(ir.offset))
-      ? question.match(/\bby\s+([a-z_]+)\s*[.?!]?\s*$/i)
+      ? orderQuestion.match(/\bby\s+([a-z_]+)\s*[.?!]?\s*$/i)
       : null;
   const m = multi ?? single;
   if (!m) {
@@ -579,6 +708,19 @@ function detectOrderBy(ir: SemanticIR, question: string, tables: readonly Schema
           direction: ir.sortDirection === "descending" ? "desc" : "asc"
         }
       ];
+    } else if (direction) {
+      ir.sortDirection = direction === "desc" ? "descending" : "ascending";
+      if (ir.groupBy.length === 0 && !ir.dateTrunc) {
+        const metricBase = ir.metric?.split(".").pop();
+        const expr =
+          metricBase && /^[A-Za-z_]\w*$/.test(metricBase)
+            ? metricBase
+            : (mentionedOrderColumn(question, entityTable) ??
+              entityTable?.columns.find((c) => c.primaryKey)?.name ??
+              entityTable?.columns.find((c) => !c.primaryKey)?.name ??
+              entityTable?.columns[0]?.name);
+        if (expr) ir.orderBy = [{ expr, direction }];
+      }
     } else {
       return;
     }
@@ -607,9 +749,9 @@ function detectOrderBy(ir: SemanticIR, question: string, tables: readonly Schema
     ir.orderBy = parts.slice(0, 4).map((p) => ({ expr: stripQualifiers(p), direction: dir }));
   }
 
-  if (tables.length > 0 && ir.entity) {
-    const entityTable = tables.find((t) => t.name.toLowerCase() === ir.entity!.toLowerCase());
-    if (entityTable) {
+  if (!ir.orderBy || ir.orderBy.length === 0) return;
+  if (entityTable) {
+    {
       const colNames = new Set(entityTable.columns.map((c) => c.name.toLowerCase()));
       const valid = ir.orderBy.filter((o) => colNames.has(o.expr.toLowerCase()));
       ir.orderBy = valid.length > 0 ? valid : undefined;
@@ -1205,8 +1347,12 @@ function detectCtes(ir: SemanticIR, question: string, tables: readonly SchemaTab
       const wantsAsc =
         /\b(?:lowest|bottom|worst|first|earliest|initial|least|smallest|fewest)\b/i.test(question);
       const dir = wantsAsc && !wantsDesc ? "" : " DESC";
+      const tailM = question
+        .slice((topM.index ?? 0) + topM[0].length)
+        .match(/\bby\s+([a-z_]+(?:\s+[a-z_]+){0,1})/i);
       const orderCol =
         (byM?.[1] ? resolveWindowColumn(byM[1], entityTable, ir) : null) ??
+        (tailM?.[1] ? resolveWindowColumn(tailM[1], entityTable, ir) : null) ??
         ir.metric ??
         firstNumericColumn(entityTable);
       if (orderCol && entityTable.columns.some((c) => c.name === orderCol)) {
@@ -1216,7 +1362,7 @@ function detectCtes(ir: SemanticIR, question: string, tables: readonly SchemaTab
           groupCol,
           windowOrderClause(orderCol, dir, entityTable),
           topM[4]!,
-          [{ column: "rn", op: "<=", value: String(Number(topM[1] ?? topM[2])) }]
+          [{ column: "rn", op: "<=", value: String(parseTopNCount(topM[1] ?? topM[2])) }]
         );
         return;
       }
@@ -1596,6 +1742,77 @@ function numericColumn(table: SchemaTable | undefined, hint?: RegExp): string | 
   return nums.length === 1 ? nums[0]!.name : null;
 }
 
+function isStructuralFilterWord(
+  word: string,
+  ir: SemanticIR,
+  tables: readonly SchemaTable[]
+): boolean {
+  const w = word.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (w.length < 2) return true;
+  const stems = (name: string) => {
+    const n = name.toLowerCase();
+    return [n, n.replace(/s$/, ""), n.replace(/ies$/, "y")];
+  };
+  const matches = (name: string) =>
+    stems(name).includes(w) || stems(name).some((s) => w.startsWith(s) && s.length >= 3);
+  for (const t of tables) {
+    if (matches(t.name)) return true;
+    for (const c of t.columns) {
+      if (matches(c.name)) return true;
+    }
+  }
+  for (const g of ir.groupBy ?? []) {
+    const base = g.split(".").pop() ?? g;
+    if (matches(base)) return true;
+  }
+  if (ir.metric) {
+    const base = ir.metric.split(".").pop() ?? ir.metric;
+    if (matches(base)) return true;
+  }
+  return false;
+}
+
+function isGroupingCueValue(question: string, value: string): boolean {
+  const v = value.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!v) return false;
+  return new RegExp(
+    `\\b(?:per|each|every|by|for|across|among)\\s+(?:the\\s+|their\\s+|its\\s+)?${escapeRegExp(v)}\\b`,
+    "i"
+  ).test(question);
+}
+
+function acceptSpeculativeValue(
+  value: string | null,
+  ir: SemanticIR,
+  question: string,
+  tables: readonly SchemaTable[]
+): string | null {
+  if (!value) return null;
+  const tokens = value
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return null;
+  const tokenVariants = (t: string) => [t, t.replace(/s$/, ""), t.replace(/ies$/, "y")];
+  const isBadToken = (t: string) =>
+    tokenVariants(t).some(
+      (v) => FILTER_LEAD_STOP.has(v) || FILTER_BAD_TOKENS.has(v) || FILTER_METRIC_WORDS.has(v)
+    );
+  if (tokens.some(isBadToken)) return null;
+  if (tokens.length === 1) {
+    const w = tokens[0]!;
+    const variants = tokenVariants(w);
+    const entityTable = ir.entity
+      ? tables.find((t) => t.name.toLowerCase() === ir.entity!.toLowerCase())
+      : undefined;
+    const rejectWords = filterRejectWords(entityTable);
+    if (variants.some((v) => rejectWords.has(v))) return null;
+  }
+  if (isStructuralFilterWord(value, ir, tables)) return null;
+  if (isGroupingCueValue(question, value)) return null;
+  return value;
+}
+
 function detectValueFilters(
   ir: SemanticIR,
   question: string,
@@ -1616,13 +1833,15 @@ function detectValueFilters(
   if (statusCol && !hasFilterOn(statusCol) && !isCaseQuestion) {
     const neg = question.match(/\b(?:are\s+|is\s+)?not\s+['"]?([a-z_]+)['"]?/i);
     const pos = question.match(/\bstatus\s+(?:is\s+|of\s+|=\s*)?['"]?([a-z_]+)['"]?/i);
+    const negVal = neg ? acceptSpeculativeValue(neg[1]!, ir, question, tables) : null;
+    const posVal = pos ? acceptSpeculativeValue(pos[1]!, ir, question, tables) : null;
     const statusWord = question.match(
       /\b(shipped|delivered|pending|cancelled|canceled|completed|active|inactive|paid|unpaid|refunded|returned|open|closed|draft|published|archived|approved|rejected)\b/i
     );
-    if (neg && !/\bnot\s+(?:in|between|like|null)\b/i.test(question)) {
-      addFilter(statusCol, "!=", `'${neg[1]}'`);
-    } else if (pos) {
-      addFilter(statusCol, "=", `'${pos[1]}'`);
+    if (negVal && !/\bnot\s+(?:in|between|like|null)\b/i.test(question)) {
+      addFilter(statusCol, "!=", `'${negVal}'`);
+    } else if (posVal) {
+      addFilter(statusCol, "=", `'${posVal}'`);
     } else if (statusWord) {
       const after = question.slice((statusWord.index ?? 0) + statusWord[0].length);
       const looksLikeColumn =
@@ -2094,6 +2313,11 @@ const FILTER_BAD_TOKENS = new Set([
   "ordering",
   "sorted",
   "sorting",
+  "descending",
+  "ascending",
+  "alphabetical",
+  "asc",
+  "desc",
   "ranked",
   "ranking",
   "arranged",
@@ -2273,7 +2497,8 @@ function detectEnumFilters(ir: SemanticIR, question: string, tables: readonly Sc
           !FILTER_METRIC_WORDS.has(cl) &&
           !FILTER_METRIC_WORDS.has(cs) &&
           !rejectWords.has(cl) &&
-          !rejectWords.has(cs)
+          !rejectWords.has(cs) &&
+          acceptSpeculativeValue(candidate, ir, question, tables) !== null
         ) {
           value = candidate;
         }
@@ -2285,8 +2510,9 @@ function detectEnumFilters(ir: SemanticIR, question: string, tables: readonly Sc
       while ((vm = valueFirst.exec(question)) !== null) {
         valueFirst.lastIndex = vm.index + vm[0].length;
         const cleaned = clean(vm[1]!) ?? cleanFilterSuffix(vm[1]!, tables, entityTable);
-        if (cleaned) {
-          value = cleaned;
+        const accepted = cleaned ? acceptSpeculativeValue(cleaned, ir, question, tables) : null;
+        if (accepted) {
+          value = accepted;
           break;
         }
       }
@@ -2300,8 +2526,9 @@ function detectEnumFilters(ir: SemanticIR, question: string, tables: readonly Sc
       while ((am = adj.exec(question)) !== null) {
         adj.lastIndex = am.index + am[0].length;
         const cleaned = clean(am[1]!) ?? cleanFilterSuffix(am[1]!, tables, entityTable);
-        if (cleaned) {
-          value = cleaned;
+        const accepted = cleaned ? acceptSpeculativeValue(cleaned, ir, question, tables) : null;
+        if (accepted) {
+          value = accepted;
           break;
         }
       }
@@ -2475,6 +2702,368 @@ const EXTRA_AGG_NOUN_RE = /\b([a-z_]+)\s+(?:count|number)\b/gi;
 const MULTI_AGG_RE =
   /\b(min(?:imum)?|max(?:imum)?)\s*(?:,|&|\band\b|\bplus\b)\s*(min(?:imum)?|max(?:imum)?)\b/i;
 
+const COMPOSITE_RANK_RE =
+  /\b(?:rank|ranks|ranking|ranked|leaderboard|dense\s+rank|row\s+number|runner-?up|second\s+(?:highest|best|top|largest|biggest))\b/i;
+const COMPOSITE_TOP_RE = /\btop\s+(?:\d+|the\b|[a-z_]+s\b)|\b(?:best|worst)\s+[a-z_]+s\b/i;
+const COMPOSITE_AGG_CUE_RE =
+  /\b(?:total|sum|count|number of|average|avg|mean|combined|altogether|spent|spend|spending|revenue)\b/i;
+const ANALYTICAL_WINDOW_FN_RE = /^(SUM|AVG|MIN|MAX|LAG|LEAD|FIRST_VALUE|LAST_VALUE|NTH_VALUE)$/;
+const COMPOSITE_GROUP_CUE_RE = /\b(?:for\s+each|each|every|per)\s+[a-z]|group\s+by|within\s+each/i;
+const COMPOSITE_DIM_RE =
+  /\b(?:within|inside|in|for|per|each|every|by|across|among)\s+(?:each\s+|every\s+|the\s+|their\s+|its\s+|his\s+|her\s+|a\s+|an\s+)?([a-z_]+)/gi;
+const COMPOSITE_SUBJECT_RE =
+  /\b(?:rank|ranks|ranking|ranked|top|best|worst|highest|lowest)\s+(?:the\s+|a\s+|an\s+)?([a-z_]+)/i;
+const COMPOSITE_THRESH_RE =
+  /\b(?:more than|over|above|greater than|exceed(?:s|ing)?|at least|under|less than|below|fewer than)\s+(\d[\d,]*(?:\.\d+)?)/i;
+const EXPLICIT_AGG_RE = /\b(SUM|COUNT|AVG|MIN|MAX)\s*\(\s*([a-z_.*]+)\s*\)/gi;
+
+function isNumericType(type: string): boolean {
+  return /int|numeric|real|decimal|float|double|money/i.test(type);
+}
+
+function tableNameForms(name: string): Set<string> {
+  const n = name.toLowerCase();
+  const s = singular(n);
+  return new Set([n, s, `${s}s`, `${s}es`]);
+}
+
+function findTableByNoun(noun: string, tables: readonly SchemaTable[]): SchemaTable | null {
+  const n = noun.toLowerCase();
+  if (n.length < 2 || /^\d+$/.test(n)) return null;
+  const forms = new Set([n, singular(n)]);
+  for (const f of [...forms]) {
+    forms.add(`${f}s`);
+    forms.add(`${f}es`);
+  }
+  return (
+    tables.find((t) => {
+      const tf = tableNameForms(t.name);
+      for (const f of forms) if (tf.has(f)) return true;
+      return false;
+    }) ?? null
+  );
+}
+
+function findColumnInTable(noun: string, table: SchemaTable | undefined): string | null {
+  if (!table) return null;
+  const w = noun.toLowerCase();
+  const stems = [w, w.replace(/(ing|ed|es|s)$/i, ""), `${w}e`];
+  for (const stem of stems) {
+    const hit = table.columns.find((c) => {
+      const cn = c.name.toLowerCase();
+      return cn === stem || cn.startsWith(stem) || stem.startsWith(cn);
+    });
+    if (hit) return hit.name;
+  }
+  return null;
+}
+
+function resolveDimAcrossTables(
+  noun: string,
+  tables: readonly SchemaTable[],
+  preferNonTable?: string
+): { table: string; column: string } | null {
+  const matches: Array<{ table: string; column: string }> = [];
+  for (const t of tables) {
+    const col = findColumnInTable(noun, t);
+    if (col) matches.push({ table: t.name, column: col });
+  }
+  if (matches.length === 0) return null;
+  const preferred = matches.find((m) => m.table !== preferNonTable);
+  return preferred ?? matches[0]!;
+}
+
+function pkOrNameColumn(table: SchemaTable): string {
+  const pk =
+    table.columns.find((c) => /^(id|.*_id)$/i.test(c.name) && c.name.toLowerCase() === "id") ??
+    table.columns.find((c) => c.name.toLowerCase() === "id");
+  if (pk) return pk.name;
+  const nameish = table.columns.find((c) => /name|title|label/i.test(c.name));
+  return (nameish ?? table.columns[0]!).name;
+}
+
+function resolveMetricAcross(
+  ir: SemanticIR,
+  question: string,
+  tables: readonly SchemaTable[]
+): { table: string; column: string } | null {
+  if (ir.metric) {
+    const base = ir.metric.split(".").pop()!;
+    for (const t of tables) {
+      const hit = t.columns.find(
+        (c) => c.name === base || c.name === ir.metric || c.name === ir.metric!.split(".")[0]
+      );
+      if (hit && isNumericType(hit.type)) return { table: t.name, column: hit.name };
+    }
+  }
+  const hinted = question
+    .toLowerCase()
+    .match(
+      /\b(amount|total|spent|spend|revenue|price|cost|value|salary|balance|quantity|qty)\b/
+    )?.[1];
+  if (hinted) {
+    const found = resolveDimAcrossTables(hinted, tables);
+    if (found) {
+      const tbl = tables.find((t) => t.name === found.table);
+      const col = tbl?.columns.find((c) => c.name === found.column);
+      if (col && isNumericType(col.type)) return found;
+    }
+  }
+  for (const t of tables) {
+    const nums = t.columns.filter((c) => isNumericType(c.type));
+    if (nums.length === 1) return { table: t.name, column: nums[0]!.name };
+  }
+  return null;
+}
+
+function detectCompositeAnalytics(
+  ir: SemanticIR,
+  question: string,
+  tables: readonly SchemaTable[]
+): void {
+  if (tables.length === 0) return;
+  if (ir.groupBy.length > 0 || (ir.ctes?.length ?? 0) > 0) return;
+  if (ir.analyticalCols && ir.analyticalCols.length > 0) return;
+  const lower = question.toLowerCase();
+  if ((ir.windows ?? []).some((w) => ANALYTICAL_WINDOW_FN_RE.test(w.fn))) return;
+  const hasRank = hasWindowIntent(question) || COMPOSITE_RANK_RE.test(lower);
+  const hasGroupCue = COMPOSITE_GROUP_CUE_RE.test(lower);
+  if (!hasRank && !hasGroupCue) return;
+  if (!COMPOSITE_AGG_CUE_RE.test(lower)) return;
+  const rankCue = COMPOSITE_RANK_RE.test(lower) || COMPOSITE_TOP_RE.test(lower);
+  if (!rankCue && !hasGroupCue) return;
+  if (!ir.entity && !ir.metric) return;
+
+  const metric = resolveMetricAcross(ir, question, tables);
+  if (!metric) return;
+  const metricQualified = `${metric.table}.${metric.column}`;
+  const metricBase = metric.column;
+
+  const explicitAggs: Array<{ fn: string; column?: string }> = [];
+  for (const m of lower.matchAll(EXPLICIT_AGG_RE)) {
+    const fn = m[1]!.toUpperCase();
+    const rawCol = m[2]!.toLowerCase();
+    let column: string | undefined;
+    if (rawCol !== "*") {
+      if (rawCol.includes(".")) {
+        column = rawCol;
+      } else {
+        const owner = tables.find((t) =>
+          t.columns.some((c) => c.name === rawCol || c.name === `${rawCol}s`)
+        );
+        column = owner ? `${owner.name}.${rawCol}` : metricQualified;
+      }
+    }
+    const key = `${fn}:${column ?? "*"}`;
+    if (!explicitAggs.some((e) => `${e.fn}:${e.column ?? "*"}` === key)) {
+      explicitAggs.push({ fn, column });
+    }
+  }
+
+  const hasTotalCue = /\b(?:total|sum|combined|altogether|spent|spend|spending|revenue)\b/.test(
+    lower
+  );
+  const hasAvgCue = /\b(?:average|avg|mean)\b/.test(lower);
+  const hasCountCue = /\b(?:number of|count of|how many|count)\b/.test(lower);
+  let primaryFn: "SUM" | "AVG" | "COUNT" | "MIN" | "MAX" = "SUM";
+  if (explicitAggs.length > 0) {
+    const want = hasTotalCue ? "SUM" : hasAvgCue ? "AVG" : hasCountCue ? "COUNT" : null;
+    const pick = (want ? explicitAggs.find((e) => e.fn === want) : undefined) ?? explicitAggs[0]!;
+    primaryFn = pick.fn as "SUM" | "AVG" | "COUNT" | "MIN" | "MAX";
+  } else if (hasAvgCue && !hasTotalCue) {
+    primaryFn = "AVG";
+  } else if (hasCountCue && !hasTotalCue && !hasAvgCue) {
+    primaryFn = "COUNT";
+  }
+  const aggExprSql =
+    primaryFn === "COUNT" ? "COUNT(*)" : primaryFn ? `${primaryFn}(${metricQualified})` : null;
+  const aggAlias =
+    primaryFn === "COUNT" && !metric
+      ? "count"
+      : primaryFn
+        ? `${primaryFn.toLowerCase()}_${metricBase}`
+        : null;
+
+  const subject = lower.match(COMPOSITE_SUBJECT_RE)?.[1]?.toLowerCase() ?? null;
+  const subjectTable = subject ? findTableByNoun(subject, tables) : null;
+  if (subjectTable && subjectTable.name === metric.table) return;
+  const dimMatches: string[] = [];
+  for (const m of lower.matchAll(COMPOSITE_DIM_RE)) {
+    const noun = m[1]!.toLowerCase();
+    if (!/^\d+$/.test(noun) && noun.length >= 2) dimMatches.push(noun);
+  }
+
+  let partitionCol: string | null = null;
+  for (const noun of dimMatches) {
+    const dim = resolveDimAcrossTables(noun, tables, metric.table);
+    if (!dim) continue;
+    if (dim.table === metric.table && dim.column === metric.column) continue;
+    partitionCol = `${dim.table}.${dim.column}`;
+    break;
+  }
+
+  let groupCol: string | null = null;
+  let entitySwitch: {
+    entity: string;
+    join: { table: string; kind: "inner" | "left" | "right" | "full"; on: string };
+  } | null = null;
+  if (subjectTable && subjectTable.name === ir.entity) {
+    groupCol = `${subjectTable.name}.${pkOrNameColumn(subjectTable)}`;
+  } else if (subjectTable) {
+    const metricTbl = tables.find((t) => t.name === metric.table);
+    const join = metricTbl ? findJoinCondition(subjectTable.name, metricTbl.name, tables) : null;
+    const hasFk =
+      !!join &&
+      !join.inferred &&
+      (subjectTable.foreignKeys.some(
+        (f) => f.referencesTable.toLowerCase() === metric.table.toLowerCase()
+      ) ||
+        (metricTbl?.foreignKeys.some(
+          (f) => f.referencesTable.toLowerCase() === subjectTable.name.toLowerCase()
+        ) ??
+          false));
+    if (metricTbl && hasFk) {
+      const kind = ir.joins?.find(
+        (j) => j.table.toLowerCase() === metric.table.toLowerCase()
+      )?.kind;
+      entitySwitch = {
+        entity: subjectTable.name,
+        join: { table: metric.table, kind: kind ?? "inner", on: join!.on }
+      };
+      groupCol = `${subjectTable.name}.${pkOrNameColumn(subjectTable)}`;
+    }
+  }
+  if (!groupCol && partitionCol) {
+    const dimTableName = partitionCol.split(".")[0]!;
+    const dimTable = tables.find((t) => t.name === dimTableName);
+    const dimNoun = dimMatches.find((n) => {
+      const d = resolveDimAcrossTables(n, tables, metric.table);
+      return d && `${d.table}.${d.column}` === partitionCol;
+    });
+    groupCol =
+      dimNoun && dimTable
+        ? `${dimTable.name}.${findColumnInTable(dimNoun, dimTable) ?? partitionCol.split(".")[1]!}`
+        : partitionCol;
+  }
+  if (!groupCol && !partitionCol) return;
+
+  ir.aggFn = primaryFn;
+  ir.metric = metricQualified;
+  if (entitySwitch) {
+    ir.entity = entitySwitch.entity;
+    ir.joins = [entitySwitch.join];
+  }
+  if (groupCol) ir.groupBy = [groupCol];
+
+  const thresh = lower.match(COMPOSITE_THRESH_RE);
+  if (thresh) {
+    const value = thresh[1]!.replace(/,/g, "");
+    const op = /\b(?:at least|minimum of|no less than)\b/i.test(thresh[0]!)
+      ? ">="
+      : /\b(?:under|less than|below|fewer than)\b/i.test(thresh[0]!)
+        ? "<"
+        : ">";
+    const havingColumn = aggExprSql ?? "COUNT(*)";
+    const dup = (f: { column: string; op: string; value: string }) =>
+      f.op === op &&
+      Number(f.value.replace(/[,\s]/g, "")) === Number(value) &&
+      (f.column === metric.column ||
+        f.column === metricQualified ||
+        f.column.endsWith(`.${metric.column}`) ||
+        f.column === metricBase);
+    ir.filters = (ir.filters ?? []).filter((f) => !dup(f));
+    ir.having = [
+      ...(ir.having ?? []).filter(
+        (h) => !(h.op === op && Number(h.value.replace(/[,\s]/g, "")) === Number(value))
+      ),
+      { column: havingColumn, op, value }
+    ];
+  } else if (!ir.having?.length) {
+    const existing = lower.match(/\b(?:exceeds?|more than|over|above|greater than)\s+(\d[\d,]*)/i);
+    if (existing && aggExprSql) {
+      ir.having = [{ column: aggExprSql, op: ">", value: existing[1]!.replace(/,/g, "") }];
+      ir.filters = (ir.filters ?? []).filter(
+        (f) =>
+          !(
+            (f.column === metric.column ||
+              f.column === metricQualified ||
+              f.column.endsWith(`.${metric.column}`)) &&
+            Number(f.value.replace(/[,\s]/g, "")) === Number(existing[1]!.replace(/,/g, ""))
+          )
+      );
+    }
+  }
+
+  if (explicitAggs.length > 0 || hasCountCue || hasAvgCue) {
+    const extras: NonNullable<SemanticIR["extraAggs"]> = [];
+    const seen = new Set<string>();
+    const pushExtra = (fn: string, column?: string) => {
+      const colBase = column?.split(".").pop();
+      const alias =
+        fn === "COUNT" && colBase && colBase !== "*"
+          ? `${singular(colBase.replace(/_id$/, ""))}_count`
+          : fn === "COUNT"
+            ? "count"
+            : `${fn.toLowerCase()}_${metricBase}`;
+      if (seen.has(`${fn}:${alias}`)) return;
+      if (aggAlias && alias === aggAlias) return;
+      seen.add(`${fn}:${alias}`);
+      extras.push({
+        fn: fn as "COUNT" | "SUM" | "AVG" | "MIN" | "MAX",
+        alias,
+        column: column === "*" ? undefined : column
+      });
+    };
+    for (const e of explicitAggs) {
+      if (
+        e.fn === primaryFn &&
+        e.column &&
+        (e.column === metricQualified || e.column.endsWith(`.${metricBase}`))
+      )
+        continue;
+      pushExtra(e.fn, e.column);
+    }
+    if (hasCountCue && !extras.some((e) => e.fn === "COUNT") && primaryFn !== "COUNT") {
+      pushExtra("COUNT", "*");
+    }
+    if (hasAvgCue && !extras.some((e) => e.fn === "AVG") && primaryFn !== "AVG" && metric) {
+      pushExtra("AVG", metricQualified);
+    }
+    if (extras.length > 0) ir.extraAggs = extras;
+  }
+
+  const rankWin = (ir.windows ?? []).find((w) => /ROW_NUMBER|RANK|DENSE_RANK/.test(w.fn));
+  const winOrder = aggExprSql ? `${aggExprSql} DESC` : `${metricQualified} DESC`;
+  if (rankWin) {
+    if (partitionCol) rankWin.partitionBy = [partitionCol];
+    else if (!rankWin.partitionBy?.length && groupCol) rankWin.partitionBy = [groupCol];
+    rankWin.orderBy = winOrder;
+  } else if (rankCue && (partitionCol || groupCol)) {
+    ir.windows = [
+      ...(ir.windows ?? []),
+      {
+        fn: "ROW_NUMBER",
+        alias: "rank",
+        partitionBy: partitionCol ? [partitionCol] : groupCol ? [groupCol] : undefined,
+        orderBy: winOrder
+      }
+    ];
+  }
+
+  if ((!ir.orderBy || ir.orderBy.length === 0) && (aggAlias || metric)) {
+    ir.orderBy = [{ expr: aggAlias ?? metricQualified, direction: "desc" }];
+  } else if (ir.orderBy && aggAlias && hasRank) {
+    const first = ir.orderBy[0];
+    if (first && !/sum|avg|count|min|max/i.test(first.expr)) {
+      ir.orderBy = [{ expr: aggAlias, direction: "desc" }, ...ir.orderBy.slice(1)];
+    }
+  }
+
+  ir.intent = "group";
+  ir.sortDirection = "descending";
+  ir.complexity = estimateComplexity(ir);
+}
+
 function detectExtraAggs(ir: SemanticIR, question: string): void {
   if (ir.extraAggs && ir.extraAggs.length > 0) return;
   const lower = question.toLowerCase();
@@ -2519,9 +3108,17 @@ function detectAggFn(ir: SemanticIR, question: string): void {
   if (/\b(?:total|sum|combined|altogether|how\s+much)\b/.test(lower)) ir.aggFn = "SUM";
   else if (/\b(?:payroll|wages|compensation|earnings)\b/.test(lower)) ir.aggFn = "SUM";
   else if (/\b(?:average|avg|mean)\b/.test(lower)) ir.aggFn = "AVG";
-  else if (/\b(?:highest|maximum|max|peak|top)\b/.test(lower) && !/\btop\s+\d/.test(lower))
+  else if (
+    /\b(?:highest|maximum|max|peak|top)\b/.test(lower) &&
+    !/\btop\s+\d/.test(lower) &&
+    bareSortDirection(question) === null
+  )
     ir.aggFn = "MAX";
-  else if (/\b(?:lowest|minimum|min|bottom|least)\b/.test(lower) && !/\bbottom\s+\d/.test(lower))
+  else if (
+    /\b(?:lowest|minimum|min|bottom|least)\b/.test(lower) &&
+    !/\bbottom\s+\d/.test(lower) &&
+    bareSortDirection(question) === null
+  )
     ir.aggFn = "MIN";
   else if (ir.intent === "count") ir.aggFn = "COUNT";
   else if (ir.intent === "avg_min_max") ir.aggFn = "AVG";
@@ -2837,6 +3434,48 @@ function detectDateRange(ir: SemanticIR, question: string, tables: readonly Sche
   }
 }
 
+const TEMPORAL_GROUP_PATTERNS: Array<{
+  re: RegExp;
+  grain: "day" | "week" | "month" | "quarter" | "year";
+}> = [
+  {
+    re: /\b(?:per|each|every|by)\s+month\b|\bmonth\s+by\s+month\b|\bmonthly\b/i,
+    grain: "month"
+  },
+  {
+    re: /\b(?:per|each|every|by)\s+year\b|\byear\s+by\s+year\b|\byearly\b|\bannually\b/i,
+    grain: "year"
+  },
+  { re: /\b(?:per|each|every|by)\s+week\b|\bweekly\b/i, grain: "week" },
+  { re: /\b(?:per|each|every|by)\s+quarter\b|\bquarterly\b/i, grain: "quarter" },
+  { re: /\b(?:per|each|every|by)\s+day\b|\bdaily\b/i, grain: "day" }
+];
+
+function detectTemporalGroupBy(
+  ir: SemanticIR,
+  question: string,
+  tables: readonly SchemaTable[]
+): void {
+  if (ir.dateTrunc || (ir.ctes?.length ?? 0) > 0 || (ir.windows?.length ?? 0) > 0) return;
+  if (hasWindowIntent(question)) return;
+  const hit = TEMPORAL_GROUP_PATTERNS.find((p) => p.re.test(question));
+  if (!hit || !ir.entity) return;
+  const entityTable = tables.find((t) => t.name.toLowerCase() === ir.entity!.toLowerCase());
+  if (!entityTable) return;
+  const dateCol = entityTable.columns.find(
+    (c) => /date|time/i.test(c.type) || /(_at|_date|_time)$/i.test(c.name)
+  );
+  if (!dateCol) return;
+  ir.dateTrunc = { column: dateCol.name, grain: hit.grain };
+  if (
+    ["filter", "aggregate", "count", "avg_min_max", "top_n", "bottom_n", "distinct"].includes(
+      ir.intent
+    )
+  ) {
+    ir.intent = "group";
+  }
+}
+
 export function enrichQueryPlan(
   ir: SemanticIR,
   question: string,
@@ -2846,13 +3485,14 @@ export function enrichQueryPlan(
   detectJoins(ir, question, tables);
   detectJoinedGroupColumn(ir, question, tables);
   detectImplicitGroupBy(ir, question, tables);
+  detectTemporalGroupBy(ir, question, tables);
   detectArgmaxGroup(ir, question, tables);
   promoteGroupByFkToName(ir, question, tables);
   detectValueFilters(ir, question, tables);
   detectLocationFilter(ir, question, tables);
   detectDimensionFilter(ir, question, tables);
   detectEnumFilters(ir, question, tables);
-  detectHaving(ir, question);
+  detectHaving(ir, question, tables);
   detectOffset(ir, question);
   detectOrderBy(ir, question, tables);
   detectWindows(ir, question, tables);
@@ -2865,6 +3505,7 @@ export function enrichQueryPlan(
   detectCtes(ir, question, tables);
   detectPresenceFilters(ir, question, tables);
   detectCorrelatedExists(ir, question, tables);
+  detectCompositeAnalytics(ir, question, tables);
   detectExtraAggs(ir, question);
   if (ir.joins && ir.joins.length > 1) {
     const seen = new Set<string>();

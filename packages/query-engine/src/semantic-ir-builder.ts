@@ -50,6 +50,8 @@ const GROUP_KEYWORDS = [
   "per department",
   "each department",
   "group by",
+  "grouped by",
+  "grouping by",
   "विभागानुसार",
   "विभागाप्रमाणे",
   "विभाग के अनुसार"
@@ -222,10 +224,32 @@ const NUMBER_WORDS: Record<string, number> = {
   twenty: 20
 };
 
+const NUMERIC_LITERAL_RE = /(?:[₹$€£¥]\s*|(?:rs\.?|inr|usd|eur|gbp)\s+)?\d[\d,]*(?:\.\d+)?/i;
+
+function parseNumericLiteral(raw: string): number | null {
+  const noCurrency = raw
+    .replace(/[₹$€£¥]/g, "")
+    .replace(/\b(?:rs\.?|inr|usd|eur|gbp)\b/gi, "")
+    .trim();
+  let digits = noCurrency.replace(/,/g, "");
+  if (noCurrency.includes(",")) {
+    const grouped =
+      /^\d{1,3}(?:,\d{2,3})+(?:\.\d+)?$/.test(noCurrency) ||
+      /^\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?$/.test(noCurrency);
+    if (!grouped) digits = noCurrency.split(",")[0]!.replace(/[^\d.]/g, "");
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(digits)) return null;
+  const n = Number.parseFloat(digits);
+  return Number.isFinite(n) ? n : null;
+}
+
 function extractNumber(text: string): number | null {
   const normalized = normalizeDigits(text);
-  const match = normalized.match(/\d+(?:\.\d+)?/);
-  if (match) return Number.parseFloat(match[0]);
+  const match = normalized.match(NUMERIC_LITERAL_RE);
+  if (match) {
+    const n = parseNumericLiteral(match[0]);
+    if (n !== null) return n;
+  }
   const word = normalized.match(
     /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b(?!\s+(?:hundred|thousand|million|billion))/i
   );
@@ -515,8 +539,12 @@ export function buildSemanticIr(
   ir.entity = entityName;
   const table = tables.find((t) => t.name.toLowerCase() === entityName.toLowerCase()) ?? null;
 
-  const isTop = containsAny(lower, TOP_KEYWORDS) !== null;
-  const isBottom = containsAny(lower, BOTTOM_KEYWORDS) !== null;
+  const isSortRange =
+    /\b(?:highest|largest|biggest|maximum|max|top|lowest|smallest|least|minimum|min|bottom)\s+to\s+(?:highest|lowest|largest|smallest|biggest|least|minimum|maximum|max|min|top|bottom)\b/i.test(
+      lower
+    );
+  const isTop = !isSortRange && containsAny(lower, TOP_KEYWORDS) !== null;
+  const isBottom = !isSortRange && containsAny(lower, BOTTOM_KEYWORDS) !== null;
   const isOldest =
     /\b(?:oldest|earliest|most\s+tenured|longest\s+(?:tenured|serving|employed))\b/i.test(lower);
   const isNewest =
@@ -635,9 +663,9 @@ export function buildSemanticIr(
 
   if ((aboveMatch || belowMatch) && impliedMetric) {
     const compMatch = lower.match(
-      /\b(?:above|over|more than|greater than|higher than|exceeding|below|under|less than|fewer than|lower than)\s+(?:the\s+|a\s+|an\s+)?(\d+(?:\.\d+)?)/
+      /\b(?:above|over|more than|greater than|higher than|exceeding|below|under|less than|fewer than|lower than)\s+(?:the\s+|a\s+|an\s+)?([₹$€£¥]?\s*(?:rs\.?|inr|usd|eur|gbp)?\s*\d[\d,]*(?:\.\d+)?)/i
     );
-    const compNumber = compMatch ? Number.parseFloat(compMatch[1]!) : number;
+    const compNumber = compMatch ? parseNumericLiteral(compMatch[1]!) : number;
     if (compNumber !== null) {
       ir.filters.push({
         column: impliedMetric,
@@ -1073,8 +1101,12 @@ export function buildSchemaFreeIr(
   if (!metricName) metricName = inferGenericMetric(lower);
 
   const number = extractNumber(question);
-  const isTop = containsAny(lower, TOP_KEYWORDS) !== null;
-  const isBottom = containsAny(lower, BOTTOM_KEYWORDS) !== null;
+  const isSortRange =
+    /\b(?:highest|largest|biggest|maximum|max|top|lowest|smallest|least|minimum|min|bottom)\s+to\s+(?:highest|lowest|largest|smallest|biggest|least|minimum|maximum|max|min|top|bottom)\b/i.test(
+      lower
+    );
+  const isTop = !isSortRange && containsAny(lower, TOP_KEYWORDS) !== null;
+  const isBottom = !isSortRange && containsAny(lower, BOTTOM_KEYWORDS) !== null;
   const isAvg = containsAny(lower, AVG_KEYWORDS) !== null;
   const isCount = containsAny(lower, COUNT_KEYWORDS) !== null;
   const isDistinct = containsAny(lower, DISTINCT_KEYWORDS) !== null;

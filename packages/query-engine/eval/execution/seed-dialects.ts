@@ -352,7 +352,7 @@ export async function seedDialect(config: ExecDialectConfig): Promise<void> {
   }
 }
 
-export async function probeDialect(config: ExecDialectConfig, timeoutMs = 4000): Promise<boolean> {
+export async function probeDialect(config: ExecDialectConfig, timeoutMs = 15000): Promise<boolean> {
   try {
     if (config.dialect === "sqlite") {
       mkdirSync(path.dirname(config.sqlitePath!), { recursive: true });

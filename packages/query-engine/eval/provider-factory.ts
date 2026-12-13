@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { AnthropicProvider } from "../src/llm-adapters/anthropic-provider.js";
 import { OllamaProvider } from "../src/llm-adapters/ollama-provider.js";
 import { OpenAiCompatibleProvider } from "../src/llm-adapters/openai-compatible-provider.js";
 import type { LLMProvider } from "../src/llm-provider.js";
@@ -46,6 +47,16 @@ function innerProvider(
         label: `ollama:${model}`
       };
     }
+    case "anthropic": {
+      const model = env.ANTHROPIC_MODEL ?? "claude-sonnet-4-6";
+      const apiKey = env.ANTHROPIC_API_KEY;
+      const baseUrl = env.ANTHROPIC_BASE_URL;
+      const timeoutMs = Number(env.ANTHROPIC_TIMEOUT_MS ?? env.EVAL_PROVIDER_TIMEOUT_MS ?? 60_000);
+      return {
+        provider: new AnthropicProvider({ apiKey, model, baseUrl, timeoutMs }),
+        label: `anthropic:${model}`
+      };
+    }
     case "openai": {
       const model = env.OPENAI_COMPATIBLE_MODEL ?? "gpt-4o-mini";
       const baseUrl = env.OPENAI_COMPATIBLE_BASE_URL ?? "https://api.openai.com/v1";
@@ -58,7 +69,7 @@ function innerProvider(
     }
     default:
       throw new Error(
-        `Unknown EVAL_PROVIDER '${spec}'. Expected mock | ollama | openai | replay[:<inner>] | record:<inner>.`
+        `Unknown EVAL_PROVIDER '${spec}'. Expected mock | ollama | anthropic | openai | replay[:<inner>] | record:<inner>.`
       );
   }
 }

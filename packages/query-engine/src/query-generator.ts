@@ -263,7 +263,9 @@ async function callProviderWithValidation(
       plan,
       response.query,
       options.dialect,
-      queryLanguage
+      queryLanguage,
+      options.question,
+      schemaSlice.tables
     );
 
     if (!semanticValidation.passed) {
@@ -277,7 +279,9 @@ async function callProviderWithValidation(
           retryPlan,
           retry.query,
           options.dialect,
-          queryLanguage
+          queryLanguage,
+          options.question,
+          schemaSlice.tables
         );
         if (
           retryValidation.passed ||

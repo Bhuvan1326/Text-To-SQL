@@ -123,7 +123,7 @@ docker compose up --build
 
 | Service    | URL                          |
 | ---------- | ---------------------------- |
-| Web app    | http://localhost:8080        |
+| Web app    | http://localhost:8081        |
 | API        | http://localhost:4000        |
 | Postgres   | localhost:5432 (dev only)    |
 | sql-engine | internal only (no host port) |

@@ -189,6 +189,14 @@ describe("resolveEvalProvider", () => {
     expect(resolved.label).toBe("ollama:qwen2.5-coder:7b");
   });
 
+  it("resolves anthropic with env-driven model label", () => {
+    const resolved = resolveEvalProvider("anthropic", {
+      ANTHROPIC_MODEL: "claude-sonnet-4-6",
+      ANTHROPIC_API_KEY: "test-key"
+    });
+    expect(resolved.label).toBe("anthropic:claude-sonnet-4-6");
+  });
+
   it("wraps record:<inner> with a model-specific fixture path", () => {
     const resolved = resolveEvalProvider("record:ollama", {
       OLLAMA_MODEL: "qwen2.5-coder:7b",

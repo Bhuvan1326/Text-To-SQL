@@ -19,7 +19,7 @@ const envSchema = z.object({
   SESSION_COOKIE_NAME: z.string().default("qp_session"),
   SESSION_TTL_HOURS: z.coerce.number().positive().default(12),
 
-  AUTH_ACCOUNTS_ENABLED: z.coerce.boolean().default(false),
+  AUTH_ACCOUNTS_ENABLED: z.stringbool().default(false),
   AUTH_COOKIE_NAME: z.string().default("qp_auth"),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().positive().default(10),
 
@@ -69,10 +69,10 @@ const envSchema = z.object({
   OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434"),
   OLLAMA_MODEL: z.string().default("llama3.1"),
 
-  DEFAULT_CLOUD_AI_ENABLED: z.coerce.boolean().default(true),
-  DEFAULT_SAVE_QUERY_HISTORY: z.coerce.boolean().default(false),
-  DEFAULT_SAVE_UPLOADED_DATABASE: z.coerce.boolean().default(false),
-  DEFAULT_ALLOW_TELEMETRY: z.coerce.boolean().default(false)
+  DEFAULT_CLOUD_AI_ENABLED: z.stringbool().default(true),
+  DEFAULT_SAVE_QUERY_HISTORY: z.stringbool().default(false),
+  DEFAULT_SAVE_UPLOADED_DATABASE: z.stringbool().default(false),
+  DEFAULT_ALLOW_TELEMETRY: z.stringbool().default(false)
 });
 
 export type Env = z.infer<typeof envSchema>;

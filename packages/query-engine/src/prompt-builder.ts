@@ -92,7 +92,25 @@ function summarizePlan(ir: SemanticIR): string {
   if (ir.distinct || ir.intent === "distinct") parts.push("distinct=true");
   if (ir.windows?.length)
     parts.push(
-      `windows=${ir.windows.map((w) => `${w.fn}(${w.column ? promptSafeIdent(w.column) : "*"})`).join(",")}`
+      `windows=${ir.windows
+        .map(
+          (w) =>
+            `${w.fn}(${w.column ? promptSafeIdent(w.column) : "*"})` +
+            (w.partitionBy?.length
+              ? ` PARTITION BY ${w.partitionBy.map(promptSafeIdent).join(",")}`
+              : "") +
+            (w.orderBy ? ` ORDER BY ${promptSafeIdent(w.orderBy)}` : "")
+        )
+        .join(",")}`
+    );
+  if (ir.extraAggs?.length)
+    parts.push(
+      `extraAggs=${ir.extraAggs
+        .map(
+          (e) =>
+            `${e.fn}(${e.column ? promptSafeIdent(e.column) : "*"}) AS ${promptSafeIdent(e.alias)}`
+        )
+        .join(",")}`
     );
   if (ir.setOps?.length) parts.push(`setOps=${ir.setOps.join(",")}`);
   if (ir.subqueries?.length)

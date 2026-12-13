@@ -16,6 +16,35 @@ function sqlContains(sql: string, needle: string): boolean {
   return new RegExp(`\\b${escapeRe(needle)}\\b`, "i").test(sql);
 }
 
+function relationReferenced(sql: string, table: string): boolean {
+  const t = escapeRe(table);
+  return new RegExp(`(?:\\bFROM\\s+|\\bJOIN\\s+|,\\s*)${t}\\b(?!\\s*\\.)`, "i").test(sql);
+}
+
+function columnReferenced(
+  sql: string,
+  col: string,
+  tables: readonly ValidatorTable[] | undefined
+): boolean {
+  if (sqlContains(sql, col)) return true;
+  if (!tables || !col.includes(".")) return false;
+  const tail = col.split(".").pop()!;
+  const owners = tables.filter((t) =>
+    t.columns.some((c) => c.name.toLowerCase() === tail.toLowerCase())
+  );
+  if (owners.length !== 1) return false;
+  return sqlContains(sql, tail);
+}
+
+const RANKING_WINDOW_FNS = new Set(["ROW_NUMBER", "RANK", "DENSE_RANK"]);
+
+function windowFnAccepted(planFn: string, sql: string): boolean {
+  if (RANKING_WINDOW_FNS.has(planFn.toUpperCase())) {
+    return /\b(?:ROW_NUMBER|RANK|DENSE_RANK)\s*\(/i.test(sql) && /\bOVER\s*\(/i.test(sql);
+  }
+  return new RegExp(`\\b${planFn}\\s*\\(`, "i").test(sql) && /\bOVER\s*\(/i.test(sql);
+}
+
 function extractLimit(sql: string, dialect: DialectId): number | null {
   const patterns: RegExp[] =
     dialect === "mssql"
@@ -44,7 +73,147 @@ function countSelects(sql: string): number {
   return (sql.match(/\bSELECT\b/gi) ?? []).length;
 }
 
-function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): string[] {
+interface ValidatorTable {
+  name: string;
+  columns: Array<{ name: string; type: string }>;
+  foreignKeys: Array<{ column: string; referencesTable: string; referencesColumn: string }>;
+}
+
+const Q_GROUP_CUE_RE =
+  /\b(?:for\s+each|each|every|per)\s+[a-z_]+|group(?:ed|ing)?\s+by|within\s+each|by\s+[a-z_]+\s*$/i;
+const Q_MEASURE_RE =
+  /\b(?:total|sum|count|number of|average|avg|mean|spent|spend|spending|revenue|min|max)\b/i;
+const Q_SUM_RE =
+  /\b(?:total|sum)\s+(?:amount|spent|spend|spending|sales|revenue|value|price|cost|quantity)\b|\btotal\s+(?:sales|revenue|spend|amount|value)\b|\bsum\s*\(/i;
+const Q_COUNT_RE = /\bnumber of\b|\bcount of\b|\bhow many\b|\bcount\s*\(/i;
+const Q_AVG_RE = /\baverage\b|\bavg\b|\bmean\b/i;
+
+function singularWord(w: string): string {
+  const s = w.toLowerCase();
+  return s.endsWith("s") && !s.endsWith("ss") ? s.slice(0, -1) : s;
+}
+
+function questionTableMentions(
+  question: string,
+  tables: readonly ValidatorTable[]
+): ValidatorTable[] {
+  const q = question.toLowerCase();
+  return tables.filter((t) => {
+    const name = t.name.toLowerCase();
+    const sing = singularWord(name);
+    const spaced = name.replace(/_/g, " ");
+    const singSpaced = sing.replace(/_/g, " ");
+    const candidates = new Set([name, sing, spaced, singSpaced].filter((c) => c.length >= 3));
+    for (const c of candidates) {
+      if (new RegExp(`\\b${escapeRe(c)}s?\\b`).test(q)) return true;
+    }
+    return false;
+  });
+}
+
+function tablesFkLinked(a: ValidatorTable, b: ValidatorTable): boolean {
+  const bn = b.name.toLowerCase();
+  const an = a.name.toLowerCase();
+  return (
+    a.foreignKeys.some((f) => f.referencesTable.toLowerCase() === bn) ||
+    b.foreignKeys.some((f) => f.referencesTable.toLowerCase() === an)
+  );
+}
+
+function validateQuestionConsistency(
+  plan: SemanticIR,
+  sql: string,
+  question: string,
+  tables: readonly ValidatorTable[] | undefined
+): string[] {
+  const issues: string[] = [];
+  const q = question.toLowerCase();
+
+  for (const w of plan.windows ?? []) {
+    for (const p of w.partitionBy ?? []) {
+      const tail = p.split(".").pop() ?? p;
+      if (!/\bPARTITION\s+BY\b/i.test(sql) || !sqlContains(sql, tail)) {
+        issues.push(`Window function is missing required PARTITION BY column '${tail}'.`);
+      }
+    }
+  }
+
+  const handlesGroupingInternally =
+    (plan.analyticalCols?.length ?? 0) > 0 || (plan.ctes?.length ?? 0) > 0;
+  const hasSetLevelAgg =
+    !!plan.aggFn ||
+    (plan.extraAggs?.length ?? 0) > 0 ||
+    (plan.having?.length ?? 0) > 0 ||
+    /\b(?:sum|count|avg|average|min|max)\s*\(/i.test(q);
+  const impliesGrouping = Q_GROUP_CUE_RE.test(q) && Q_MEASURE_RE.test(q) && hasSetLevelAgg;
+  if (
+    impliesGrouping &&
+    !handlesGroupingInternally &&
+    plan.groupBy.length === 0 &&
+    !/\bGROUP\s+BY\b/i.test(sql) &&
+    !/\$group\b/i.test(sql)
+  ) {
+    issues.push("Question implies grouped aggregation but query has no GROUP BY clause.");
+  }
+
+  const requiredAggs: Array<{ fn: string; cue: RegExp }> = [
+    { fn: "SUM", cue: Q_SUM_RE },
+    { fn: "COUNT", cue: Q_COUNT_RE },
+    { fn: "AVG", cue: Q_AVG_RE }
+  ];
+  for (const { fn, cue } of requiredAggs) {
+    if (!cue.test(q)) continue;
+    if (new RegExp(`\\b${fn}\\s*\\(`, "i").test(sql)) continue;
+    issues.push(`Question requires a ${fn} aggregate but the query does not use ${fn}().`);
+  }
+
+  if (tables && tables.length >= 2 && !/\bJOIN\b/i.test(sql) && !(plan.joins?.length ?? 0)) {
+    const mentioned = questionTableMentions(question, tables);
+    if (mentioned.length >= 2) {
+      const linked = mentioned.some((a, i) =>
+        mentioned.slice(i + 1).some((b) => tablesFkLinked(a, b))
+      );
+      if (linked && (impliesGrouping || Q_MEASURE_RE.test(q))) {
+        issues.push(
+          `Question references multiple related tables (${mentioned
+            .map((t) => `'${t.name}'`)
+            .join(", ")}) but the query has no JOIN.`
+        );
+      }
+    }
+  }
+
+  if (tables && tables.length > 0) {
+    const tableNames = new Set(tables.map((t) => t.name.toLowerCase()));
+    const qualifiedRe = /\b([a-zA-Z_][\w$]*)\.([a-zA-Z_][\w$]*)/g;
+    const flagged = new Set<string>();
+    for (const m of sql.matchAll(qualifiedRe)) {
+      if (m.index !== undefined && sql[m.index - 1] === ".") continue;
+      const qualifier = m[1]!.toLowerCase();
+      if (!tableNames.has(qualifier) || flagged.has(qualifier)) continue;
+      const relRe = new RegExp(
+        `\\b(?:from|join|update|into)\\s+(?:[a-zA-Z_][\\w$]*\\.)?${escapeRe(qualifier)}\\b` +
+          `|\\bwith\\s+${escapeRe(qualifier)}\\s+as\\b` +
+          `|\\bas\\s+${escapeRe(qualifier)}\\b`,
+        "i"
+      );
+      if (!relRe.test(sql)) {
+        flagged.add(qualifier);
+        issues.push(`Query references table '${qualifier}' which does not appear in FROM/JOIN.`);
+      }
+    }
+  }
+
+  return issues;
+}
+
+function validateSqlPlan(
+  plan: SemanticIR,
+  sql: string,
+  dialect: DialectId,
+  question?: string,
+  tables?: readonly ValidatorTable[]
+): string[] {
   const issues: string[] = [];
   sql = sql.replace(/["'`]/g, "");
 
@@ -53,12 +222,12 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
       `\\b(?:INNER\\s+|LEFT\\s+|RIGHT\\s+|FULL\\s+)?JOIN\\s+${escapeRe(j.table)}\\b`,
       "i"
     );
-    if (!joinRe.test(sql)) {
+    if (!joinRe.test(sql) && !relationReferenced(sql, j.table)) {
       issues.push(`Missing required JOIN on table '${j.table}'.`);
     }
   }
 
-  if (plan.groupBy.length > 0) {
+  if (plan.groupBy.length > 0 || plan.dateTrunc) {
     if (!/\bGROUP\s+BY\b/i.test(sql)) {
       issues.push("Missing required GROUP BY clause.");
     } else {
@@ -66,11 +235,13 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
         /GROUP\s+BY\s+([\s\S]*?)(?:\s+HAVING\b|\s+ORDER\s+BY\b|\s+LIMIT\b|\s+OFFSET\b|\s+FETCH\b|$)/i
       );
       const groupText = groupClause?.[1] ?? "";
-      for (const col of plan.groupBy) {
+      const requiredCols = [...plan.groupBy];
+      if (plan.dateTrunc) requiredCols.push(plan.dateTrunc.column);
+      for (const col of requiredCols) {
         const ok =
           col === "category"
-            ? /\bCASE\b/i.test(groupText) || sqlContains(groupText, col)
-            : sqlContains(groupText, col);
+            ? /\bCASE\b/i.test(groupText) || columnReferenced(groupText, col, tables)
+            : columnReferenced(groupText, col, tables);
         if (!ok) {
           issues.push(`GROUP BY is missing required column '${col}'.`);
         }
@@ -100,6 +271,13 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
             got = seg.match(dirRe)![1]!.toUpperCase();
             break;
           }
+        }
+        if (!seg && /^(sum|avg|min|max|count)_/i.test(o.expr) && plan.metric) {
+          const fn = o.expr.split("_")[0]!.toUpperCase();
+          const metricTail = escapeRe(plan.metric.split(".").pop() ?? plan.metric);
+          const aggRe = new RegExp(`\\b${fn}\\s*\\([^)]*\\b${metricTail}\\b`, "i");
+          seg = segments.find((s) => aggRe.test(s));
+          if (seg) got = seg.match(/\b(ASC|DESC)\b/i)?.[1]?.toUpperCase();
         }
         if (!seg) {
           seg = segments.find((s) => sqlContains(s, o.expr));
@@ -149,8 +327,7 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
   }
 
   for (const w of plan.windows ?? []) {
-    const fnRe = new RegExp(`\\b${w.fn}\\s*\\(`, "i");
-    if (!fnRe.test(sql) || !/\bOVER\s*\(/i.test(sql)) {
+    if (!windowFnAccepted(w.fn, sql)) {
       issues.push(`Missing required window function ${w.fn}() OVER (...).`);
     }
   }
@@ -164,13 +341,12 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
       issues.push(`Missing required CTE '${cte.name}'.`);
     }
     for (const w of cte.windows ?? []) {
-      const fnRe = new RegExp(`\\b${w.fn}\\s*\\(`, "i");
-      if (!fnRe.test(sql) || !/\bOVER\s*\(/i.test(sql)) {
+      if (!windowFnAccepted(w.fn, sql)) {
         issues.push(`Missing required window function ${w.fn}() OVER (...) in CTE '${cte.name}'.`);
       }
     }
     for (const ow of cte.outerWhere ?? []) {
-      if (!sqlContains(sql, ow.column)) {
+      if (!columnReferenced(sql, ow.column, tables)) {
         issues.push(`Missing outer filter on '${ow.column}' for CTE '${cte.name}'.`);
       }
     }
@@ -227,15 +403,19 @@ function validateSqlPlan(plan: SemanticIR, sql: string, dialect: DialectId): str
     }
   }
 
-  if (plan.dateRange && !sqlContains(sql, plan.dateRange.column)) {
+  if (plan.dateRange && !columnReferenced(sql, plan.dateRange.column, tables)) {
     issues.push(`Missing date filter on column '${plan.dateRange.column}'.`);
   }
 
   for (const f of plan.filters) {
     if (f.op === "RAW" || f.column === "_exists") continue;
-    if (!sqlContains(sql, f.column)) {
+    if (!columnReferenced(sql, f.column, tables)) {
       issues.push(`Missing filter on column '${f.column}'.`);
     }
+  }
+
+  if (question) {
+    issues.push(...validateQuestionConsistency(plan, sql, question, tables));
   }
 
   return issues;
@@ -314,12 +494,14 @@ export function validateSemanticCoverage(
   plan: SemanticIR | null,
   query: string | null,
   dialect: DialectId,
-  queryLanguage: "sql" | "mongodb_pipeline"
+  queryLanguage: "sql" | "mongodb_pipeline",
+  question?: string,
+  schemaTables?: readonly ValidatorTable[]
 ): SemanticValidationResult {
   if (!plan || !query) return { passed: true, issues: [] };
   const issues =
     queryLanguage === "mongodb_pipeline"
       ? validateMongoPlan(plan, query)
-      : validateSqlPlan(plan, query, dialect);
+      : validateSqlPlan(plan, query, dialect, question, schemaTables);
   return { passed: issues.length === 0, issues };
 }

@@ -160,6 +160,7 @@ export interface SemanticIR {
   }>;
   having?: Array<{ column: string; op: string; value: string }>;
   orderBy?: Array<{ expr: string; direction: "asc" | "desc" }>;
+  dateTrunc?: { column: string; grain: "day" | "week" | "month" | "quarter" | "year" } | null;
   offset?: number | null;
   distinct?: boolean;
   windows?: Array<{
@@ -183,7 +184,11 @@ export interface SemanticIR {
     offset?: number;
     frame?: { preceding: number } | "unbounded_both";
   }>;
-  extraAggs?: Array<{ fn: "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"; alias: string }>;
+  extraAggs?: Array<{
+    fn: "COUNT" | "SUM" | "AVG" | "MIN" | "MAX";
+    alias: string;
+    column?: string;
+  }>;
   ctes?: Array<{
     name: string;
     kind: "group_lookup" | "ranked_rows";

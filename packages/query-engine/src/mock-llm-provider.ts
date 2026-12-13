@@ -5,6 +5,38 @@ import type { LLMProvider } from "./llm-provider.js";
 import { buildSchemaFreeIr, buildSemanticIr } from "./semantic-ir-builder.js";
 import type { GenerationRequest, ProviderResponse } from "./types.js";
 
+const AGG_EXPR_COLUMN_RE = /^(SUM|AVG|MIN|MAX|COUNT)\s*\(/i;
+const INT_COLUMN_TYPE_RE = /^(?:tinyint|smallint|mediumint|int|integer|bigint|serial|bigserial)\b/i;
+const AVG_SIMPLE_ARG_RE = /\bAVG\s*\(\s*([a-z_][\w.]*)\s*\)/gi;
+
+function coerceIntegerAvgForMssql(
+  sql: string,
+  dialect: DialectId,
+  schema: GenerationRequest["schema"]
+): string {
+  if (dialect !== "mssql") return sql;
+  const intQualified = new Set<string>();
+  const intBare = new Set<string>();
+  const nonIntBare = new Set<string>();
+  for (const t of schema.tables) {
+    for (const c of t.columns) {
+      const bare = c.name.toLowerCase();
+      if (INT_COLUMN_TYPE_RE.test(c.type ?? "")) {
+        intQualified.add(`${t.name}.${c.name}`.toLowerCase());
+        intBare.add(bare);
+      } else {
+        nonIntBare.add(bare);
+      }
+    }
+  }
+  if (intQualified.size === 0) return sql;
+  return sql.replace(AVG_SIMPLE_ARG_RE, (match, arg: string) => {
+    const a = arg.toLowerCase();
+    const isInt = a.includes(".") ? intQualified.has(a) : intBare.has(a) && !nonIntBare.has(a);
+    return isInt ? `AVG(CAST(${arg} AS FLOAT))` : match;
+  });
+}
+
 export class MockLLMProvider implements LLMProvider {
   readonly name = "mock";
 
@@ -111,7 +143,11 @@ export class MockLLMProvider implements LLMProvider {
       };
     }
 
-    const query = buildQueryForDialect(request.dialect, table.name, sqlColumns, sqlIr);
+    const query = coerceIntegerAvgForMssql(
+      buildQueryForDialect(request.dialect, table.name, sqlColumns, sqlIr),
+      request.dialect,
+      request.schema
+    );
     const explanation = buildExplanation(request, ir, table.name, columns);
     const assumptions = buildAssumptions(request, ir);
     const warnings = [
@@ -393,7 +429,7 @@ function joinMentionedColumns(
       if (col.name.length <= 2) continue;
       const cn = col.name.toLowerCase().replace(/_/g, "\\s+");
       const mentioned = tableForms.some((tf) =>
-        new RegExp(`\\b${tf}'?s?\\s+${cn}\\b`, "i").test(lowerQ)
+        new RegExp(`\\b${tf}'?s?\\s+${cn}s?\\b`, "i").test(lowerQ)
       );
       if (mentioned) out.push(`${jt.name}.${col.name}`);
     }
@@ -418,7 +454,8 @@ function qualifyIrForJoins(ir: SemanticIR, tables: readonly QualifyTable[]): Sem
     groupBy: ir.groupBy.map(qualify),
     having: ir.having?.map((h) => ({
       ...h,
-      column: h.column === "count" ? h.column : qualify(h.column)
+      column:
+        h.column === "count" || AGG_EXPR_COLUMN_RE.test(h.column) ? h.column : qualify(h.column)
     })),
     orderBy: ir.orderBy?.map((o) => ({ ...o, expr: qualifyOrderExpr(o.expr) })),
     windows: ir.windows?.map((w) => ({
@@ -432,17 +469,65 @@ function qualifyIrForJoins(ir: SemanticIR, tables: readonly QualifyTable[]): Sem
       column: qualify(a.column),
       partitionBy: a.partitionBy?.map(qualify),
       orderBy: a.orderBy ? qualifyOrderExpr(a.orderBy) : a.orderBy
-    }))
+    })),
+    dateTrunc: ir.dateTrunc
+      ? { ...ir.dateTrunc, column: qualify(ir.dateTrunc.column) }
+      : ir.dateTrunc
   };
 }
 
+function dateTruncExpr(dialect: DialectId, grain: string, column: string): string {
+  const col = identSql(dialect, column);
+  switch (dialect) {
+    case "sqlite": {
+      const fmt =
+        grain === "day"
+          ? "%Y-%m-%d"
+          : grain === "week"
+            ? "%Y-%W"
+            : grain === "year"
+              ? "%Y"
+              : "%Y-%m";
+      return `strftime('${fmt}', ${col})`;
+    }
+    case "mysql": {
+      const fmt =
+        grain === "day"
+          ? "%Y-%m-%d"
+          : grain === "week"
+            ? "%x-%v"
+            : grain === "year"
+              ? "%Y"
+              : "%Y-%m";
+      return `DATE_FORMAT(${col}, '${fmt}')`;
+    }
+    case "mssql":
+      return grain === "day"
+        ? `CONVERT(date, ${col})`
+        : `DATETRUNC('${grain === "quarter" ? "quarter" : grain}', ${col})`;
+    case "oracle":
+      return `TRUNC(${col}, '${
+        grain === "month" ? "MM" : grain === "year" ? "YYYY" : grain === "quarter" ? "Q" : "DD"
+      }')`;
+    default:
+      return `DATE_TRUNC('${grain}', ${col})`;
+  }
+}
+
 function ensureMetricColumn(columns: string[], ir: SemanticIR): string[] {
-  if (!ir.metric || columns.length === 0 || columns.includes(ir.metric)) return columns;
+  if (!ir.metric || columns.length === 0) return columns;
+  const metricLower = ir.metric.toLowerCase();
+  const metricTail = metricLower.split(".").pop()!;
+  const alreadyThere = columns.some((c) => {
+    const cl = c.toLowerCase();
+    return cl === metricLower || (!ir.joins?.length && cl === metricTail);
+  });
+  if (alreadyThere) return columns;
   const needs =
     ir.intent === "top_n" ||
     ir.intent === "bottom_n" ||
     (ir.orderBy ?? []).some((o) => o.expr === ir.metric) ||
-    (typeof ir.sortDirection === "string" && ir.groupBy.length === 0);
+    (typeof ir.sortDirection === "string" && ir.groupBy.length === 0 && !ir.dateTrunc);
   return needs ? [...columns, ir.metric] : columns;
 }
 
@@ -471,6 +556,7 @@ function referencedColumns(ir: SemanticIR, selected: string[]): string[] {
   const cols = new Set(selected);
   for (const c of ir.groupBy) cols.add(c);
   if (ir.metric) cols.add(ir.metric);
+  if (ir.dateTrunc) cols.add(ir.dateTrunc.column);
   for (const f of ir.filters) {
     if (f.op !== "RAW" && f.column !== "_exists") cols.add(f.column);
   }
@@ -499,7 +585,8 @@ function referencedColumns(ir: SemanticIR, selected: string[]): string[] {
     for (const w of c.outerWhere ?? []) cols.add(w.column);
   }
   if (ir.dateRange) cols.add(ir.dateRange.column);
-  for (const h of ir.having ?? []) if (h.column !== "count") cols.add(h.column);
+  for (const h of ir.having ?? [])
+    if (h.column !== "count" && !AGG_EXPR_COLUMN_RE.test(h.column)) cols.add(h.column);
   for (const o of ir.orderBy ?? []) cols.add(o.expr);
   return [...cols];
 }
@@ -508,14 +595,21 @@ function mongoSafeIr(ir: SemanticIR): SemanticIR {
   const dropped = ir.filters.some((f) => f.op === "RAW" || f.column === "_exists");
   const hasCte = (ir.ctes?.length ?? 0) > 0;
   const hasAnalytical = (ir.analyticalCols?.length ?? 0) > 0;
+  const hasTemporal = !!ir.dateTrunc;
   return {
     ...ir,
     filters: ir.filters.filter((f) => f.op !== "RAW" && f.column !== "_exists"),
+    dateTrunc: null,
     ...(hasCte ? { ctes: [], windows: [], analyticalCols: [] } : {}),
     ...(hasAnalytical && !hasCte ? { analyticalCols: [] } : {}),
     __droppedSqlOnlyFilters: dropped || undefined,
-    __hadSqlOnlyAdvanced: hasCte || hasAnalytical || undefined
-  } as SemanticIR & { __droppedSqlOnlyFilters?: boolean; __hadSqlOnlyAdvanced?: boolean };
+    __hadSqlOnlyAdvanced: hasCte || hasAnalytical || undefined,
+    __droppedTemporalGroup: hasTemporal || undefined
+  } as SemanticIR & {
+    __droppedSqlOnlyFilters?: boolean;
+    __hadSqlOnlyAdvanced?: boolean;
+    __droppedTemporalGroup?: boolean;
+  };
 }
 
 function mongoWarnings(request: GenerationRequest, ir: SemanticIR): string[] {
@@ -537,6 +631,11 @@ function mongoWarnings(request: GenerationRequest, ir: SemanticIR): string[] {
   if ((ir as SemanticIR & { __hadSqlOnlyAdvanced?: boolean }).__hadSqlOnlyAdvanced) {
     warnings.push(
       "Common table expressions and analytical window expressions are not supported for MongoDB; the query was simplified to a plain collection scan."
+    );
+  }
+  if ((ir as SemanticIR & { __droppedTemporalGroup?: boolean }).__droppedTemporalGroup) {
+    warnings.push(
+      "Time-based grouping (per month/year/etc.) is not supported for MongoDB; the query was simplified."
     );
   }
   return warnings;
@@ -717,6 +816,7 @@ function hasAdvancedPlan(ir: SemanticIR): boolean {
       ["group", "avg_min_max", "group_comparison", "count", "top_n", "bottom_n"].includes(
         ir.intent
       )) ||
+    !!ir.dateTrunc ||
     (ir.setOps?.length ?? 0) > 0 ||
     (ir.ctes?.length ?? 0) > 0 ||
     (ir.analyticalCols?.length ?? 0) > 0
@@ -910,7 +1010,7 @@ function buildAdvancedQuery(
   ir: SemanticIR
 ): string {
   const grouped =
-    ir.groupBy.length > 0 &&
+    (ir.groupBy.length > 0 || !!ir.dateTrunc) &&
     (ir.intent === "group" ||
       ir.intent === "avg_min_max" ||
       ir.intent === "group_comparison" ||
@@ -929,6 +1029,11 @@ function buildAdvancedQuery(
   let aggExprSql: string | null = null;
 
   if (grouped) {
+    if (ir.dateTrunc) {
+      exprs.push(
+        `${dateTruncExpr(dialect, ir.dateTrunc.grain, ir.dateTrunc.column)} AS ${asAlias(dialect, ir.dateTrunc.grain)}`
+      );
+    }
     exprs.push(
       ...ir.groupBy
         .filter((g) => !(g === "category" && ir.caseExprs?.length))
@@ -949,9 +1054,17 @@ function buildAdvancedQuery(
     aggAlias = fn === "COUNT" && !ir.metric ? "count" : `${fn.toLowerCase()}_${metricBase}`;
     exprs.push(`${aggExprSql} AS ${asAlias(dialect, aggAlias ?? "count")}`);
     for (const extra of ir.extraAggs ?? []) {
-      exprs.push(
-        `${extra.fn}(${extra.fn === "COUNT" ? "*" : ir.metric ? identSql(dialect, ir.metric) : "*"}) AS ${asAlias(dialect, extra.alias)}`
-      );
+      const arg =
+        extra.column === "*"
+          ? "*"
+          : extra.column
+            ? identSql(dialect, extra.column)
+            : extra.fn === "COUNT"
+              ? "*"
+              : ir.metric
+                ? identSql(dialect, ir.metric)
+                : "*";
+      exprs.push(`${extra.fn}(${arg}) AS ${asAlias(dialect, extra.alias)}`);
     }
   } else if (ir.intent === "count") {
     exprs.push(`COUNT(*) AS ${asAlias(dialect, "count")}`);
@@ -1019,15 +1132,17 @@ function buildAdvancedQuery(
   if (clauses.length > 0) sql += ` WHERE ${clauses.join(" AND ")}`;
 
   if (grouped) {
-    sql += ` GROUP BY ${ir.groupBy
-      .map((g) => (g === "category" && caseSql ? caseSql : identSql(dialect, g)))
-      .join(", ")}`;
+    const groupExprs = [
+      ...(ir.dateTrunc ? [dateTruncExpr(dialect, ir.dateTrunc.grain, ir.dateTrunc.column)] : []),
+      ...ir.groupBy.map((g) => (g === "category" && caseSql ? caseSql : identSql(dialect, g)))
+    ];
+    sql += ` GROUP BY ${groupExprs.join(", ")}`;
   }
 
   if (ir.having && ir.having.length > 0) {
     const havingExpr = (h: { column: string; op: string; value: string }) =>
       literalSafe(
-        `${h.column === "count" ? (aggExprSql ?? "COUNT(*)") : identSql(dialect, h.column)} ${h.op} ${h.value}`,
+        `${AGG_EXPR_COLUMN_RE.test(h.column) ? h.column : h.column === "count" ? (aggExprSql ?? "COUNT(*)") : identSql(dialect, h.column)} ${h.op} ${h.value}`,
         dialect
       );
     sql += ` HAVING ${ir.having.map(havingExpr).join(" AND ")}`;
@@ -1314,6 +1429,27 @@ function mongoSortKey(
   return expr;
 }
 
+function mongoHavingField(
+  column: string,
+  ir: SemanticIR,
+  aggAlias: string | null,
+  isGrouped: boolean
+): string {
+  if (column === "count") return aggAlias ?? "count";
+  const m = column.match(/^(SUM|AVG|MIN|MAX|COUNT)\s*\(\s*([a-z_.*]+)\s*\)/i);
+  if (m) {
+    const fn = m[1]!.toUpperCase();
+    const colBase = m[2]!.split(".").pop() ?? m[2]!;
+    const alias =
+      fn === "COUNT" && (colBase === "*" || !colBase) ? "count" : `${fn.toLowerCase()}_${colBase}`;
+    const extra = ir.extraAggs?.find((e) => e.alias === alias);
+    if (extra) return extra.alias;
+    if (aggAlias && alias === aggAlias) return aggAlias;
+    return alias;
+  }
+  return mongoSortKey(column, isGrouped, ir.groupBy, aggAlias);
+}
+
 function buildMongoSpec(ir: SemanticIR, collection: string, columns: string[]): MongoQuerySpec {
   const filter =
     ir.filters.length > 0
@@ -1442,12 +1578,15 @@ function buildMongoSpec(ir: SemanticIR, collection: string, columns: string[]): 
       accum[extra.alias] =
         extra.fn === "COUNT"
           ? { $sum: 1 }
-          : { [MONGO_ACCUM_OPS[extra.fn] ?? "$sum"]: `$${ir.metric ?? ir.groupBy[0]}` };
+          : {
+              [MONGO_ACCUM_OPS[extra.fn] ?? "$sum"]:
+                `$${extra.column ?? ir.metric ?? ir.groupBy[0]}`
+            };
     }
     pipeline.push({ $group: { _id: groupExpr, ...accum } });
 
     for (const h of ir.having ?? []) {
-      const field = mongoSortKey(h.column, true, ir.groupBy, aggAlias);
+      const field = mongoHavingField(h.column, ir, aggAlias, isGrouped);
       pipeline.push({
         $match: { [field]: { [MONGO_OP_MAP[h.op] ?? "$eq"]: coerceMongoValue(h.value) } }
       });
