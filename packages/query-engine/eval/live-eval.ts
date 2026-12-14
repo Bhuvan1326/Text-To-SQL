@@ -53,9 +53,9 @@ if (suite === "exec") {
     }
   }
 
-  const cases = caseFilter?.length
-    ? EXEC_CASES.filter((c) => caseFilter.includes(c.id))
-    : undefined;
+  const caseMatches = (id: string) =>
+    caseFilter?.some((f) => (f.endsWith("*") ? id.startsWith(f.slice(0, -1)) : id === f)) ?? false;
+  const cases = caseFilter?.length ? EXEC_CASES.filter((c) => caseMatches(c.id)) : undefined;
   if (caseFilter?.length && cases?.length === 0) {
     console.error(`No exec cases matched: ${caseFilter.join(", ")}`);
     process.exit(2);

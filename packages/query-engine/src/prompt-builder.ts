@@ -71,7 +71,11 @@ function summarizePlan(ir: SemanticIR): string {
   if (ir.metric) parts.push(`metric=${promptSafeIdent(ir.metric)}`);
   if (ir.filters.length > 0)
     parts.push(
-      `filters=${ir.filters.map((f) => `${promptSafeIdent(f.column)}${f.op}${f.value}`).join(",")}`
+      `filters=${ir.filters
+        .map(
+          (f) => `${promptSafeIdent(f.column)}${f.op}${f.value}${f.inferred ? " (inferred)" : ""}`
+        )
+        .join(",")}`
     );
   if (ir.groupBy.length > 0) parts.push(`groupBy=${ir.groupBy.map(promptSafeIdent).join(",")}`);
   if (ir.having?.length)
@@ -129,7 +133,7 @@ export function buildUserPrompt(request: GenerationRequest): string {
     ? `\nThis is a follow-up to a prior question; the previous interpretation was: ${JSON.stringify(request.priorIr)}. Regenerate the complete query from scratch incorporating the new constraint — do not just append text.`
     : "";
   const planNote = request.planHint
-    ? `\nDetected semantic query plan (authoritative — preserve every element): ${summarizePlan(request.planHint)}.`
+    ? `\nPreliminary semantic parse of the question (a hint, NOT authoritative): ${summarizePlan(request.planHint)}.\nThe user's question is the source of truth — preserve its exact conditions, numeric values, operators and sorting intent. Elements marked (inferred) are unverified guesses: confirm them against the question and schema, and never reproduce a filter or value that the question does not support.`
     : "";
   const correctionNote =
     request.correctionContext && request.correctionContext.length > 0

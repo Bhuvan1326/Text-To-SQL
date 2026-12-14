@@ -1,5 +1,7 @@
 import type { SchemaTable, SemanticIR } from "@text-to-sql/shared";
 
+import { extractFirstNumber, NUMERIC_TOKEN_SRC, parseNumericToken } from "./semantic-numerics.js";
+
 const SAFE_SQL_IDENT = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 function isSafeIdentChain(ref: string): boolean {
   return ref.split(".").every((p) => SAFE_SQL_IDENT.test(p));
@@ -600,16 +602,27 @@ function detectPresenceFilters(
 
 function detectHaving(ir: SemanticIR, question: string, tables: readonly SchemaTable[]): void {
   if (ir.having && ir.having.length > 0) return;
-  const havingNum = question.match(/\bhaving\b[^0-9]{0,60}?(\d[\d,]*)/i);
-  const num = question.match(/(\d+)/);
-  if (!num) return;
-  const value = (havingNum?.[1] ?? num[1]!).replace(/,/g, "");
+  const havingNum = question.match(
+    new RegExp(`\\bhaving\\b[^0-9]{0,60}?(${NUMERIC_TOKEN_SRC})`, "i")
+  );
+  const firstNum = extractFirstNumber(question);
+  const havingParsed = havingNum?.[1] ? parseNumericToken(havingNum[1]) : null;
+  const value =
+    havingParsed && havingParsed.kind === "ok"
+      ? String(havingParsed.value)
+      : firstNum !== null
+        ? String(firstNum)
+        : null;
+  if (value === null) return;
   if (/\bhaving\b/i.test(question)) {
     ir.having = [{ column: ir.metric ?? "count", op: ">", value }];
     return;
   }
   const rowLevelCmp = question.match(
-    /\b([a-z_]+)\s+(?:more than|greater than|at least|over|above)\s+\d[\d,]*/i
+    new RegExp(
+      `\\b([a-z_]+)\\s+(?:more than|greater than|at least|over|above)\\s+${NUMERIC_TOKEN_SRC}`,
+      "i"
+    )
   );
   const cmpCol = rowLevelCmp?.[1]?.toLowerCase();
   const entityTable = ir.entity
@@ -622,7 +635,7 @@ function detectHaving(ir: SemanticIR, question: string, tables: readonly SchemaT
     !cmpIsColumn &&
     !consumedByFilter &&
     (ir.intent === "group" || ir.intent === "group_comparison" || ir.groupBy.length > 0) &&
-    /\b(?:more than|greater than|at least|over|above)\s+\d+\b/i.test(question)
+    /\b(?:more than|greater than|at least|over|above)\s+\d/i.test(question)
   ) {
     ir.having = [{ column: "count", op: ">", value }];
   }
@@ -1692,6 +1705,15 @@ function isPlausibleLocationValue(value: string, tables: readonly SchemaTable[])
   if (MONTH_NAMES.has(v)) return false;
   if (NON_LOCATION_WORDS.test(v)) return false;
   if (tables.some((t) => t.name.toLowerCase() === v || singular(t.name) === v)) return false;
+  const tableTokens = new Set<string>();
+  for (const t of tables) {
+    const tn = t.name.toLowerCase();
+    tableTokens.add(tn);
+    tableTokens.add(tn.endsWith("s") ? tn.slice(0, -1) : `${tn}s`);
+  }
+  for (const tok of v.split(/[^a-z0-9]+/).filter(Boolean)) {
+    if (tableTokens.has(tok)) return false;
+  }
   return true;
 }
 
@@ -1868,13 +1890,18 @@ function detectValueFilters(
     else if (/\bage\b/i.test(question) && overMatch) addFilter(ageCol, ">", overMatch[1]!);
   }
 
-  const between = question.match(/\b([a-z_]+)\s+between\s+(\d[\d,]*)\s+and\s+(\d[\d,]*)/i);
+  const between = question.match(
+    new RegExp(
+      `\\b([a-z_]+)\\s+between\\s+(${NUMERIC_TOKEN_SRC})\\s+and\\s+(${NUMERIC_TOKEN_SRC})`,
+      "i"
+    )
+  );
   if (between) {
     const col = resolveColumn(between[1]!, entityTable) ?? numericColumn(entityTable);
-    if (col && !hasFilterOn(col)) {
-      const lo = between[2]!.replace(/,/g, "");
-      const hi = between[3]!.replace(/,/g, "");
-      addFilter(col, "BETWEEN", `${lo} AND ${hi}`);
+    const lo = parseNumericToken(between[2]!);
+    const hi = parseNumericToken(between[3]!);
+    if (col && !hasFilterOn(col) && lo.kind === "ok" && hi.kind === "ok") {
+      addFilter(col, "BETWEEN", `${lo.value} AND ${hi.value}`);
     }
   }
 
@@ -2336,7 +2363,17 @@ const FILTER_BAD_TOKENS = new Set([
   "weeks",
   "quarter",
   "period",
-  "timestamp"
+  "timestamp",
+  "cheapest",
+  "costliest",
+  "priciest",
+  "largest",
+  "smallest",
+  "biggest",
+  "maximum",
+  "minimum",
+  "greatest",
+  "sales"
 ]);
 
 const FILTER_METRIC_WORDS = new Set([
@@ -2595,11 +2632,27 @@ function detectGroupHavingThreshold(
 const CASE_PATTERN =
   /\bcase when\b|\bif\b.+\bthen\b|\botherwise\b|\bcategorize\b|\bbucket\b|\bband\b|\bsegment\b|\b(?:as|into)\s+[a-z][a-z-]*\s+for\s+[a-z]/i;
 
+const BAND_NUM = `(${NUMERIC_TOKEN_SRC})`;
 const BAND_RES: RegExp[] = [
-  /([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:under|below|less than|up to|at most|no more than|<)\s*(\d[\d,]*)/i,
-  /([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:above|over|more than|greater than|>)\s*(\d[\d,]*)/i,
-  /([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:from|between)\s*(\d[\d,]*)\s*(?:to|and|until|-)\s*(\d[\d,]*)/i
+  new RegExp(
+    String.raw`([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:under|below|less than|up to|at most|no more than|<)\s*${BAND_NUM}`,
+    "i"
+  ),
+  new RegExp(
+    String.raw`([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:above|over|more than|greater than|>)\s*${BAND_NUM}`,
+    "i"
+  ),
+  new RegExp(
+    String.raw`([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,2})\s+(?:from|between)\s*${BAND_NUM}\s*(?:to|and|until|-)\s*${BAND_NUM}`,
+    "i"
+  )
 ];
+
+/** Normalize a captured band number via the shared tokenizer (currency, grouping, scale). */
+function bandNumeric(raw: string): string {
+  const parsed = parseNumericToken(raw);
+  return parsed.kind === "ok" ? String(parsed.value) : raw.replace(/,/g, "");
+}
 
 const ENUM_SEGMENT_RE = /([a-z][a-z-]*)\s+for\s+([^,;]+)/gi;
 
@@ -2629,16 +2682,16 @@ function detectCase(ir: SemanticIR, question: string, tables: readonly SchemaTab
       const label = bm[1]!.trim().split(/\s+/).pop()!.toLowerCase();
       if (seenLabels.has(label)) break;
       seenLabels.add(label);
-      const a = bm[2]!.replace(/,/g, "");
+      const a = bandNumeric(bm[2]!);
       bandNums.add(a);
-      if (bm[3]) bandNums.add(bm[3].replace(/,/g, ""));
+      if (bm[3]) bandNums.add(bandNumeric(bm[3]));
       if (bi === 0) {
         const inclusive = /up to|at most|no more than/i.test(bm[0]!);
         bands.push({ condition: `${metric} ${inclusive ? "<=" : "<"} ${a}`, thenValue: label });
       } else if (bi === 1) {
         bands.push({ condition: `${metric} > ${a}`, thenValue: label });
       } else {
-        const b = bm[3]!.replace(/,/g, "");
+        const b = bandNumeric(bm[3]!);
         bands.push({
           condition: `${metric} >= ${a} AND ${metric} <= ${b}`,
           thenValue: label

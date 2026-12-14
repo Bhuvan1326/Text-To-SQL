@@ -4,6 +4,7 @@ import type { EvalDifficulty } from "../dataset.js";
 
 import type { ExpectedResult } from "./compare.js";
 import { EXEC_CASES_PHASE15 } from "./exec-cases-phase15.js";
+import { EXEC_CASES_REALWORLD } from "./exec-cases-realworld.js";
 
 export interface ExecCase {
   id: string;
@@ -486,7 +487,8 @@ export const EXEC_CASES: ExecCase[] = [
     goldSql:
       "db.orders.aggregate([{ $lookup: { from: 'customers', localField: 'customer_id', foreignField: 'id', as: 'customers' } }, { $unwind: '$customers' }, { $group: { _id: '$customers.name', count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 100 }])"
   },
-  ...EXEC_CASES_PHASE15
+  ...EXEC_CASES_PHASE15,
+  ...EXEC_CASES_REALWORLD
 ];
 
 export interface ExpectedResultsFile {

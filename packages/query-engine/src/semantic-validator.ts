@@ -1,6 +1,14 @@
 import { setOpKeyword } from "@text-to-sql/shared";
 import type { DialectId, SemanticIR } from "@text-to-sql/shared";
 
+import {
+  extractQuestionConditions,
+  type ConditionTable,
+  type QuestionCondition
+} from "./semantic-conditions.js";
+import { SORT_RANK_WORDS } from "./semantic-lexicon.js";
+import { parseSqlNumericLiteral } from "./semantic-numerics.js";
+
 export interface SemanticValidationResult {
   passed: boolean;
   issues: string[];
@@ -207,6 +215,291 @@ function validateQuestionConsistency(
   return issues;
 }
 
+interface NormalizedPredicate {
+  column: string;
+  op: string;
+  num?: number;
+  lo?: number;
+  hi?: number;
+  str?: string;
+}
+
+const NUM_PRED_RE =
+  /\b([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)\s*(>=|<=|<>|!=|=|>|<)\s*(-?\d[\d,]*(?:\.\d+)?)/g;
+const AGG_PRED_RE =
+  /\b[A-Za-z_][\w$]*\s*\(\s*([A-Za-z_][\w$.]*)\s*\)\s*(>=|<=|<>|!=|=|>|<)\s*(-?\d[\d,]*(?:\.\d+)?)/g;
+const BETWEEN_PRED_RE =
+  /\b([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)\s+BETWEEN\s+(-?\d[\d,]*(?:\.\d+)?)\s+AND\s+(-?\d[\d,]*(?:\.\d+)?)/gi;
+const STR_EQ_RE = /\b([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)\s*(=|!=|<>)\s*'((?:[^']|'')*)'/g;
+
+function colTail(col: string): string {
+  return col.split(".").pop()!.toLowerCase();
+}
+
+function extractSqlPredicates(rawSql: string): NormalizedPredicate[] {
+  const stripped = rawSql.replace(/["'`]/g, "");
+  const strScan = rawSql.replace(/["`]/g, "");
+  const preds: NormalizedPredicate[] = [];
+  const pushNum = (col: string, op: string, rawNum: string) => {
+    const n = parseSqlNumericLiteral(rawNum);
+    if (n !== null) preds.push({ column: colTail(col), op, num: n });
+  };
+  for (const m of stripped.matchAll(NUM_PRED_RE)) pushNum(m[1]!, m[2]!, m[3]!);
+  for (const m of stripped.matchAll(AGG_PRED_RE)) pushNum(m[1]!, m[2]!, m[3]!);
+  for (const m of stripped.matchAll(BETWEEN_PRED_RE)) {
+    const lo = parseSqlNumericLiteral(m[2]!);
+    const hi = parseSqlNumericLiteral(m[3]!);
+    if (lo !== null && hi !== null) {
+      preds.push({ column: colTail(m[1]!), op: "BETWEEN", lo, hi });
+    }
+  }
+  for (const m of strScan.matchAll(STR_EQ_RE)) {
+    preds.push({ column: colTail(m[1]!), op: m[2]!, str: m[3]!.replace(/''/g, "'") });
+  }
+  return preds;
+}
+
+const MONGO_OP_TO_PRED: Record<string, string> = {
+  $gt: ">",
+  $gte: ">=",
+  $lt: "<",
+  $lte: "<=",
+  $eq: "=",
+  $ne: "!="
+};
+
+function extractMongoPredicates(spec: unknown): NormalizedPredicate[] {
+  const preds: NormalizedPredicate[] = [];
+  const visitMatch = (match: unknown) => {
+    if (!match || typeof match !== "object" || Array.isArray(match)) return;
+    for (const [field, cond] of Object.entries(match as Record<string, unknown>)) {
+      if (field.startsWith("$")) continue;
+      const column = colTail(field);
+      if (cond !== null && typeof cond === "object" && !Array.isArray(cond)) {
+        let matched = false;
+        for (const [opKey, opVal] of Object.entries(cond as Record<string, unknown>)) {
+          const op = MONGO_OP_TO_PRED[opKey];
+          if (!op) continue;
+          matched = true;
+          if (typeof opVal === "number") {
+            preds.push({ column, op, num: opVal });
+          } else if (typeof opVal === "string") {
+            preds.push({ column, op, str: opVal });
+          }
+        }
+        if (!matched) {
+          // Equality match on a sub-document/regex etc. — skip.
+        }
+      } else if (typeof cond === "number") {
+        preds.push({ column, op: "=", num: cond });
+      } else if (typeof cond === "string") {
+        preds.push({ column, op: "=", str: cond });
+      } else if (cond === null) {
+        preds.push({ column, op: "=", str: "null" });
+      }
+    }
+  };
+
+  const root = spec as {
+    pipeline?: Array<Record<string, unknown>>;
+    filter?: unknown;
+    operation?: string;
+  } | null;
+  if (!root || typeof root !== "object") return preds;
+  for (const stage of root.pipeline ?? []) {
+    if (stage.$match !== undefined) visitMatch(stage.$match);
+    // Post-grouping $match on aggregated fields still counts as a predicate.
+  }
+  if (root.filter !== undefined) visitMatch(root.filter);
+  return preds;
+}
+
+function numericEq(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+const EXPECTED_OPS: Record<string, string[]> = {
+  ">": [">"],
+  ">=": [">="],
+  "<": ["<"],
+  "<=": ["<="],
+  "=": ["="],
+  BETWEEN: ["BETWEEN"]
+};
+
+/**
+ * Check that every question-derived numeric condition appears in the
+ * generated predicates with the same operator and normalized value.
+ * In schema-free mode column names are inferred, so matching is on
+ * operator+value; with a schema the column must match too.
+ */
+function matchExpectedConditions(
+  expected: QuestionCondition[],
+  preds: NormalizedPredicate[],
+  schemaFree: boolean
+): string[] {
+  const issues: string[] = [];
+  const wantCol = (cond: QuestionCondition) => colTail(cond.column);
+
+  for (const cond of expected) {
+    const ops = EXPECTED_OPS[cond.op] ?? [cond.op];
+    let found = false;
+    if (cond.op === "BETWEEN" && cond.rangeLo !== undefined && cond.rangeHi !== undefined) {
+      found = preds.some(
+        (p) =>
+          p.op === "BETWEEN" &&
+          numericEq(p.lo ?? NaN, cond.rangeLo!) &&
+          numericEq(p.hi ?? NaN, cond.rangeHi!) &&
+          (schemaFree || p.column === wantCol(cond))
+      );
+      if (!found) {
+        const col = wantCol(cond);
+        found =
+          preds.some(
+            (p) =>
+              (schemaFree || p.column === col) &&
+              p.op === ">=" &&
+              p.num !== undefined &&
+              numericEq(p.num, cond.rangeLo!)
+          ) &&
+          preds.some(
+            (p) =>
+              (schemaFree || p.column === col) &&
+              p.op === "<=" &&
+              p.num !== undefined &&
+              numericEq(p.num, cond.rangeHi!)
+          );
+      }
+    } else if (cond.numValue !== undefined) {
+      found = preds.some(
+        (p) =>
+          ops.includes(p.op) &&
+          p.num !== undefined &&
+          numericEq(p.num, cond.numValue!) &&
+          (schemaFree || p.column === wantCol(cond))
+      );
+    }
+    if (!found) {
+      const desc =
+        cond.op === "BETWEEN"
+          ? `${cond.column} BETWEEN ${cond.rangeLo} AND ${cond.rangeHi}`
+          : `${cond.column} ${cond.op} ${cond.numValue}`;
+      issues.push(
+        `Question condition '${desc}' is missing or has a different operator/value in the query.`
+      );
+    }
+  }
+  return issues;
+}
+
+function findUngroundedStringFilters(preds: NormalizedPredicate[], question: string): string[] {
+  const issues: string[] = [];
+  const q = question.toLowerCase();
+  for (const p of preds) {
+    if (p.str === undefined) continue;
+    const v = p.str.toLowerCase();
+    if (v === "" || v === "null") continue;
+    if (SORT_RANK_WORDS.has(v)) {
+      issues.push(
+        `Filter on '${p.column}' uses sorting/ranking word '${p.str}' as a value — sorting intent must not become a filter.`
+      );
+      continue;
+    }
+    const grounded = new RegExp(`\\b${escapeRe(v)}\\b`, "i").test(q);
+    if (!grounded) {
+      issues.push(
+        `Unexpected filter on '${p.column}' with value '${p.str}' — the value does not appear in the question.`
+      );
+    }
+  }
+  return issues;
+}
+
+function matchPlanNumericFilters(
+  plan: SemanticIR,
+  preds: NormalizedPredicate[],
+  schemaFree: boolean
+): string[] {
+  const issues: string[] = [];
+  for (const f of plan.filters) {
+    if (f.op === "RAW" || f.column === "_exists") continue;
+    const col = colTail(f.column);
+    if ([">", ">=", "<", "<=", "="].includes(f.op)) {
+      const n = parseSqlNumericLiteral(f.value);
+      if (n === null) continue; // string equality handled by ungrounded check
+      const ops = EXPECTED_OPS[f.op] ?? [f.op];
+      const found = preds.some(
+        (p) =>
+          ops.includes(p.op) &&
+          p.num !== undefined &&
+          numericEq(p.num, n) &&
+          (schemaFree || p.column === col)
+      );
+      if (!found) {
+        issues.push(
+          `Plan filter '${f.column} ${f.op} ${f.value}' is missing or has a different value in the query.`
+        );
+      }
+    } else if (f.op === "BETWEEN") {
+      const parts = f.value.split(/\s+AND\s+/i);
+      const lo = parts[0] ? parseSqlNumericLiteral(parts[0]) : null;
+      const hi = parts[1] ? parseSqlNumericLiteral(parts[1]) : null;
+      if (lo === null || hi === null) continue;
+      const found = preds.some(
+        (p) =>
+          p.op === "BETWEEN" &&
+          numericEq(p.lo ?? NaN, lo) &&
+          numericEq(p.hi ?? NaN, hi) &&
+          (schemaFree || p.column === col)
+      );
+      if (!found) {
+        issues.push(
+          `Plan filter '${f.column} BETWEEN ${f.value}' is missing or has different bounds in the query.`
+        );
+      }
+    } else if (f.op === "=" && f.value.startsWith("'")) {
+      const inner = f.value.slice(1, -1).replace(/''/g, "'");
+      const found = preds.some(
+        (p) =>
+          (p.op === "=" || p.op === "!=") &&
+          p.str !== undefined &&
+          p.str === inner &&
+          (schemaFree || p.column === col)
+      );
+      if (!found) {
+        issues.push(
+          `Plan filter '${f.column} = ${f.value}' is missing or has a different value in the query.`
+        );
+      }
+    }
+  }
+  return issues;
+}
+
+function validateLiteralFidelity(
+  plan: SemanticIR,
+  question: string,
+  tables: readonly ValidatorTable[] | undefined,
+  preds: NormalizedPredicate[]
+): string[] {
+  const schemaFree = !tables || tables.length === 0;
+  const condTables = (tables ?? []) as unknown as ConditionTable[];
+  const entityTable = plan.entity
+    ? (condTables.find((t) => t.name.toLowerCase() === plan.entity!.toLowerCase()) ?? null)
+    : null;
+  const { conditions } = extractQuestionConditions(question, condTables, {
+    impliedColumn: plan.metric ?? null,
+    entityTable
+  });
+
+  const issues = [
+    ...matchExpectedConditions(conditions, preds, schemaFree),
+    ...matchPlanNumericFilters(plan, preds, schemaFree),
+    ...findUngroundedStringFilters(preds, question)
+  ];
+  return [...new Set(issues)];
+}
+
 function validateSqlPlan(
   plan: SemanticIR,
   sql: string,
@@ -215,6 +508,7 @@ function validateSqlPlan(
   tables?: readonly ValidatorTable[]
 ): string[] {
   const issues: string[] = [];
+  const rawSql = sql;
   sql = sql.replace(/["'`]/g, "");
 
   for (const j of plan.joins ?? []) {
@@ -416,12 +710,18 @@ function validateSqlPlan(
 
   if (question) {
     issues.push(...validateQuestionConsistency(plan, sql, question, tables));
+    issues.push(...validateLiteralFidelity(plan, question, tables, extractSqlPredicates(rawSql)));
   }
 
   return issues;
 }
 
-function validateMongoPlan(plan: SemanticIR, spec: unknown): string[] {
+function validateMongoPlan(
+  plan: SemanticIR,
+  spec: unknown,
+  question?: string,
+  tables?: readonly ValidatorTable[]
+): string[] {
   const issues: string[] = [];
   let parsed: {
     pipeline?: Array<Record<string, unknown>>;
@@ -487,6 +787,10 @@ function validateMongoPlan(plan: SemanticIR, spec: unknown): string[] {
       issues.push(`Missing filter on field '${f.column}'.`);
     }
   }
+
+  if (question) {
+    issues.push(...validateLiteralFidelity(plan, question, tables, extractMongoPredicates(parsed)));
+  }
   return issues;
 }
 
@@ -501,7 +805,7 @@ export function validateSemanticCoverage(
   if (!plan || !query) return { passed: true, issues: [] };
   const issues =
     queryLanguage === "mongodb_pipeline"
-      ? validateMongoPlan(plan, query)
+      ? validateMongoPlan(plan, query, question, schemaTables)
       : validateSqlPlan(plan, query, dialect, question, schemaTables);
   return { passed: issues.length === 0, issues };
 }

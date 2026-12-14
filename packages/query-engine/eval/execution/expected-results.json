@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:44:49.484Z",
+  "generatedAt": "2026-12-13T11:21:02.641Z",
   "goldSqliteVersion": "node:sqlite",
   "cases": {
     "hr-easy-01": {
@@ -28,7 +28,29 @@
       "ordered": true
     },
     "hr-easy-04": {
-      "columns": ["avg_salary"],
+      "columns": [
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[71833.33333333333]]
     },
     "hr-easy-05": {
@@ -36,7 +58,13 @@
       "rows": [[24]]
     },
     "hr-med-01": {
-      "columns": ["department", "employee_count"],
+      "columns": [
+        "department",
+        {
+          "name": "employee_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["Engineering", 8],
         ["Finance", 3],
@@ -46,7 +74,13 @@
       ]
     },
     "hr-med-02": {
-      "columns": ["department", "employee_count"],
+      "columns": [
+        "department",
+        {
+          "name": "employee_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["Engineering", 8],
         ["Marketing", 4],
@@ -83,7 +117,13 @@
       ]
     },
     "hr-med-04": {
-      "columns": ["city", "employee_count"],
+      "columns": [
+        "city",
+        {
+          "name": "employee_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["Bangalore", 4],
         ["Chennai", 3],
@@ -98,7 +138,29 @@
       "rows": [["Mia Garcia", "2024-01-15"]]
     },
     "hr-med-06": {
-      "columns": ["sum_salary"],
+      "columns": [
+        {
+          "name": "sum_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[1807000]]
     },
     "hr-hard-01": {
@@ -161,7 +223,13 @@
       "ordered": true
     },
     "hr-hard-03": {
-      "columns": ["category", "employee_count"],
+      "columns": [
+        "category",
+        {
+          "name": "employee_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["high", 4],
         ["low", 9],
@@ -185,7 +253,31 @@
       ]
     },
     "hr-expert-01": {
-      "columns": ["employee_name", "salary", "avg_salary"],
+      "columns": [
+        "employee_name",
+        "salary",
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [
         ["Alice Kumar", 95000, 88375],
         ["Bob Singh", 88000, 88375],
@@ -218,11 +310,56 @@
       "rows": [[21]]
     },
     "ec-easy-02": {
-      "columns": ["sum_total"],
+      "columns": [
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[4132.57]]
     },
     "ec-easy-03": {
-      "columns": ["customer", "sum_total"],
+      "columns": [
+        "customer",
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Omar Farouk", 427.48],
         ["George Miller", 351.75],
@@ -233,7 +370,13 @@
       "ordered": true
     },
     "ec-med-01": {
-      "columns": ["status", "order_count"],
+      "columns": [
+        "status",
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["cancelled", 6],
         ["delivered", 21],
@@ -242,7 +385,30 @@
       ]
     },
     "ec-med-02": {
-      "columns": ["country", "sum_total"],
+      "columns": [
+        "country",
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Australia", 302.99],
         ["Brazil", 131],
@@ -292,7 +458,34 @@
       ]
     },
     "ec-hard-01": {
-      "columns": ["customer", "sum_total", "order_count"],
+      "columns": [
+        "customer",
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        },
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["Aarav Shah", 281.98, 2],
         ["Bella Costa", 134.99, 2],
@@ -362,7 +555,13 @@
       ]
     },
     "ec-hard-03": {
-      "columns": ["category", "order_count"],
+      "columns": [
+        "category",
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["completed", 21],
         ["failed", 6],
@@ -424,11 +623,56 @@
       "rows": [[8]]
     },
     "hr-amb-07": {
-      "columns": ["department", "sum_salary"],
+      "columns": [
+        "department",
+        {
+          "name": "sum_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [["Engineering", 707000]]
     },
     "ec-amb-02": {
-      "columns": ["sum_total"],
+      "columns": [
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[null]]
     },
     "ec-amb-05": {
@@ -489,7 +733,29 @@
       "rows": [[10]]
     },
     "uni-easy-04": {
-      "columns": ["avg_gpa"],
+      "columns": [
+        {
+          "name": "avg_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[3.545161290322581]]
     },
     "uni-easy-05": {
@@ -523,11 +789,55 @@
       ]
     },
     "uni-easy-08": {
-      "columns": ["max_gpa"],
+      "columns": [
+        {
+          "name": "max_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
       "rows": [[3.95]]
     },
     "uni-easy-09": {
-      "columns": ["min_credits"],
+      "columns": [
+        {
+          "name": "min_credits",
+          "aliases": [
+            "sum_credits",
+            "avg_credits",
+            "total_credits",
+            "count_credits",
+            "max_credits",
+            "min_credits",
+            "average_credits",
+            "credits",
+            "sum_min",
+            "avg_min",
+            "total_min",
+            "count_min",
+            "max_min",
+            "min_min",
+            "average_min",
+            "min"
+          ]
+        }
+      ],
       "rows": [[3]]
     },
     "uni-easy-10": {
@@ -608,7 +918,30 @@
       ]
     },
     "uni-med-03": {
-      "columns": ["country", "avg_gpa"],
+      "columns": [
+        "country",
+        {
+          "name": "avg_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [
         ["China", 3.91],
         ["Egypt", 3.9],
@@ -802,11 +1135,55 @@
       "rows": [[17]]
     },
     "uni-med-10": {
-      "columns": ["sum_credits"],
+      "columns": [
+        {
+          "name": "sum_credits",
+          "aliases": [
+            "sum_credits",
+            "avg_credits",
+            "total_credits",
+            "count_credits",
+            "max_credits",
+            "min_credits",
+            "average_credits",
+            "credits",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[35]]
     },
     "uni-med-11": {
-      "columns": ["avg_credits"],
+      "columns": [
+        {
+          "name": "avg_credits",
+          "aliases": [
+            "sum_credits",
+            "avg_credits",
+            "total_credits",
+            "count_credits",
+            "max_credits",
+            "min_credits",
+            "average_credits",
+            "credits",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[3.5]]
     },
     "uni-med-12": {
@@ -1183,7 +1560,32 @@
       ]
     },
     "uni-expert-01": {
-      "columns": ["name", "city", "gpa", "avg_gpa"],
+      "columns": [
+        "name",
+        "city",
+        "gpa",
+        {
+          "name": "avg_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [
         ["Kavya Iyer", "Bangalore", 3.95, 3.95],
         ["Zoë Müller", "Berlin", 3.73, 3.73],
@@ -1295,11 +1697,55 @@
       "rows": [[55]]
     },
     "fin-easy-03": {
-      "columns": ["sum_balance"],
+      "columns": [
+        {
+          "name": "sum_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[340297.52]]
     },
     "fin-easy-04": {
-      "columns": ["max_balance"],
+      "columns": [
+        {
+          "name": "max_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
       "rows": [[152340]]
     },
     "fin-easy-05": {
@@ -1359,7 +1805,29 @@
       "rows": [[44]]
     },
     "fin-easy-10": {
-      "columns": ["avg_amount"],
+      "columns": [
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[55.08181818181818]]
     },
     "fin-easy-11": {
@@ -1392,7 +1860,30 @@
       ]
     },
     "fin-med-02": {
-      "columns": ["account", "sum_amount"],
+      "columns": [
+        "account",
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Alice Checking", 588.8],
         ["Grace Checking", 530.6],
@@ -1405,7 +1896,30 @@
       ]
     },
     "fin-med-03": {
-      "columns": ["account", "sum_amount"],
+      "columns": [
+        "account",
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Grace Checking", 351.05],
         ["Emma Vault", 222.05],
@@ -1459,7 +1973,29 @@
       "rows": [[23]]
     },
     "fin-med-07": {
-      "columns": ["avg_balance"],
+      "columns": [
+        {
+          "name": "avg_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[118330.05]]
     },
     "fin-med-08": {
@@ -1473,11 +2009,76 @@
       ]
     },
     "fin-med-09": {
-      "columns": ["sum_amount"],
+      "columns": [
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[1739.65]]
     },
     "fin-med-10": {
-      "columns": ["min_amount", "max_amount"],
+      "columns": [
+        {
+          "name": "min_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_min",
+            "avg_min",
+            "total_min",
+            "count_min",
+            "max_min",
+            "min_min",
+            "average_min",
+            "min"
+          ]
+        },
+        {
+          "name": "max_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
       "rows": [[0.9, 500]]
     },
     "fin-hard-01": {
@@ -1494,7 +2095,30 @@
       ]
     },
     "fin-hard-02": {
-      "columns": ["account", "avg_amount"],
+      "columns": [
+        "account",
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [
         ["Alice Checking", 84.11428571428571],
         ["Alice Checking", 84.11428571428571],
@@ -1789,7 +2413,30 @@
       "rows": [[55, 1, 500, "credit", "New year bonus", "2024-01-01"]]
     },
     "fin-expert-04": {
-      "columns": ["account", "sum_amount"],
+      "columns": [
+        "account",
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Alice Checking", 588.8],
         ["Grace Checking", 530.6]
@@ -1800,7 +2447,29 @@
       "rows": [[28]]
     },
     "ec2-easy-02": {
-      "columns": ["sum_amount"],
+      "columns": [
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [[3168.34]]
     },
     "ec2-easy-03": {
@@ -1835,7 +2504,29 @@
       ]
     },
     "ec2-easy-06": {
-      "columns": ["max_amount"],
+      "columns": [
+        {
+          "name": "max_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
       "rows": [[221]]
     },
     "ec2-easy-07": {
@@ -1843,7 +2534,29 @@
       "rows": [[0]]
     },
     "ec2-easy-08": {
-      "columns": ["avg_amount"],
+      "columns": [
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[113.155]]
     },
     "ec2-med-01": {
@@ -1856,7 +2569,30 @@
       ]
     },
     "ec2-med-02": {
-      "columns": ["method", "sum_amount"],
+      "columns": [
+        "method",
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["card", 1504.67],
         ["upi", 582.21],
@@ -1921,7 +2657,30 @@
       ]
     },
     "ec2-med-06": {
-      "columns": ["method", "avg_amount"],
+      "columns": [
+        "method",
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [
         ["bank_transfer", 162],
         ["upi", 145.5525],
@@ -1931,7 +2690,34 @@
       ]
     },
     "ec2-hard-01": {
-      "columns": ["customer", "sum_total", "order_count"],
+      "columns": [
+        "customer",
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        },
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
         ["Aarav Shah", 281.98, 2],
         ["Bella Costa", 134.99, 2],
@@ -2082,8 +2868,1807 @@
       ]
     },
     "hr2-med-02": {
-      "columns": ["avg_salary"],
+      "columns": [
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
       "rows": [[75263.15789473684]]
+    },
+    "rw-easy-01": {
+      "columns": ["name", "salary"],
+      "rows": [
+        ["Alice Kumar", 95000],
+        ["Bob Singh", 88000],
+        ["Carol D'Souza", 102000],
+        ["David Mehta", 76000],
+        ["Emma Rao", 91000],
+        ["Frank Liu", 84000],
+        ["Grace Patel", 99000],
+        ["Henry Wu", 72000],
+        ["Ivy Chen", 68000],
+        ["Jack Brown", 74000],
+        ["Kate Smith", 71000],
+        ["Liam O'Neil", 79000],
+        ["Mia Garcia", 66000],
+        ["Noah Kim", 73000],
+        ["Olivia Brown", 62000],
+        ["Paul Singh", 58000],
+        ["Quinn Adams", 64000],
+        ["Rachel Gupta", 69000],
+        ["Sam Taylor", 55000],
+        ["Tara Joshi", 60000],
+        ["Uma Verma", 57000],
+        ["Victor Hansen", 81000],
+        ["Wendy Clark", 85000],
+        ["Xavier Roy", 78000]
+      ]
+    },
+    "rw-easy-02": {
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "salary",
+        "age",
+        "hire_date",
+        "city",
+        "email",
+        "manager_id"
+      ],
+      "rows": [
+        [1, "Alice Kumar", 1, 95000, 34, "2021-03-15", "Pune", "alice.kumar@example.com", 7],
+        [2, "Bob Singh", 1, 88000, 29, "2022-06-01", "Mumbai", "bob.singh@example.com", 7],
+        [
+          3,
+          "Carol D'Souza",
+          1,
+          102000,
+          41,
+          "2020-11-20",
+          "Bangalore",
+          "carol.dsouza@example.com",
+          7
+        ],
+        [5, "Emma Rao", 1, 91000, 38, "2021-08-05", "Hyderabad", "emma.rao@example.com", 7],
+        [6, "Frank Liu", 1, 84000, 31, "2022-02-14", "Pune", "frank.liu@example.com", 7],
+        [7, "Grace Patel", 1, 99000, 45, "2019-05-30", "Mumbai", "grace.patel@example.com", null],
+        [
+          22,
+          "Victor Hansen",
+          5,
+          81000,
+          44,
+          "2017-06-19",
+          "Bangalore",
+          "victor.hansen@example.com",
+          null
+        ],
+        [23, "Wendy Clark", 5, 85000, 40, "2019-03-08", "Hyderabad", "wendy.clark@example.com", 22]
+      ]
+    },
+    "rw-easy-03": {
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "salary",
+        "age",
+        "hire_date",
+        "city",
+        "email",
+        "manager_id"
+      ],
+      "rows": [
+        [2, "Bob Singh", 1, 88000, 29, "2022-06-01", "Mumbai", "bob.singh@example.com", 7],
+        [4, "David Mehta", 1, 76000, 26, "2023-01-10", "Delhi", "david.mehta@example.com", 7],
+        [8, "Henry Wu", 1, 72000, 27, "2023-09-18", "Chennai", "henry.wu@example.com", 7],
+        [11, "Kate Smith", 2, 71000, 28, "2023-03-25", "Bangalore", "kate.smith@example.com", 14],
+        [13, "Mia Garcia", 2, 66000, 24, "2024-01-15", "Mumbai", "mia.garcia@example.com", 14],
+        [16, "Paul Singh", 3, 58000, 25, "2023-06-30", "Bangalore", "paul.singh@example.com", 17],
+        [
+          18,
+          "Rachel Gupta",
+          3,
+          69000,
+          29,
+          "2022-11-05",
+          "Hyderabad",
+          "rachel.gupta@example.com",
+          17
+        ]
+      ]
+    },
+    "rw-easy-04": {
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "salary",
+        "age",
+        "hire_date",
+        "city",
+        "email",
+        "manager_id"
+      ],
+      "rows": [
+        [1, "Alice Kumar", 1, 95000, 34, "2021-03-15", "Pune", "alice.kumar@example.com", 7],
+        [6, "Frank Liu", 1, 84000, 31, "2022-02-14", "Pune", "frank.liu@example.com", 7],
+        [10, "Jack Brown", 2, 74000, 33, "2021-10-08", "Pune", "jack.brown@example.com", 14],
+        [15, "Olivia Brown", 3, 62000, 32, "2022-08-19", "Pune", "olivia.brown@example.com", 17],
+        [21, "Uma Verma", 4, 57000, 31, "2023-10-02", "Pune", "uma.verma@example.com", 20]
+      ]
+    },
+    "rw-easy-05": {
+      "columns": ["name", "salary"],
+      "rows": [
+        ["Carol D'Souza", 102000],
+        ["Grace Patel", 99000],
+        ["Alice Kumar", 95000],
+        ["Emma Rao", 91000],
+        ["Bob Singh", 88000]
+      ],
+      "ordered": true
+    },
+    "rw-easy-06": {
+      "columns": ["count"],
+      "rows": [[24]]
+    },
+    "rw-easy-07": {
+      "columns": [
+        {
+          "name": "avg_age",
+          "aliases": [
+            "sum_age",
+            "avg_age",
+            "total_age",
+            "count_age",
+            "max_age",
+            "min_age",
+            "average_age",
+            "age",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [[33.791666666666664]]
+    },
+    "rw-easy-08": {
+      "columns": ["name", "hire_date"],
+      "rows": [
+        ["David Mehta", "2023-01-10"],
+        ["Henry Wu", "2023-09-18"],
+        ["Kate Smith", "2023-03-25"],
+        ["Paul Singh", "2023-06-30"],
+        ["Uma Verma", "2023-10-02"]
+      ]
+    },
+    "rw-easy-09": {
+      "columns": ["name"],
+      "rows": [["Alice Kumar"]]
+    },
+    "rw-easy-10": {
+      "columns": [
+        {
+          "name": "total_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [[1807000]]
+    },
+    "rw-easy-11": {
+      "columns": ["name", "price"],
+      "rows": [
+        ["Wireless Mouse", 25.5],
+        ["USB-C Hub", 45],
+        ["Mechanical Keyboard", 89.99],
+        ["Noise-Cancel Headphones", 199],
+        ["4K Webcam", 75.25],
+        ["SQL Pocket Guide", 18.99],
+        ["Database Design Handbook", 42.5],
+        ["Clean Code", 35],
+        ["Cotton T-Shirt", 15.99],
+        ["Denim Jacket", 59.99],
+        ["Running Shoes", 110],
+        ["Yoga Mat", 22.5]
+      ]
+    },
+    "rw-easy-12": {
+      "columns": ["name", "price"],
+      "rows": [
+        ["Noise-Cancel Headphones", 199],
+        ["Running Shoes", 110]
+      ]
+    },
+    "rw-easy-13": {
+      "columns": ["name", "city", "country"],
+      "rows": [
+        ["Aarav Shah", "Mumbai", "India"],
+        ["Ethan Hunt", "Mumbai", "India"],
+        ["Priya Nair", "Bangalore", "India"],
+        ["Tara Singh", "Delhi", "India"]
+      ]
+    },
+    "rw-easy-14": {
+      "columns": ["id", "order_date", "total"],
+      "rows": [
+        [1, "2024-01-05", 111.49],
+        [2, "2024-01-08", 45],
+        [4, "2024-01-15", 199],
+        [6, "2024-01-22", 64.49],
+        [8, "2024-02-02", 41.49],
+        [10, "2024-02-09", 77.5],
+        [11, "2024-02-13", 132.5],
+        [14, "2024-02-25", 104.5],
+        [16, "2024-03-05", 60.49],
+        [18, "2024-03-13", 96],
+        [20, "2024-03-21", 75.25],
+        [21, "2024-03-25", 170.49],
+        [23, "2024-04-06", 156.99],
+        [25, "2024-04-14", 221],
+        [27, "2024-04-22", 199],
+        [29, "2024-05-03", 76.49],
+        [31, "2024-05-11", 60.49],
+        [33, "2024-05-19", 133.49],
+        [35, "2024-05-27", 213.74],
+        [37, "2024-06-07", 170.49],
+        [39, "2024-06-15", 89.99]
+      ]
+    },
+    "rw-easy-15": {
+      "columns": [
+        {
+          "name": "total_value",
+          "aliases": [
+            "sum_value",
+            "avg_value",
+            "total_value",
+            "count_value",
+            "max_value",
+            "min_value",
+            "average_value",
+            "value",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [[4132.57]]
+    },
+    "rw-easy-16": {
+      "columns": ["name", "price"],
+      "rows": [
+        ["Cotton T-Shirt", 15.99],
+        ["SQL Pocket Guide", 18.99],
+        ["Yoga Mat", 22.5],
+        ["Wireless Mouse", 25.5],
+        ["Clean Code", 35]
+      ],
+      "ordered": true
+    },
+    "rw-easy-17": {
+      "columns": ["count"],
+      "rows": [[40]]
+    },
+    "rw-easy-18": {
+      "columns": ["name", "stock"],
+      "rows": [
+        ["Mechanical Keyboard", 45],
+        ["Noise-Cancel Headphones", 30]
+      ]
+    },
+    "rw-easy-19": {
+      "columns": ["name", "gpa"],
+      "rows": [
+        ["Aarav Menon", 3.82],
+        ["Bella Fontaine", 3.45],
+        ["李明", 3.91],
+        ["Diya Krishnan", 3.28],
+        ["Elias Berg", 3.67],
+        ["Fatou Diallo", 3.54],
+        ["Zoë Müller", 3.73],
+        ["Gabriel Santos", null],
+        ["Łukasz Nowak", 3.39],
+        ["Hana Kobayashi", 3.88],
+        ["Idris Rahman", 3.12],
+        ["José García", 3.59],
+        ["Kavya Iyer", 3.95],
+        ["Liam O'Brien", 3.21],
+        ["Maya Petrova", null],
+        ["Nikhil Verma", 3.77],
+        ["Omar Al-Farsi", 2.98],
+        ["Priya Nambiar", 3.64],
+        ["Quinn Sullivan", 3.33],
+        ["Rosa Jiménez", 3.48],
+        ["Sam Okafor", 3.71],
+        ["Tara Lindqvist", null],
+        ["Umar Sheikh", 3.05],
+        ["Valentina Rossi", 3.86],
+        ["Wei Chen", 3.52],
+        ["Ximena Torres", 3.19],
+        ["Yusuf Demir", 3.44],
+        ["Zara Ahmed", 3.9],
+        ["Anders Larsen", null],
+        ["美玲", 3.76],
+        ["Elena Popescu", 3.37],
+        ["Finn O'Sullivan", 3.58],
+        ["Gita Sharma", 3.83],
+        ["Hugo Bernard", 3.26],
+        ["Ingrid Johansson", 3.69],
+        ["Jamal Carter", null]
+      ]
+    },
+    "rw-easy-20": {
+      "columns": ["name", "gpa"],
+      "rows": [
+        ["Aarav Menon", 3.82],
+        ["李明", 3.91],
+        ["Elias Berg", 3.67],
+        ["Fatou Diallo", 3.54],
+        ["Zoë Müller", 3.73],
+        ["Hana Kobayashi", 3.88],
+        ["José García", 3.59],
+        ["Kavya Iyer", 3.95],
+        ["Nikhil Verma", 3.77],
+        ["Priya Nambiar", 3.64],
+        ["Sam Okafor", 3.71],
+        ["Valentina Rossi", 3.86],
+        ["Wei Chen", 3.52],
+        ["Zara Ahmed", 3.9],
+        ["美玲", 3.76],
+        ["Finn O'Sullivan", 3.58],
+        ["Gita Sharma", 3.83],
+        ["Ingrid Johansson", 3.69]
+      ]
+    },
+    "rw-easy-21": {
+      "columns": ["count"],
+      "rows": [[10]]
+    },
+    "rw-easy-22": {
+      "columns": ["name", "credits"],
+      "rows": [
+        ["Intro to Programming", 4],
+        ["Database Systems", 3],
+        ["Algorithms", 4]
+      ]
+    },
+    "rw-easy-23": {
+      "columns": ["count"],
+      "rows": [[26]]
+    },
+    "rw-easy-24": {
+      "columns": [
+        {
+          "name": "max_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
+      "rows": [[3.95]]
+    },
+    "rw-easy-25": {
+      "columns": ["name", "type", "balance"],
+      "rows": [
+        ["Alice Checking", "checking", 12500.75],
+        ["Bob Savings", "savings", 84320.1],
+        ["Carol Business", "business", -2300.5],
+        ["David Zero", "checking", 0],
+        ["Emma Vault", "savings", 152340],
+        ["Frank Credit", "credit", -8750.25],
+        ["Grace Checking", "checking", 3421.99],
+        ["Henry Biz", "business", 98765.43]
+      ]
+    },
+    "rw-easy-26": {
+      "columns": ["name", "balance"],
+      "rows": [
+        ["Carol Business", -2300.5],
+        ["Frank Credit", -8750.25]
+      ]
+    },
+    "rw-easy-27": {
+      "columns": [
+        {
+          "name": "total_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [[15922.74]]
+    },
+    "rw-easy-28": {
+      "columns": ["count"],
+      "rows": [[55]]
+    },
+    "rw-easy-29": {
+      "columns": ["name", "balance"],
+      "rows": [
+        ["Bob Savings", 84320.1],
+        ["Emma Vault", 152340]
+      ]
+    },
+    "rw-easy-30": {
+      "columns": [
+        {
+          "name": "max_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_max",
+            "avg_max",
+            "total_max",
+            "count_max",
+            "max_max",
+            "min_max",
+            "average_max",
+            "max"
+          ]
+        }
+      ],
+      "rows": [[152340]]
+    },
+    "rw-med-01": {
+      "columns": [
+        "department",
+        {
+          "name": "employee_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Engineering", 8],
+        ["Finance", 3],
+        ["HR", 3],
+        ["Marketing", 4],
+        ["Sales", 6]
+      ]
+    },
+    "rw-med-02": {
+      "columns": ["name", "salary", "city"],
+      "rows": [
+        ["Alice Kumar", 95000, "Pune"],
+        ["Frank Liu", 84000, "Pune"]
+      ]
+    },
+    "rw-med-03": {
+      "columns": [
+        "department",
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [["Engineering", 88375]]
+    },
+    "rw-med-04": {
+      "columns": ["name", "hire_date"],
+      "rows": [
+        ["Frank Liu", "2022-02-14"],
+        ["Ivy Chen", "2022-04-22"],
+        ["Bob Singh", "2022-06-01"],
+        ["Olivia Brown", "2022-08-19"],
+        ["Rachel Gupta", "2022-11-05"],
+        ["David Mehta", "2023-01-10"],
+        ["Kate Smith", "2023-03-25"],
+        ["Paul Singh", "2023-06-30"],
+        ["Henry Wu", "2023-09-18"],
+        ["Uma Verma", "2023-10-02"],
+        ["Mia Garcia", "2024-01-15"]
+      ]
+    },
+    "rw-med-05": {
+      "columns": [
+        "department",
+        {
+          "name": "total_budget",
+          "aliases": [
+            "sum_budget",
+            "avg_budget",
+            "total_budget",
+            "count_budget",
+            "max_budget",
+            "min_budget",
+            "average_budget",
+            "budget",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [
+        ["Engineering", 430000],
+        ["Sales", 235000],
+        ["Marketing", 135000]
+      ],
+      "ordered": true
+    },
+    "rw-med-06": {
+      "columns": ["name"],
+      "rows": [
+        ["Alice Kumar"],
+        ["Bob Singh"],
+        ["Ivy Chen"],
+        ["Kate Smith"],
+        ["Olivia Brown"],
+        ["Quinn Adams"],
+        ["Sam Taylor"],
+        ["Victor Hansen"]
+      ]
+    },
+    "rw-med-07": {
+      "columns": [
+        "city",
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [
+        ["Bangalore", 78000],
+        ["Chennai", 71333.33333333333],
+        ["Delhi", 69250],
+        ["Hyderabad", 81000],
+        ["Mumbai", 77000],
+        ["Pune", 74400]
+      ]
+    },
+    "rw-med-08": {
+      "columns": ["name", "age", "salary"],
+      "rows": [
+        ["Carol D'Souza", 41, 102000],
+        ["Emma Rao", 38, 91000],
+        ["Grace Patel", 45, 99000]
+      ]
+    },
+    "rw-med-09": {
+      "columns": [
+        "customer",
+        {
+          "name": "total_spent",
+          "aliases": [
+            "sum_spent",
+            "avg_spent",
+            "total_spent",
+            "count_spent",
+            "max_spent",
+            "min_spent",
+            "average_spent",
+            "spent",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [
+        ["Aarav Shah", 281.98],
+        ["Bella Costa", 134.99],
+        ["Chen Wei", 271.73],
+        ["Diana Prince", 234],
+        ["Ethan Hunt", 256],
+        ["Fatima Noor", 86.99],
+        ["George Miller", 351.75],
+        ["Hana Sato", 156.23],
+        ["Ivan Petrov", 166.48],
+        ["Julia Rossi", 230.25],
+        ["Kofi Mensah", 192.99],
+        ["Lena Fischer", 102.49000000000001],
+        ["Marco Diaz", 158.99],
+        ["Nina Kowalski", 200.5],
+        ["Omar Farouk", 427.48],
+        ["Priya Nair", 105.49000000000001],
+        ["Quentin Blake", 302.99],
+        ["Rosa Silva", 131],
+        ["Samir Ali", 132.49],
+        ["Tara Singh", 207.75]
+      ]
+    },
+    "rw-med-10": {
+      "columns": ["id", "order_date", "total"],
+      "rows": [
+        [25, "2024-04-14", 221],
+        [15, "2024-03-01", 213.74],
+        [35, "2024-05-27", 213.74],
+        [4, "2024-01-15", 199],
+        [27, "2024-04-22", 199],
+        [21, "2024-03-25", 170.49],
+        [37, "2024-06-07", 170.49],
+        [23, "2024-04-06", 156.99],
+        [7, "2024-01-26", 152.75],
+        [30, "2024-05-07", 152.75]
+      ]
+    },
+    "rw-med-11": {
+      "columns": [
+        "status",
+        {
+          "name": "total_sales",
+          "aliases": [
+            "sum_sales",
+            "avg_sales",
+            "total_sales",
+            "count_sales",
+            "max_sales",
+            "min_sales",
+            "average_sales",
+            "sales",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["cancelled", 237.49, 6],
+        ["delivered", 2499.88, 21],
+        ["pending", 736.96, 6],
+        ["shipped", 658.24, 7]
+      ]
+    },
+    "rw-med-12": {
+      "columns": [
+        "customer",
+        {
+          "name": "total_spent",
+          "aliases": [
+            "sum_spent",
+            "avg_spent",
+            "total_spent",
+            "count_spent",
+            "max_spent",
+            "min_spent",
+            "average_spent",
+            "spent",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [
+        ["Aarav Shah", 281.98],
+        ["Ethan Hunt", 256],
+        ["Priya Nair", 105.49000000000001],
+        ["Tara Singh", 207.75]
+      ]
+    },
+    "rw-med-13": {
+      "columns": [
+        "category",
+        {
+          "name": "avg_price",
+          "aliases": [
+            "sum_price",
+            "avg_price",
+            "total_price",
+            "count_price",
+            "max_price",
+            "min_price",
+            "average_price",
+            "price",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [
+        ["Books", 32.163333333333334],
+        ["Clothing", 37.99],
+        ["Electronics", 86.94800000000001],
+        ["Sports", 66.25]
+      ]
+    },
+    "rw-med-14": {
+      "columns": ["id", "order_date", "total"],
+      "rows": [
+        [1, "2024-01-05", 111.49],
+        [2, "2024-01-08", 45],
+        [3, "2024-01-12", 114.74],
+        [4, "2024-01-15", 199],
+        [5, "2024-01-19", 35],
+        [6, "2024-01-22", 64.49],
+        [7, "2024-01-26", 152.75]
+      ]
+    },
+    "rw-med-15": {
+      "columns": [
+        {
+          "name": "total_delivered_value",
+          "aliases": [
+            "sum_delivered_value",
+            "avg_delivered_value",
+            "total_delivered_value",
+            "count_delivered_value",
+            "max_delivered_value",
+            "min_delivered_value",
+            "average_delivered_value",
+            "delivered_value",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [[2499.88]]
+    },
+    "rw-med-16": {
+      "columns": [
+        "method",
+        {
+          "name": "total_paid",
+          "aliases": [
+            "sum_paid",
+            "avg_paid",
+            "total_paid",
+            "count_paid",
+            "max_paid",
+            "min_paid",
+            "average_paid",
+            "paid",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "payment_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        [null, 117.49000000000001, 3],
+        ["bank_transfer", 486, 3],
+        ["card", 1504.67, 13],
+        ["paypal", 477.97, 5],
+        ["upi", 582.21, 4]
+      ]
+    },
+    "rw-med-17": {
+      "columns": [
+        "course",
+        {
+          "name": "enrollment_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Algorithms", 9],
+        ["Calculus II", 8],
+        ["Database Systems", 9],
+        ["Financial Accounting", 8],
+        ["Intro to Programming", 8],
+        ["Linear Algebra", 7],
+        ["Marketing Basics", 7],
+        ["Modern Physics", 9],
+        ["Organic Chemistry", 7],
+        ["World History", 8]
+      ]
+    },
+    "rw-med-18": {
+      "columns": ["name", "gpa"],
+      "rows": [
+        ["Aarav Menon", 3.82],
+        ["Elias Berg", 3.67],
+        ["Fatou Diallo", 3.54],
+        ["Gita Sharma", 3.83],
+        ["Hana Kobayashi", 3.88],
+        ["Ingrid Johansson", 3.69],
+        ["José García", 3.59],
+        ["Kavya Iyer", 3.95],
+        ["Nikhil Verma", 3.77],
+        ["Sam Okafor", 3.71],
+        ["Valentina Rossi", 3.86],
+        ["Zara Ahmed", 3.9]
+      ]
+    },
+    "rw-med-19": {
+      "columns": [
+        "course",
+        {
+          "name": "enrollment_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [["Algorithms", 9]]
+    },
+    "rw-med-20": {
+      "columns": [
+        "course",
+        {
+          "name": "avg_gpa",
+          "aliases": [
+            "sum_gpa",
+            "avg_gpa",
+            "total_gpa",
+            "count_gpa",
+            "max_gpa",
+            "min_gpa",
+            "average_gpa",
+            "gpa",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [
+        ["Algorithms", 3.53375],
+        ["Calculus II", 3.6185714285714283],
+        ["Database Systems", 3.56125],
+        ["Financial Accounting", 3.492857142857143],
+        ["Intro to Programming", 3.5233333333333334],
+        ["Linear Algebra", 3.561666666666667],
+        ["Marketing Basics", 3.5816666666666666],
+        ["Modern Physics", 3.5425],
+        ["Organic Chemistry", 3.6216666666666666],
+        ["World History", 3.4885714285714284]
+      ]
+    },
+    "rw-med-21": {
+      "columns": ["name"],
+      "rows": [
+        ["Elias Berg"],
+        ["Hana Kobayashi"],
+        ["Idris Rahman"],
+        ["José García"],
+        ["Kavya Iyer"],
+        ["Priya Nambiar"],
+        ["Valentina Rossi"],
+        ["Zara Ahmed"],
+        ["Zoë Müller"]
+      ]
+    },
+    "rw-med-22": {
+      "columns": [
+        "course",
+        {
+          "name": "enrollment_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Algorithms", 9],
+        ["Database Systems", 9],
+        ["Modern Physics", 9]
+      ]
+    },
+    "rw-med-23": {
+      "columns": [
+        {
+          "name": "total_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [[null]]
+    },
+    "rw-med-24": {
+      "columns": [
+        "account",
+        {
+          "name": "total_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Alice Checking", 588.8, 7],
+        ["Bob Savings", 280.95, 7],
+        ["Carol Business", 318.05, 5],
+        ["David Zero", 431.8, 7],
+        ["Emma Vault", 470.15, 14],
+        ["Frank Credit", 350.2, 5],
+        ["Grace Checking", 530.6, 7],
+        ["Henry Biz", 58.95, 3]
+      ]
+    },
+    "rw-med-25": {
+      "columns": ["name", "type", "balance"],
+      "rows": [
+        ["Emma Vault", "savings", 152340],
+        ["Henry Biz", "business", 98765.43],
+        ["Bob Savings", "savings", 84320.1]
+      ]
+    },
+    "rw-med-26": {
+      "columns": [
+        "type",
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["credit", 28],
+        ["debit", 27]
+      ]
+    },
+    "rw-med-27": {
+      "columns": ["id", "account_id", "amount", "transacted_at"],
+      "rows": [[55, 1, 500, "2024-01-01"]]
+    },
+    "rw-med-28": {
+      "columns": [
+        "type",
+        {
+          "name": "total_balance",
+          "aliases": [
+            "sum_balance",
+            "avg_balance",
+            "total_balance",
+            "count_balance",
+            "max_balance",
+            "min_balance",
+            "average_balance",
+            "balance",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [["savings", 236660.1]]
+    },
+    "rw-med-29": {
+      "columns": ["name", "type", "opened_date"],
+      "rows": [
+        ["Emma Vault", "savings", "2017-11-30"],
+        ["Bob Savings", "savings", "2018-06-01"],
+        ["Alice Checking", "checking", "2019-03-15"]
+      ]
+    },
+    "rw-med-30": {
+      "columns": [
+        "type",
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        },
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["business", 47.125, 8],
+        ["checking", 73.86666666666667, 21],
+        ["credit", 70.03999999999999, 5],
+        ["savings", 35.766666666666666, 21]
+      ]
+    },
+    "rw-hard-01": {
+      "columns": ["name", "department_id", "salary", "dept_avg"],
+      "rows": [
+        ["Carol D'Souza", 1, 102000, 88375],
+        ["Grace Patel", 1, 99000, 88375],
+        ["Alice Kumar", 1, 95000, 88375],
+        ["Emma Rao", 1, 91000, 88375],
+        ["Liam O'Neil", 2, 79000, 71833.33333333333],
+        ["Jack Brown", 2, 74000, 71833.33333333333],
+        ["Noah Kim", 2, 73000, 71833.33333333333],
+        ["Rachel Gupta", 3, 69000, 63250],
+        ["Quinn Adams", 3, 64000, 63250],
+        ["Tara Joshi", 4, 60000, 57333.333333333336],
+        ["Wendy Clark", 5, 85000, 81333.33333333333]
+      ]
+    },
+    "rw-hard-02": {
+      "columns": ["name", "department", "salary", "salary_rank"],
+      "rows": [
+        ["Carol D'Souza", "Engineering", 102000, 1],
+        ["Grace Patel", "Engineering", 99000, 2],
+        ["Alice Kumar", "Engineering", 95000, 3],
+        ["Emma Rao", "Engineering", 91000, 4],
+        ["Bob Singh", "Engineering", 88000, 5],
+        ["Frank Liu", "Engineering", 84000, 6],
+        ["David Mehta", "Engineering", 76000, 7],
+        ["Henry Wu", "Engineering", 72000, 8],
+        ["Liam O'Neil", "Sales", 79000, 1],
+        ["Jack Brown", "Sales", 74000, 2],
+        ["Noah Kim", "Sales", 73000, 3],
+        ["Kate Smith", "Sales", 71000, 4],
+        ["Ivy Chen", "Sales", 68000, 5],
+        ["Mia Garcia", "Sales", 66000, 6],
+        ["Rachel Gupta", "Marketing", 69000, 1],
+        ["Quinn Adams", "Marketing", 64000, 2],
+        ["Olivia Brown", "Marketing", 62000, 3],
+        ["Paul Singh", "Marketing", 58000, 4],
+        ["Tara Joshi", "HR", 60000, 1],
+        ["Uma Verma", "HR", 57000, 2],
+        ["Sam Taylor", "HR", 55000, 3],
+        ["Wendy Clark", "Finance", 85000, 1],
+        ["Victor Hansen", "Finance", 81000, 2],
+        ["Xavier Roy", "Finance", 78000, 3]
+      ]
+    },
+    "rw-hard-03": {
+      "columns": ["name", "department", "salary"],
+      "rows": [
+        ["Grace Patel", "Engineering", 99000],
+        ["Victor Hansen", "Finance", 81000],
+        ["Uma Verma", "HR", 57000],
+        ["Quinn Adams", "Marketing", 64000],
+        ["Jack Brown", "Sales", 74000]
+      ]
+    },
+    "rw-hard-04": {
+      "columns": [
+        "department",
+        {
+          "name": "avg_salary",
+          "aliases": [
+            "sum_salary",
+            "avg_salary",
+            "total_salary",
+            "count_salary",
+            "max_salary",
+            "min_salary",
+            "average_salary",
+            "salary",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        }
+      ],
+      "rows": [
+        ["Engineering", 88375],
+        ["Finance", 81333.33333333333]
+      ]
+    },
+    "rw-hard-05": {
+      "columns": ["manager", "reports"],
+      "rows": [
+        ["Grace Patel", 7],
+        ["Noah Kim", 5],
+        ["Quinn Adams", 3],
+        ["Tara Joshi", 2],
+        ["Victor Hansen", 2]
+      ]
+    },
+    "rw-hard-06": {
+      "columns": ["department", "dept_salary", "pct_of_total"],
+      "rows": [
+        ["Engineering", 707000, 39.13],
+        ["Sales", 431000, 23.85],
+        ["Marketing", 253000, 14],
+        ["Finance", 244000, 13.5],
+        ["HR", 172000, 9.52]
+      ]
+    },
+    "rw-hard-07": {
+      "columns": [],
+      "rows": []
+    },
+    "rw-hard-08": {
+      "columns": [],
+      "rows": []
+    },
+    "rw-hard-09": {
+      "columns": ["product", "revenue"],
+      "rows": [["Noise-Cancel Headphones", 3582]]
+    },
+    "rw-hard-10": {
+      "columns": [
+        "month",
+        "monthly_revenue",
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["2024-01", 722.47, 7],
+        ["2024-02", 531.47, 7],
+        ["2024-03", 790.97, 7],
+        ["2024-04", 839.22, 7],
+        ["2024-05", 775.46, 7],
+        ["2024-06", 472.98, 5]
+      ]
+    },
+    "rw-hard-11": {
+      "columns": ["name", "stock"],
+      "rows": [
+        ["Noise-Cancel Headphones", 30],
+        ["Mechanical Keyboard", 45],
+        ["Running Shoes", 55],
+        ["4K Webcam", 60],
+        ["Denim Jacket", 70],
+        ["USB-C Hub", 80],
+        ["Database Design Handbook", 90]
+      ]
+    },
+    "rw-hard-12": {
+      "columns": [
+        "customer",
+        {
+          "name": "total_spent",
+          "aliases": [
+            "sum_spent",
+            "avg_spent",
+            "total_spent",
+            "count_spent",
+            "max_spent",
+            "min_spent",
+            "average_spent",
+            "spent",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [
+        ["Omar Farouk", 427.48],
+        ["George Miller", 351.75],
+        ["Quentin Blake", 302.99],
+        ["Aarav Shah", 281.98],
+        ["Chen Wei", 271.73],
+        ["Ethan Hunt", 256],
+        ["Diana Prince", 234],
+        ["Julia Rossi", 230.25],
+        ["Tara Singh", 207.75]
+      ]
+    },
+    "rw-hard-13": {
+      "columns": ["order_id", "categories"],
+      "rows": [
+        [1, 2],
+        [2, 2],
+        [4, 2],
+        [5, 3],
+        [7, 2],
+        [8, 3],
+        [10, 2],
+        [11, 3],
+        [13, 2],
+        [14, 2],
+        [16, 2],
+        [17, 3],
+        [19, 2],
+        [20, 3],
+        [22, 2],
+        [23, 3],
+        [25, 2],
+        [26, 2],
+        [28, 2],
+        [29, 3],
+        [31, 2],
+        [32, 3],
+        [34, 2],
+        [35, 3],
+        [37, 2],
+        [38, 2],
+        [40, 2]
+      ]
+    },
+    "rw-hard-14": {
+      "columns": [
+        "customer",
+        {
+          "name": "total_spent",
+          "aliases": [
+            "sum_spent",
+            "avg_spent",
+            "total_spent",
+            "count_spent",
+            "max_spent",
+            "min_spent",
+            "average_spent",
+            "spent",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        "pct_of_total"
+      ],
+      "rows": [
+        ["Omar Farouk", 427.48, 10.34],
+        ["George Miller", 351.75, 8.51],
+        ["Quentin Blake", 302.99, 7.33],
+        ["Aarav Shah", 281.98, 6.82],
+        ["Chen Wei", 271.73, 6.58],
+        ["Ethan Hunt", 256, 6.19],
+        ["Diana Prince", 234, 5.66],
+        ["Julia Rossi", 230.25, 5.57],
+        ["Tara Singh", 207.75, 5.03],
+        ["Nina Kowalski", 200.5, 4.85],
+        ["Kofi Mensah", 192.99, 4.67],
+        ["Ivan Petrov", 166.48, 4.03],
+        ["Marco Diaz", 158.99, 3.85],
+        ["Hana Sato", 156.23, 3.78],
+        ["Bella Costa", 134.99, 3.27],
+        ["Samir Ali", 132.49, 3.21],
+        ["Rosa Silva", 131, 3.17],
+        ["Priya Nair", 105.49000000000001, 2.55],
+        ["Lena Fischer", 102.49000000000001, 2.48],
+        ["Fatima Noor", 86.99, 2.1]
+      ]
+    },
+    "rw-hard-15": {
+      "columns": [],
+      "rows": []
+    },
+    "rw-hard-16": {
+      "columns": [],
+      "rows": []
+    },
+    "rw-hard-17": {
+      "columns": ["name", "country", "gpa", "country_avg"],
+      "rows": [
+        ["Bella Fontaine", "France", 3.45, 3.355],
+        ["Kavya Iyer", "India", 3.95, 3.715],
+        ["Gita Sharma", "India", 3.83, 3.715],
+        ["Aarav Menon", "India", 3.82, 3.715],
+        ["Nikhil Verma", "India", 3.77, 3.715],
+        ["Finn O'Sullivan", "Ireland", 3.58, 3.395],
+        ["Ingrid Johansson", "Norway", 3.69, 3.6799999999999997]
+      ]
+    },
+    "rw-hard-18": {
+      "columns": ["course", "fall2024", "fall2023"],
+      "rows": [
+        ["Database Systems", 3, 2],
+        ["Intro to Programming", 3, 2],
+        ["Organic Chemistry", 3, 2]
+      ]
+    },
+    "rw-hard-19": {
+      "columns": ["name", "country", "gpa", "rn"],
+      "rows": [
+        ["李明", "China", 3.91, 1],
+        ["Zara Ahmed", "Egypt", 3.9, 1],
+        ["Bella Fontaine", "France", 3.45, 1],
+        ["Hugo Bernard", "France", 3.26, 2],
+        ["Zoë Müller", "Germany", 3.73, 1],
+        ["Kavya Iyer", "India", 3.95, 1],
+        ["Gita Sharma", "India", 3.83, 2],
+        ["Aarav Menon", "India", 3.82, 3],
+        ["Finn O'Sullivan", "Ireland", 3.58, 1],
+        ["Liam O'Brien", "Ireland", 3.21, 2],
+        ["Valentina Rossi", "Italy", 3.86, 1],
+        ["Hana Kobayashi", "Japan", 3.88, 1],
+        ["Rosa Jiménez", "Mexico", 3.48, 1],
+        ["Sam Okafor", "Nigeria", 3.71, 1],
+        ["Ingrid Johansson", "Norway", 3.69, 1],
+        ["Elias Berg", "Norway", 3.67, 2],
+        ["Omar Al-Farsi", "Oman", 2.98, 1],
+        ["Umar Sheikh", "Pakistan", 3.05, 1],
+        ["Ximena Torres", "Peru", 3.19, 1],
+        ["Łukasz Nowak", "Poland", 3.39, 1],
+        ["Elena Popescu", "Romania", 3.37, 1],
+        ["Fatou Diallo", "Senegal", 3.54, 1],
+        ["Wei Chen", "Singapore", 3.52, 1],
+        ["José García", "Spain", 3.59, 1],
+        ["美玲", "Taiwan", 3.76, 1],
+        ["Yusuf Demir", "Turkey", 3.44, 1],
+        ["Idris Rahman", "UAE", 3.12, 1],
+        ["Quinn Sullivan", "US", 3.33, 1]
+      ]
+    },
+    "rw-hard-20": {
+      "columns": ["name", "a_grades"],
+      "rows": [
+        ["Elias Berg", 1],
+        ["Hana Kobayashi", 1],
+        ["Idris Rahman", 2],
+        ["José García", 1],
+        ["Kavya Iyer", 1],
+        ["Priya Nambiar", 1],
+        ["Valentina Rossi", 1],
+        ["Zara Ahmed", 1],
+        ["Zoë Müller", 1]
+      ]
+    },
+    "rw-hard-21": {
+      "columns": ["enrollment_id", "student_id", "course_id"],
+      "rows": [[81, 10, 999]]
+    },
+    "rw-hard-22": {
+      "columns": [
+        "semester",
+        {
+          "name": "enrollment_count",
+          "aliases": ["count"]
+        },
+        {
+          "name": "total_credits",
+          "aliases": [
+            "sum_credits",
+            "avg_credits",
+            "total_credits",
+            "count_credits",
+            "max_credits",
+            "min_credits",
+            "average_credits",
+            "credits",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [
+        ["Fall 2023", 27, 95],
+        ["Fall 2024", 26, 92],
+        ["Spring 2024", 27, 94]
+      ]
+    },
+    "rw-hard-23": {
+      "columns": ["name", "type", "balance"],
+      "rows": [
+        ["Emma Vault", "savings", 152340],
+        ["Henry Biz", "business", 98765.43],
+        ["Bob Savings", "savings", 84320.1]
+      ]
+    },
+    "rw-hard-24": {
+      "columns": ["account_id", "transacted_at", "amount", "running_total"],
+      "rows": [
+        [1, "2023-06-27", 20.400000000000002, 20.400000000000002],
+        [1, "2024-01-01", 500, 520.4],
+        [1, "2024-02-07", 5.55, 525.95],
+        [1, "2024-03-12", 9.299999999999999, 535.25],
+        [1, "2024-04-17", 12.9, 548.15],
+        [1, "2024-05-22", 16.650000000000002, 564.8],
+        [1, "2024-07-05", 24, 588.8],
+        [2, "2023-11-26", 40.15, 40.15],
+        [2, "2024-01-09", 47.5, 87.65],
+        [2, "2024-02-14", 51.25, 138.9],
+        [2, "2024-08-11", 28.95, 167.85],
+        [2, "2024-09-16", 32.800000000000004, 200.65],
+        [2, "2024-10-21", 36.4, 237.05],
+        [2, "2024-12-04", 43.9, 280.95],
+        [3, "2023-04-25", 59.9, 59.9],
+        [3, "2024-03-20", 56.1, 116],
+        [3, "2024-05-03", 63.65, 179.65],
+        [3, "2024-06-08", 67.39999999999999, 247.04999999999998],
+        [3, "2024-07-13", 71, 318.05],
+        [4, "2023-09-24", 79.8, 79.8],
+        [4, "2024-01-17", 4.5, 84.3],
+        [4, "2024-02-29", 100, 184.3],
+        [4, "2024-08-19", 76.05, 260.35],
+        [4, "2024-10-02", 83.4, 343.75],
+        [4, "2024-11-07", 87.14999999999999, 430.9],
+        [4, "2024-12-12", 0.9, 431.8],
+        [5, "2023-02-23", 9.55, 9.55],
+        [5, "2023-07-21", 28, 37.55],
+        [5, "2023-12-19", 46.4, 83.95],
+        [5, "2024-01-24", 50.2, 134.15],
+        [5, "2024-02-02", 53.949999999999996, 188.1],
+        [5, "2024-03-01", 13.299999999999999, 201.4],
+        [5, "2024-03-07", 57.7, 259.1],
+        [5, "2024-04-06", 16.9, 276],
+        [5, "2024-05-11", 20.55, 296.55],
+        [5, "2024-06-16", 24.400000000000002, 320.95],
+        [5, "2024-08-26", 31.75, 352.7],
+        [5, "2024-09-04", 35.5, 388.2],
+        [5, "2024-10-09", 39.1, 427.3],
+        [5, "2024-11-14", 42.849999999999994, 470.15],
+        [6, "2023-05-18", 66.35, 66.35],
+        [6, "2024-04-13", 62.6, 128.95],
+        [6, "2024-06-23", 70.1, 199.04999999999998],
+        [6, "2024-07-01", 73.7, 272.75],
+        [6, "2024-08-06", 77.45, 350.2],
+        [7, "2023-10-17", 86.1, 86.1],
+        [7, "2023-12-31", 250.5, 336.6],
+        [7, "2024-01-05", 7.2, 343.8],
+        [7, "2024-02-10", 10.85, 354.65],
+        [7, "2024-09-12", 82.5, 437.15],
+        [7, "2024-11-22", 89.85, 527],
+        [7, "2024-12-27", 3.6, 530.6],
+        [8, "2023-03-16", 16, 16],
+        [8, "2024-04-21", 19.6, 35.6],
+        [8, "2024-05-26", 23.35, 58.95]
+      ],
+      "ordered": true
+    },
+    "rw-hard-25": {
+      "columns": ["account", "debit_total", "credit_total"],
+      "rows": [
+        ["Bob Savings", 160.5, 120.45],
+        ["Frank Credit", 210.15, 140.05],
+        ["Grace Checking", 351.05, 179.54999999999998]
+      ]
+    },
+    "rw-hard-26": {
+      "columns": [
+        "account",
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Emma Vault", 14],
+        ["Alice Checking", 7],
+        ["Bob Savings", 7]
+      ],
+      "ordered": true
+    },
+    "rw-hard-27": {
+      "columns": [
+        "month",
+        {
+          "name": "total_volume",
+          "aliases": [
+            "sum_volume",
+            "avg_volume",
+            "total_volume",
+            "count_volume",
+            "max_volume",
+            "min_volume",
+            "average_volume",
+            "volume",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        }
+      ],
+      "rows": [["2024-01", 609.4]]
+    },
+    "rw-hard-28": {
+      "columns": [
+        {
+          "name": "total_debits",
+          "aliases": [
+            "sum_debits",
+            "avg_debits",
+            "total_debits",
+            "count_debits",
+            "max_debits",
+            "min_debits",
+            "average_debits",
+            "debits",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "total_credits",
+          "aliases": [
+            "sum_credits",
+            "avg_credits",
+            "total_credits",
+            "count_credits",
+            "max_credits",
+            "min_credits",
+            "average_credits",
+            "credits",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [[1289.85, 1739.65, 55]]
+    },
+    "rw-hard-29": {
+      "columns": [
+        "account",
+        "txn_types",
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Alice Checking", 2, 7],
+        ["Bob Savings", 2, 7],
+        ["Carol Business", 2, 5],
+        ["David Zero", 2, 7],
+        ["Emma Vault", 2, 14],
+        ["Frank Credit", 2, 5],
+        ["Grace Checking", 2, 7],
+        ["Henry Biz", 2, 3]
+      ]
+    },
+    "rw-hard-30": {
+      "columns": [
+        "account",
+        {
+          "name": "avg_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_avg",
+            "avg_avg",
+            "total_avg",
+            "count_avg",
+            "max_avg",
+            "min_avg",
+            "average_avg",
+            "avg"
+          ]
+        },
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["Alice Checking", 84.11428571428571, 7],
+        ["Bob Savings", 40.135714285714286, 7],
+        ["Carol Business", 63.61, 5],
+        ["David Zero", 61.68571428571429, 7],
+        ["Emma Vault", 33.582142857142856, 14],
+        ["Frank Credit", 70.03999999999999, 5],
+        ["Grace Checking", 75.8, 7],
+        ["Henry Biz", 19.650000000000002, 3]
+      ]
     },
     "mongo-easy-01": {
       "columns": ["_id", "name", "stock"],
@@ -2093,10 +4678,16 @@
       ]
     },
     "mongo-med-01": {
-      "columns": ["_id", "order_count"],
+      "columns": [
+        "_id",
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
       "rows": [
-        ["shipped", 7],
         ["delivered", 21],
+        ["shipped", 7],
         ["cancelled", 6],
         ["pending", 6]
       ]
@@ -2104,26 +4695,26 @@
     "mongo-hard-01": {
       "columns": ["_id", "count"],
       "rows": [
-        ["Ethan Hunt", 2],
-        ["Fatima Noor", 2],
         ["Ivan Petrov", 2],
-        ["George Miller", 2],
-        ["Samir Ali", 2],
-        ["Diana Prince", 2],
-        ["Kofi Mensah", 2],
-        ["Nina Kowalski", 2],
         ["Marco Diaz", 2],
-        ["Chen Wei", 2],
-        ["Omar Farouk", 2],
-        ["Tara Singh", 2],
-        ["Hana Sato", 2],
-        ["Priya Nair", 2],
-        ["Quentin Blake", 2],
-        ["Aarav Shah", 2],
-        ["Rosa Silva", 2],
-        ["Bella Costa", 2],
         ["Julia Rossi", 2],
-        ["Lena Fischer", 2]
+        ["Priya Nair", 2],
+        ["George Miller", 2],
+        ["Tara Singh", 2],
+        ["Lena Fischer", 2],
+        ["Quentin Blake", 2],
+        ["Samir Ali", 2],
+        ["Ethan Hunt", 2],
+        ["Nina Kowalski", 2],
+        ["Rosa Silva", 2],
+        ["Kofi Mensah", 2],
+        ["Aarav Shah", 2],
+        ["Chen Wei", 2],
+        ["Hana Sato", 2],
+        ["Omar Farouk", 2],
+        ["Fatima Noor", 2],
+        ["Bella Costa", 2],
+        ["Diana Prince", 2]
       ]
     },
     "mongo-easy-02": {
@@ -2185,17 +4776,40 @@
       "columns": ["_id", "count"],
       "rows": [
         ["Emma Vault", 14],
-        ["Bob Savings", 7],
-        ["Grace Checking", 7],
         ["Alice Checking", 7],
         ["David Zero", 7],
-        ["Carol Business", 5],
+        ["Grace Checking", 7],
+        ["Bob Savings", 7],
         ["Frank Credit", 5],
+        ["Carol Business", 5],
         ["Henry Biz", 3]
       ]
     },
     "mongo-med-03": {
-      "columns": ["_id", "sum_amount"],
+      "columns": [
+        "_id",
+        {
+          "name": "sum_amount",
+          "aliases": [
+            "sum_amount",
+            "avg_amount",
+            "total_amount",
+            "count_amount",
+            "max_amount",
+            "min_amount",
+            "average_amount",
+            "amount",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["credit", 1739.65],
         ["debit", 1289.85]
@@ -2298,7 +4912,30 @@
       ]
     },
     "mongo-hard-02": {
-      "columns": ["_id", "sum_total"],
+      "columns": [
+        "_id",
+        {
+          "name": "sum_total",
+          "aliases": [
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total",
+            "sum_sum",
+            "avg_sum",
+            "total_sum",
+            "count_sum",
+            "max_sum",
+            "min_sum",
+            "average_sum",
+            "sum"
+          ]
+        }
+      ],
       "rows": [
         ["Omar Farouk", 427.48],
         ["George Miller", 351.75],
@@ -2325,16 +4962,16 @@
     "mongo-hard-03": {
       "columns": ["_id", "count"],
       "rows": [
-        ["Database Systems", 9],
-        ["Algorithms", 9],
         ["Modern Physics", 9],
-        ["Calculus II", 8],
-        ["Financial Accounting", 8],
-        ["Intro to Programming", 8],
+        ["Algorithms", 9],
+        ["Database Systems", 9],
         ["World History", 8],
+        ["Financial Accounting", 8],
+        ["Calculus II", 8],
+        ["Intro to Programming", 8],
+        ["Organic Chemistry", 7],
         ["Linear Algebra", 7],
-        ["Marketing Basics", 7],
-        ["Organic Chemistry", 7]
+        ["Marketing Basics", 7]
       ]
     },
     "mongo-hard-04": {
@@ -2358,32 +4995,169 @@
       "columns": ["_id", "count"],
       "rows": [
         ["India", 6],
-        ["Norway", 2],
-        ["US", 2],
         ["France", 2],
         ["Ireland", 2],
-        ["China", 1],
-        ["Germany", 1],
+        ["Norway", 2],
+        ["US", 2],
+        ["Bulgaria", 1],
+        ["UAE", 1],
+        ["Oman", 1],
+        ["Poland", 1],
         ["Mexico", 1],
+        ["Nigeria", 1],
+        ["Peru", 1],
+        ["Turkey", 1],
+        ["Egypt", 1],
+        ["Taiwan", 1],
         ["Italy", 1],
+        ["Romania", 1],
+        ["Germany", 1],
+        ["Denmark", 1],
+        ["Japan", 1],
+        ["Senegal", 1],
+        ["Spain", 1],
+        ["Sweden", 1],
         ["Pakistan", 1],
         ["Brazil", 1],
-        ["Singapore", 1],
-        ["Peru", 1],
-        ["Poland", 1],
-        ["Bulgaria", 1],
-        ["Spain", 1],
-        ["Senegal", 1],
-        ["UAE", 1],
-        ["Nigeria", 1],
-        ["Denmark", 1],
-        ["Taiwan", 1],
-        ["Egypt", 1],
-        ["Romania", 1],
-        ["Japan", 1],
-        ["Sweden", 1],
-        ["Oman", 1],
-        ["Turkey", 1]
+        ["China", 1],
+        ["Singapore", 1]
+      ]
+    },
+    "rw-mongo-01": {
+      "columns": ["_id", "id", "name", "type", "balance", "opened_date"],
+      "rows": [
+        ["seed_accounts_0001", 2, "Bob Savings", "savings", 84320.1, "2018-06-01"],
+        ["seed_accounts_0004", 5, "Emma Vault", "savings", 152340, "2017-11-30"],
+        ["seed_accounts_0007", 8, "Henry Biz", "business", 98765.43, "2022-07-04"]
+      ]
+    },
+    "rw-mongo-02": {
+      "columns": ["_id", "id", "name", "email", "city", "country", "signup_date"],
+      "rows": [
+        [
+          "seed_customers_0000",
+          1,
+          "Aarav Shah",
+          "aarav.shah@example.com",
+          "Mumbai",
+          "India",
+          "2023-01-10"
+        ],
+        [
+          "seed_customers_0004",
+          5,
+          "Ethan Hunt",
+          "ethan.hunt@example.com",
+          "Mumbai",
+          "India",
+          "2023-04-05"
+        ],
+        [
+          "seed_customers_0015",
+          16,
+          "Priya Nair",
+          "priya.nair@example.com",
+          "Bangalore",
+          "India",
+          "2023-11-20"
+        ],
+        [
+          "seed_customers_0019",
+          20,
+          "Tara Singh",
+          "tara.singh@example.com",
+          "Delhi",
+          "India",
+          "2024-01-25"
+        ]
+      ]
+    },
+    "rw-mongo-03": {
+      "columns": ["_id", "id", "name", "category", "price", "stock"],
+      "rows": [
+        ["seed_products_0003", 4, "Noise-Cancel Headphones", "Electronics", 199, 30],
+        ["seed_products_0010", 11, "Running Shoes", "Sports", 110, 55],
+        ["seed_products_0002", 3, "Mechanical Keyboard", "Electronics", 89.99, 45],
+        ["seed_products_0004", 5, "4K Webcam", "Electronics", 75.25, 60],
+        ["seed_products_0009", 10, "Denim Jacket", "Clothing", 59.99, 70]
+      ]
+    },
+    "rw-mongo-04": {
+      "columns": [
+        "_id",
+        {
+          "name": "txn_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        [5, 14],
+        [7, 7],
+        [2, 7],
+        [1, 7],
+        [4, 7],
+        [3, 5],
+        [6, 5],
+        [8, 3]
+      ]
+    },
+    "rw-mongo-05": {
+      "columns": [
+        "_id",
+        {
+          "name": "total_value",
+          "aliases": [
+            "sum_value",
+            "avg_value",
+            "total_value",
+            "count_value",
+            "max_value",
+            "min_value",
+            "average_value",
+            "value",
+            "sum_total",
+            "avg_total",
+            "total_total",
+            "count_total",
+            "max_total",
+            "min_total",
+            "average_total",
+            "total"
+          ]
+        },
+        {
+          "name": "order_count",
+          "aliases": ["count"]
+        }
+      ],
+      "rows": [
+        ["cancelled", 237.49, 6],
+        ["delivered", 2499.88, 21],
+        ["pending", 736.96, 6],
+        ["shipped", 658.24, 7]
+      ]
+    },
+    "rw-mongo-06": {
+      "columns": ["_id", "name", "gpa"],
+      "rows": [
+        ["seed_students_0000", "Aarav Menon", 3.82],
+        ["seed_students_0002", "李明", 3.91],
+        ["seed_students_0004", "Elias Berg", 3.67],
+        ["seed_students_0005", "Fatou Diallo", 3.54],
+        ["seed_students_0006", "Zoë Müller", 3.73],
+        ["seed_students_0009", "Hana Kobayashi", 3.88],
+        ["seed_students_0011", "José García", 3.59],
+        ["seed_students_0012", "Kavya Iyer", 3.95],
+        ["seed_students_0015", "Nikhil Verma", 3.77],
+        ["seed_students_0017", "Priya Nambiar", 3.64],
+        ["seed_students_0020", "Sam Okafor", 3.71],
+        ["seed_students_0023", "Valentina Rossi", 3.86],
+        ["seed_students_0024", "Wei Chen", 3.52],
+        ["seed_students_0027", "Zara Ahmed", 3.9],
+        ["seed_students_0029", "美玲", 3.76],
+        ["seed_students_0031", "Finn O'Sullivan", 3.58],
+        ["seed_students_0032", "Gita Sharma", 3.83],
+        ["seed_students_0034", "Ingrid Johansson", 3.69]
       ]
     }
   }

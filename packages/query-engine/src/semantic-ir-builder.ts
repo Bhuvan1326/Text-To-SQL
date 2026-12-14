@@ -6,7 +6,19 @@ import {
   hasWindowIntent,
   NON_TABLE_NOUNS
 } from "./plan-enricher.js";
+import {
+  comparisonDirectionPresent,
+  extractNumericComparisons,
+  hintBefore,
+  isBucketComparisonContext,
+  metricSynonymCanonical,
+  resolveComparisonColumn
+} from "./semantic-conditions.js";
 import { emptyIr } from "./semantic-ir.js";
+import { ENTITY_SYNONYMS, METRIC_SYNONYMS, QUESTION_STOPWORDS } from "./semantic-lexicon.js";
+import { extractFirstNumber } from "./semantic-numerics.js";
+
+export { METRIC_SYNONYMS };
 
 export interface IrBuildResult {
   ir: SemanticIR;
@@ -56,108 +68,6 @@ const GROUP_KEYWORDS = [
   "विभागाप्रमाणे",
   "विभाग के अनुसार"
 ];
-const ABOVE_KEYWORDS = [
-  "above",
-  "over",
-  "more than",
-  "greater than",
-  "से अधिक",
-  "से ज्यादा",
-  "पेक्षा जास्त",
-  "पेक्षा अधिक"
-];
-const BELOW_KEYWORDS = ["below", "under", "less than", "fewer than", "से कम", "पेक्षा कमी"];
-
-const ENTITY_SYNONYMS: Record<string, string[]> = {
-  employees: [
-    "employee",
-    "employees",
-    "staff",
-    "people",
-    "personnel",
-    "workers",
-    "कर्मचारी",
-    "कर्मचारियों",
-    "कर्मचाऱ्यांची",
-    "कर्मचाऱ्यांच्या"
-  ],
-  departments: ["department", "departments", "विभाग", "विभागातील"],
-  orders: ["order", "orders", "sales", "revenue", "purchase", "purchases", "ऑर्डर", "ऑर्डर्स"],
-  customers: ["customer", "customers", "client", "clients", "buyer", "buyers"],
-  products: ["product", "products", "item", "items", "sku"],
-  invoices: ["invoice", "invoices", "bill", "bills"],
-  users: ["user", "users", "account", "accounts", "member", "members"],
-  payments: ["payment", "payments", "transaction", "transactions"],
-  students: [
-    "student",
-    "students",
-    "pupil",
-    "pupils",
-    "scholar",
-    "scholars",
-    "undergraduate",
-    "undergraduates"
-  ],
-  courses: ["course", "courses", "class", "classes", "subject", "subjects"],
-  enrollments: ["enrollment", "enrollments", "registration", "registrations"],
-  scholarships: ["scholarship", "scholarships", "grant", "grants"],
-  accounts: ["account", "accounts"],
-  promotions: ["promotion", "promotions", "coupon", "coupons", "deal", "deals"],
-  transactions: [
-    "transaction",
-    "transactions",
-    "txn",
-    "txns",
-    "payment",
-    "payments",
-    "transfer",
-    "transfers",
-    "deposit",
-    "deposits",
-    "withdrawal",
-    "withdrawals"
-  ]
-};
-
-export const METRIC_SYNONYMS: Record<string, string[]> = {
-  salary: [
-    "salary",
-    "salaries",
-    "pay",
-    "payroll",
-    "earn",
-    "earning",
-    "earnings",
-    "wage",
-    "wages",
-    "paid",
-    "वेतन",
-    "पगार"
-  ],
-  amount: ["amount", "total", "price", "राशि", "रक्कम"],
-  total: [
-    "total",
-    "totals",
-    "revenue",
-    "turnover",
-    "sales volume",
-    "spent",
-    "spend",
-    "purchase",
-    "order value",
-    "sales",
-    "made",
-    "make"
-  ],
-  name: ["name", "names", "नाम", "नावे", "नावांची"],
-  city: ["city", "शहर", "शहरात"],
-  hire_date: ["hire date", "hired", "joined", "joining date"],
-  order_date: ["order date", "ordered"],
-  status: ["status", "स्थिति", "स्थिती"],
-  gpa: ["gpa", "grade point", "grade point average"],
-  credits: ["credits", "credit"],
-  balance: ["balance", "balances"]
-};
 
 const DEVANAGARI_DIGITS: Record<string, string> = {
   "०": "0",
@@ -224,32 +134,10 @@ const NUMBER_WORDS: Record<string, number> = {
   twenty: 20
 };
 
-const NUMERIC_LITERAL_RE = /(?:[₹$€£¥]\s*|(?:rs\.?|inr|usd|eur|gbp)\s+)?\d[\d,]*(?:\.\d+)?/i;
-
-function parseNumericLiteral(raw: string): number | null {
-  const noCurrency = raw
-    .replace(/[₹$€£¥]/g, "")
-    .replace(/\b(?:rs\.?|inr|usd|eur|gbp)\b/gi, "")
-    .trim();
-  let digits = noCurrency.replace(/,/g, "");
-  if (noCurrency.includes(",")) {
-    const grouped =
-      /^\d{1,3}(?:,\d{2,3})+(?:\.\d+)?$/.test(noCurrency) ||
-      /^\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?$/.test(noCurrency);
-    if (!grouped) digits = noCurrency.split(",")[0]!.replace(/[^\d.]/g, "");
-  }
-  if (!/^-?\d+(?:\.\d+)?$/.test(digits)) return null;
-  const n = Number.parseFloat(digits);
-  return Number.isFinite(n) ? n : null;
-}
-
 function extractNumber(text: string): number | null {
   const normalized = normalizeDigits(text);
-  const match = normalized.match(NUMERIC_LITERAL_RE);
-  if (match) {
-    const n = parseNumericLiteral(match[0]);
-    if (n !== null) return n;
-  }
+  const n = extractFirstNumber(normalized);
+  if (n !== null) return n;
   const word = normalized.match(
     /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b(?!\s+(?:hundred|thousand|million|billion))/i
   );
@@ -553,8 +441,7 @@ export function buildSemanticIr(
   const isCount = containsAny(lower, COUNT_KEYWORDS) !== null;
   const isDistinct = containsAny(lower, DISTINCT_KEYWORDS) !== null;
   const isGroup = isGroupKeyword && !hasWindowIntent(question);
-  const aboveMatch = containsAny(lower, ABOVE_KEYWORDS);
-  const belowMatch = containsAny(lower, BELOW_KEYWORDS);
+  const { above: aboveMatch, below: belowMatch } = comparisonDirectionPresent(lower);
 
   const groundedMetric =
     table && isMetricableColumn(table, groundMetric(question, table) ?? "\0")
@@ -661,21 +548,66 @@ export function buildSemanticIr(
     ir.metric = impliedMetric;
   }
 
-  if ((aboveMatch || belowMatch) && impliedMetric) {
-    const compMatch = lower.match(
-      /\b(?:above|over|more than|greater than|higher than|exceeding|below|under|less than|fewer than|lower than)\s+(?:the\s+|a\s+|an\s+)?([₹$€£¥]?\s*(?:rs\.?|inr|usd|eur|gbp)?\s*\d[\d,]*(?:\.\d+)?)/i
-    );
-    const compNumber = compMatch ? parseNumericLiteral(compMatch[1]!) : number;
-    if (compNumber !== null) {
-      ir.filters.push({
-        column: impliedMetric,
-        op: aboveMatch ? ">" : "<",
-        value: String(compNumber)
-      });
+  const selectedColumns = inferSelectedColumns(lower, table);
+
+  // Per-comparison extraction: every "<column> <op> <number>" phrase binds
+  // to its own column instead of assuming one comparison on the implied
+  // metric. Ambiguous numbers and OR-joined conditions are clarified
+  // rather than guessed; unresolvable column hints ask which column was
+  // meant instead of silently binding the main metric.
+  const extracted = extractNumericComparisons(question);
+  if (extracted.hasAmbiguousValue) {
+    return {
+      ir,
+      groundingFailed: true,
+      groundingIssue:
+        "I couldn't parse a number in your question — please write amounts without ambiguous digit grouping (for example '50000' or '₹50,000').",
+      selectedColumns
+    };
+  }
+  if (extracted.orJoined) {
+    return {
+      ir,
+      groundingFailed: true,
+      groundingIssue:
+        "I can only apply AND-joined conditions right now — please avoid mixing conditions with 'or'.",
+      selectedColumns
+    };
+  }
+  // Bucket/band questions ("low under 70000 ... high above 90000") own
+  // their comparisons as CASE boundaries — they are not row filters.
+  if (!isBucketComparisonContext(question, extracted)) {
+    const unresolvedColumns = new Set<string>();
+    for (const cmp of extracted.comparisons) {
+      if (cmp.value === null || cmp.ambiguous) continue;
+      const res = resolveComparisonColumn(hintBefore(question, cmp.index), table, {});
+      let column: string | null = null;
+      if (res.kind === "column") column = res.column;
+      else if (res.kind === "entity" || res.kind === "empty") column = impliedMetric;
+      else if (res.kind === "unresolved") {
+        // Aggregate measures ("total spend exceeds 3000") are HAVING
+        // territory, not row-level filters — leave them to the group/having
+        // detectors instead of guessing a column or blocking the query.
+        const lastWord = res.word.split(/\s+/).pop() ?? res.word;
+        if (metricSynonymCanonical(lastWord) !== null) continue;
+        unresolvedColumns.add(res.word);
+        continue;
+      }
+      if (!column) continue;
+      const value = String(cmp.value);
+      if (ir.filters.some((f) => f.column === column && f.op === cmp.op && f.value === value))
+        continue;
+      ir.filters.push({ column, op: cmp.op, value });
+    }
+    if (unresolvedColumns.size > 0) {
+      return {
+        ir,
+        groundingFailed: true,
+        groundingIssue: `Could not determine which column '${[...unresolvedColumns][0]}' refers to. Please name the column explicitly.`,
+        selectedColumns
+      };
     }
   }
-
-  const selectedColumns = inferSelectedColumns(lower, table);
 
   if (findImpossibleDateRange(question)) {
     return {
@@ -840,157 +772,8 @@ export interface SchemaFreeIrResult {
   clarificationQuestion: string | null;
 }
 
-const SCHEMA_FREE_STOPWORDS = new Set([
-  "the",
-  "a",
-  "an",
-  "show",
-  "me",
-  "all",
-  "top",
-  "by",
-  "in",
-  "of",
-  "with",
-  "whose",
-  "whom",
-  "working",
-  "work",
-  "get",
-  "list",
-  "find",
-  "give",
-  "what",
-  "which",
-  "how",
-  "many",
-  "records",
-  "rows",
-  "data",
-  "from",
-  "for",
-  "and",
-  "or",
-  "where",
-  "is",
-  "are",
-  "was",
-  "were",
-  "do",
-  "does",
-  "did",
-  "please",
-  "want",
-  "need",
-  "our",
-  "their",
-  "new",
-  "old",
-  "each",
-  "every",
-  "per",
-  "than",
-  "then",
-  "that",
-  "this",
-  "these",
-  "those",
-  "them",
-  "they",
-  "we",
-  "you",
-  "he",
-  "she",
-  "it",
-  "his",
-  "her",
-  "my",
-  "your",
-  "its",
-  "on",
-  "at",
-  "to",
-  "as",
-  "into",
-  "over",
-  "under",
-  "between",
-  "not",
-  "no",
-  "yes",
-  "if",
-  "when",
-  "while",
-  "but",
-  "so",
-  "such",
-  "very",
-  "can",
-  "could",
-  "should",
-  "would",
-  "may",
-  "might",
-  "must",
-  "will",
-  "shall",
-  "has",
-  "have",
-  "had",
-  "who",
-  "whom",
-  "whose",
-  "about",
-  "there",
-  "here",
-  "out",
-  "up",
-  "down",
-  "off",
-  "again",
-  "once",
-  "also",
-  "just",
-  "only",
-  "own",
-  "same",
-  "than",
-  "too",
-  "very",
-  "some",
-  "any",
-  "both",
-  "few",
-  "more",
-  "most",
-  "other",
-  "much",
-  "many",
-  "first",
-  "last",
-  "next",
-  "previous",
-  "current",
-  "everything",
-  "anything",
-  "something",
-  "nothing",
-  "details",
-  "detail",
-  "info",
-  "information",
-  "result",
-  "results",
-  "total",
-  "amount",
-  "value",
-  "number",
-  "count",
-  "sum",
-  "average",
-  "min",
-  "max"
-]);
+// Shared question stopwords (entity/metric hints, filter values, sort vocab).
+const SCHEMA_FREE_STOPWORDS: ReadonlySet<string> = QUESTION_STOPWORDS;
 
 function inferEntityNoun(lowerQuestion: string): string | null {
   const tokens = lowerQuestion
@@ -1010,7 +793,7 @@ function inferEntityNoun(lowerQuestion: string): string | null {
 
 function inferGenericMetric(lowerQuestion: string): string | null {
   const match = lowerQuestion.match(
-    /([a-z_][a-z0-9_]*)\s+(?:is\s+)?(?:less than|below|under|fewer than|more than|above|over|greater than)/
+    /([a-z_][a-z0-9_]*)\s+(?:is\s+)?(?:less than|below|under|fewer than|lower than|more than|above|over|greater than|higher than|exceeds|exceeding|at least|at most)/
   );
   if (!match) return null;
   const candidate = match[1]!;
@@ -1038,11 +821,13 @@ function inferStringEqualityFilter(question: string): { column: string; value: s
     const value = trimAtStopword(named[1]);
     if (value.length > 0) return { column: "name", value: sqlStringLiteral(value) };
   }
-  const located = question.match(
-    /\b(?:based in|located in|working in|residing in|living in|in|from|at)\s+(?:the\s+)?([A-Za-z][A-Za-z'-]{0,40})/
-  );
-  if (located?.[1]) {
-    const value = located[1].trim();
+  // Iterate ALL location cues: a rejected sort/rank word ("from highest")
+  // must not hide a later legitimate location ("based in Pune").
+  const locatedRe =
+    /\b(?:based in|located in|working in|residing in|living in|in|from|at)\s+(?:the\s+)?([A-Za-z][A-Za-z'-]{0,40})/gi;
+  let located: RegExpExecArray | null;
+  while ((located = locatedRe.exec(question)) !== null) {
+    const value = located[1]!.trim();
     const lowerValue = value.toLowerCase();
     if (
       value.length > 0 &&
@@ -1111,8 +896,6 @@ export function buildSchemaFreeIr(
   const isCount = containsAny(lower, COUNT_KEYWORDS) !== null;
   const isDistinct = containsAny(lower, DISTINCT_KEYWORDS) !== null;
   const isGroupKeyword = containsAny(lower, GROUP_KEYWORDS) !== null;
-  const aboveMatch = containsAny(lower, ABOVE_KEYWORDS);
-  const belowMatch = containsAny(lower, BELOW_KEYWORDS);
 
   if (isCount) {
     ir.intent = "count";
@@ -1146,37 +929,64 @@ export function buildSchemaFreeIr(
     );
   }
 
-  const schemaFreeCompNumber = (() => {
-    const compMatch = lower.match(
-      /\b(?:above|over|more than|greater than|higher than|exceeding|below|under|less than|fewer than|lower than)\s+(?:the\s+|a\s+|an\s+)?(\d+(?:\.\d+)?)/
-    );
-    return compMatch ? Number.parseFloat(compMatch[1]!) : number;
-  })();
-  if ((aboveMatch || belowMatch) && metricName && schemaFreeCompNumber !== null) {
-    ir.filters.push({
-      column: metricName,
-      op: aboveMatch ? ">" : "<",
-      value: String(schemaFreeCompNumber)
+  // Per-comparison extraction — same shared implementation as the
+  // schema-provided path. Each comparison binds to the column named in its
+  // own clause; unresolved hints become inferred identifiers (schema-free
+  // generation is explicitly speculative and lists its assumptions).
+  const extracted = extractNumericComparisons(question);
+  if (extracted.hasAmbiguousValue) {
+    return {
+      ir,
+      inferredIdentifiers,
+      assumptions,
+      clarificationQuestion:
+        "I couldn't parse a number in your question — please write amounts without ambiguous digit grouping (for example '50000' or '₹50,000')."
+    };
+  }
+  if (extracted.orJoined) {
+    return {
+      ir,
+      inferredIdentifiers,
+      assumptions,
+      clarificationQuestion:
+        "I can only apply AND-joined conditions right now — please avoid mixing conditions with 'or'."
+    };
+  }
+  let genericMetric: string | null = null;
+  const bucketContext = isBucketComparisonContext(question, extracted);
+  for (const cmp of extracted.comparisons) {
+    if (bucketContext || cmp.value === null || cmp.ambiguous) continue;
+    const res = resolveComparisonColumn(hintBefore(question, cmp.index), null, {
+      schemaFree: true
     });
-  } else if (aboveMatch || belowMatch) {
-    const generic = inferGenericMetric(lower);
-    if (generic && schemaFreeCompNumber !== null) {
-      ir.metric = generic;
-      inferredIdentifiers.push(generic);
-      ir.filters.push({
-        column: generic,
-        op: aboveMatch ? ">" : "<",
-        value: String(schemaFreeCompNumber)
-      });
+    let column: string | null = null;
+    if (res.kind === "column") column = res.column;
+    else if (res.kind === "entity" || res.kind === "empty") column = metricName;
+    if (!column && !genericMetric) genericMetric = inferGenericMetric(lower);
+    if (!column) column = genericMetric;
+    if (!column) continue;
+    if (column !== metricName && !inferredIdentifiers.includes(column)) {
+      inferredIdentifiers.push(column);
       assumptions.push(
-        `Column '${generic}' was inferred from the question — confirm the actual column name in your database.`
+        `Column '${column}' was inferred from the question — confirm the actual column name in your database.`
       );
     }
+    const value = String(cmp.value);
+    if (ir.filters.some((f) => f.column === column && f.op === cmp.op && f.value === value))
+      continue;
+    // Schema-free identifiers are always speculative — flag them so the
+    // validator and prompt builder can treat them as unverified.
+    ir.filters.push({ column, op: cmp.op, value, inferred: true });
   }
 
   const stringFilter = inferStringEqualityFilter(question);
   if (stringFilter && ir.filters.length < 2) {
-    ir.filters.push({ column: stringFilter.column, op: "=", value: stringFilter.value });
+    ir.filters.push({
+      column: stringFilter.column,
+      op: "=",
+      value: stringFilter.value,
+      inferred: true
+    });
     if (!inferredIdentifiers.includes(stringFilter.column)) {
       inferredIdentifiers.push(stringFilter.column);
       assumptions.push(
