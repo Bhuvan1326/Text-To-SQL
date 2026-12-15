@@ -14,13 +14,13 @@
     "@text-to-sql/security": "workspace:*",
     "@text-to-sql/shared": "workspace:*",
     "mongodb": "^7.10.0",
-    "mssql": "^11.0.1",
+    "mssql": "^12.8.4",
     "mysql2": "^3.11.0",
     "oracledb": "^6.7.0",
     "pg": "^8.13.0"
   },
   "devDependencies": {
-    "@types/mssql": "^9.1.0",
+    "@types/mssql": "^12.3.2",
     "@types/node": "^22.5.0",
     "@types/oracledb": "^26.0.1",
     "@types/pg": "^8.11.0",
