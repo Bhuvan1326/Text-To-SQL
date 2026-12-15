@@ -1,7 +1,6 @@
 import type { ExecCase } from "./exec-cases.js";
 
 export const EXEC_CASES_REALWORLD: ExecCase[] = [
-
   {
     id: "rw-easy-01",
     question: "List all employees with their names and salaries.",
